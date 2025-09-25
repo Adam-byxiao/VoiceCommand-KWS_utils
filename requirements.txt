@@ -1,0 +1,36 @@
+# KWS测试工具依赖包
+# 音频处理
+soundfile>=0.12.1
+librosa>=0.10.0
+scipy>=1.10.0
+numpy>=1.24.0
+
+# TTS合成 (使用维护版本)
+coqui-tts>=0.27.0
+torch>=2.0.0
+torchaudio>=2.0.0
+
+# 音频增强
+audiomentations>=0.35.0
+pyroomacoustics>=0.7.3
+
+# 数据处理
+pandas>=2.0.0
+pydub>=0.25.1
+
+# 配置管理
+pyyaml>=6.0
+configparser>=5.3.0
+
+# 日志和工具
+loguru>=0.7.0
+tqdm>=4.65.0
+click>=8.1.0
+
+# 音频播放
+sounddevice>=0.4.6
+pygame>=2.5.0
+
+# 可选：深度学习框架（如果需要自定义模型）
+# tensorflow>=2.13.0
+# onnxruntime>=1.15.0

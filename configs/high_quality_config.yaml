@@ -1,0 +1,76 @@
+# KWS工具高质量配置文件
+# 适用于生产环境和高质量数据集生成
+
+# TTS配置 - 高质量模型
+tts:
+  engine: "coqui"  # 使用Coqui TTS获得更好的质量
+  model_name: "tts_models/en/ljspeech/tacotron2-DDC"
+  language: "en"
+  speaker: null
+  speed: 1.0
+  pitch: 1.0
+  volume: 1.0
+  output_sample_rate: 22050  # 更高的采样率
+
+# 音频处理配置 - 高质量设置
+audio:
+  sample_rate: 22050  # 更高的采样率
+  channels: 1
+  bit_depth: 24  # 更高的位深度
+  format: "wav"
+  normalize: true
+  target_db: -18.0  # 更高的目标音量
+  trim_silence: true
+  silence_threshold_db: -45.0  # 更严格的静音阈值
+
+# 数据增强配置 - 全面的增强
+augmentation:
+  enable_noise: true
+  noise_level_range: [0.05, 0.25]  # 更精细的噪声控制
+  enable_rir: true
+  enable_speed_change: true
+  speed_range: [0.85, 1.15]  # 更大的语速变化范围
+  enable_pitch_shift: true
+  pitch_range: [-3, 3]  # 更大的音调变化范围
+  enable_compression: true
+  compression_ratio_range: [1.5, 10]  # 更大的压缩比范围
+
+# 测试配置 - 完整测试
+test:
+  test_duration: 60.0  # 更长的测试时长
+  inter_test_delay: 3.0  # 更长的间隔确保稳定性
+  audio_fade_in: 0.2  # 更平滑的淡入淡出
+  audio_fade_out: 0.2
+  volume: 0.8
+  record_events: true
+  auto_save_results: true
+
+# 数据集配置 - 大规模高质量数据集
+dataset:
+  positive_samples: 500  # 大量正样本
+  negative_samples: 2000  # 大量负样本
+  validation_split: 0.15  # 较小的验证集比例，更多训练数据
+  test_split: 0.1
+  min_duration: 0.3  # 更短的最小时长
+  max_duration: 4.0  # 更长的最大时长
+  augmentation_factor: 5  # 更多的增强倍数
+
+# 路径配置
+paths:
+  data_dir: "data"
+  datasets_dir: "data/datasets"
+  generated_dir: "data/generated"
+  noise_dir: "data/noise"
+  rir_dir: "data/rir"
+  output_dir: "output"
+  logs_dir: "logs"
+  configs_dir: "configs"
+
+# 日志配置 - 生产环境日志
+logging:
+  level: "INFO"  # 适中的日志级别
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file_handler: true
+  console_handler: true
+  max_file_size: 20971520  # 20MB
+  backup_count: 10  # 更多的备份文件

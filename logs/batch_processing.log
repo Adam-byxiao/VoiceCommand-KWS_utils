@@ -1,0 +1,9 @@
+2025-09-19 17:32:26 - batch_processing - [32mINFO[0m - 开始批量处理示例
+2025-09-19 17:32:26 - batch_processing - [31mERROR[0m - 批量处理失败: type object 'DataGenerationConfig' has no attribute 'from_dict'
+Traceback (most recent call last):
+  File "D:\work\Repository\VoiceCommand-KWS_utils\examples\batch_processing.py", line 461, in main
+    processor.initialize()
+  File "D:\work\Repository\VoiceCommand-KWS_utils\examples\batch_processing.py", line 61, in initialize
+    data_gen_config = DataGenerationConfig.from_dict(self.config.get('data_generation', {}))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: type object 'DataGenerationConfig' has no attribute 'from_dict'

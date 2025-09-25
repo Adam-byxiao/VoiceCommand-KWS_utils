@@ -1,0 +1,160 @@
+2025-09-24 17:39:27 - basic_example - [32mINFO[0m - 开始KWS工具基本使用示例
+2025-09-24 17:39:27 - basic_example - [32mINFO[0m - 加载配置文件: D:\work\Repository\VoiceCommand-KWS_utils\configs\quick_test_config.yaml
+2025-09-24 17:39:27 - basic_example - [31mERROR[0m - 示例运行失败: DataGenerationConfig.__init__() got an unexpected keyword argument 'keywords'
+Traceback (most recent call last):
+  File "D:\work\Repository\VoiceCommand-KWS_utils\examples\basic_usage.py", line 37, in main
+    data_gen_config = DataGenerationConfig(
+                      ^^^^^^^^^^^^^^^^^^^^^
+TypeError: DataGenerationConfig.__init__() got an unexpected keyword argument 'keywords'
+2025-09-24 17:40:53 - basic_example - [32mINFO[0m - 开始KWS工具基本使用示例
+2025-09-24 17:40:53 - basic_example - [32mINFO[0m - 加载配置文件: D:\work\Repository\VoiceCommand-KWS_utils\configs\quick_test_config.yaml
+2025-09-24 17:40:53 - basic_example - [31mERROR[0m - 示例运行失败:  [!] You must agree to the terms of service to use this model.
+Traceback (most recent call last):
+  File "D:\work\Repository\VoiceCommand-KWS_utils\examples\basic_usage.py", line 44, in main
+    data_generator = DataGenerator(data_gen_config)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\work\Repository\VoiceCommand-KWS_utils\kws_utils\data_generator\data_generator.py", line 95, in __init__
+    self.tts_generator = TTSGenerator(self.config.tts_config)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\work\Repository\VoiceCommand-KWS_utils\kws_utils\data_generator\tts_generator.py", line 83, in __init__
+    self._initialize_engine()
+  File "D:\work\Repository\VoiceCommand-KWS_utils\kws_utils\data_generator\tts_generator.py", line 89, in _initialize_engine
+    self._initialize_coqui_tts()
+  File "D:\work\Repository\VoiceCommand-KWS_utils\kws_utils\data_generator\tts_generator.py", line 110, in _initialize_coqui_tts
+    self.tts_engine = TTS(self.config.model_name)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\TTS\api.py", line 97, in __init__
+    self.load_tts_model_by_name(model_name, vocoder_name, gpu=gpu)
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\TTS\api.py", line 232, in load_tts_model_by_name
+    model_path, config_path, vocoder_path, vocoder_config_path, model_dir = self.download_model_by_name(
+                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\TTS\api.py", line 166, in download_model_by_name
+    model_path, config_path, model_item = self.manager.download_model(model_name)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\TTS\utils\manage.py", line 432, in download_model
+    self.create_dir_and_download_model(model_name, model_item, output_path)
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\site-packages\TTS\utils\manage.py", line 357, in create_dir_and_download_model
+    raise Exception(" [!] You must agree to the terms of service to use this model.")
+Exception:  [!] You must agree to the terms of service to use this model.
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m - 开始KWS工具基本使用示例
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m - 加载配置文件: D:\work\Repository\VoiceCommand-KWS_utils\configs\quick_test_config.yaml
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m - 创建数据生成配置
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m -   - 输出目录: D:\work\Repository\VoiceCommand-KWS_utils\output\basic_example
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m -   - 采样率: 16000
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m -   - 每个唤醒词的变体数: 2
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m - 注意：实际数据生成需要配置TTS引擎和同意相关服务条款
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m - 创建了 6 个测试用例
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m - 开始运行测试...
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m - 运行测试: 正样本测试 1
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m -   测试结果: 检测=True, 置信度=0.75, 响应时间=1.76s
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m - 运行测试: 正样本测试 2
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.71, 响应时间=0.79s
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m - 运行测试: 正样本测试 3
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.27, 响应时间=0.81s
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m - 运行测试: 负样本测试 1
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.16, 响应时间=1.84s
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m - 运行测试: 负样本测试 2
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.14, 响应时间=1.00s
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m - 运行测试: 负样本测试 3
+2025-09-24 17:41:51 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.26, 响应时间=1.59s
+2025-09-24 17:41:51 - basic_example - [31mERROR[0m - 示例运行失败: [Errno 2] No such file or directory: 'D:\\work\\Repository\\VoiceCommand-KWS_utils\\output\\basic_example\\test_report.txt'
+Traceback (most recent call last):
+  File "D:\work\Repository\VoiceCommand-KWS_utils\examples\basic_usage.py", line 112, in main
+    with open(report_file, 'w', encoding='utf-8') as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'D:\\work\\Repository\\VoiceCommand-KWS_utils\\output\\basic_example\\test_report.txt'
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 开始KWS工具基本使用示例
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 加载配置文件: D:\work\Repository\VoiceCommand-KWS_utils\configs\quick_test_config.yaml
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 创建数据生成配置
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m -   - 输出目录: D:\work\Repository\VoiceCommand-KWS_utils\output\basic_example
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m -   - 采样率: 16000
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m -   - 每个唤醒词的变体数: 2
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 注意：实际数据生成需要配置TTS引擎和同意相关服务条款
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 创建了 6 个测试用例
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 开始运行测试...
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 运行测试: 正样本测试 1
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.29, 响应时间=0.94s
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 运行测试: 正样本测试 2
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m -   测试结果: 检测=True, 置信度=0.20, 响应时间=1.34s
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 运行测试: 正样本测试 3
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.43, 响应时间=0.77s
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 运行测试: 负样本测试 1
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.39, 响应时间=0.98s
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 运行测试: 负样本测试 2
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m -   测试结果: 检测=True, 置信度=0.21, 响应时间=0.73s
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 运行测试: 负样本测试 3
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.81, 响应时间=1.12s
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 测试报告已保存: D:\work\Repository\VoiceCommand-KWS_utils\output\basic_example\test_report.txt
+2025-09-24 17:42:30 - basic_example - [32mINFO[0m - 基本使用示例完成
+2025-09-24 17:50:43 - basic_example - [32mINFO[0m - 开始KWS工具基本使用示例
+2025-09-24 17:50:43 - basic_example - [32mINFO[0m - 加载配置文件: D:\work\Repository\VoiceCommand-KWS_utils\configs\quick_test_config.yaml
+2025-09-24 17:50:43 - basic_example - [32mINFO[0m - 创建数据生成配置
+2025-09-24 17:50:43 - basic_example - [32mINFO[0m -   - 输出目录: D:\work\Repository\VoiceCommand-KWS_utils\output\basic_example
+2025-09-24 17:50:43 - basic_example - [32mINFO[0m -   - 采样率: 16000
+2025-09-24 17:50:43 - basic_example - [32mINFO[0m -   - TTS引擎: system
+2025-09-24 17:50:43 - basic_example - [32mINFO[0m -   - 每个唤醒词的变体数: 2
+2025-09-24 17:50:44 - basic_example - [31mERROR[0m - 数据生成失败: Gain.__init__() got an unexpected keyword argument 'min_gain_in_db'
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m - 将使用演示模式继续运行...
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m - 使用演示测试用例...
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m - 创建了 6 个测试用例
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m - 开始运行测试...
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m - 运行测试: 正样本测试 1
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m -   测试结果: 检测=True, 置信度=0.12, 响应时间=0.91s
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m - 运行测试: 正样本测试 2
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m -   测试结果: 检测=True, 置信度=0.21, 响应时间=0.65s
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m - 运行测试: 正样本测试 3
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m -   测试结果: 检测=True, 置信度=0.57, 响应时间=0.55s
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m - 运行测试: 负样本测试 1
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m -   测试结果: 检测=True, 置信度=0.27, 响应时间=1.26s
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m - 运行测试: 负样本测试 2
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m -   测试结果: 检测=True, 置信度=0.55, 响应时间=1.57s
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m - 运行测试: 负样本测试 3
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.28, 响应时间=1.38s
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m - 测试报告已保存: D:\work\Repository\VoiceCommand-KWS_utils\output\basic_example\test_report.txt
+2025-09-24 17:50:44 - basic_example - [32mINFO[0m - 基本使用示例完成
+2025-09-24 17:51:44 - basic_example - [32mINFO[0m - 开始KWS工具基本使用示例
+2025-09-24 17:51:44 - basic_example - [32mINFO[0m - 加载配置文件: D:\work\Repository\VoiceCommand-KWS_utils\configs\quick_test_config.yaml
+2025-09-24 17:51:44 - basic_example - [32mINFO[0m - 创建数据生成配置
+2025-09-24 17:51:44 - basic_example - [32mINFO[0m -   - 输出目录: D:\work\Repository\VoiceCommand-KWS_utils\output\basic_example
+2025-09-24 17:51:44 - basic_example - [32mINFO[0m -   - 采样率: 16000
+2025-09-24 17:51:44 - basic_example - [32mINFO[0m -   - TTS引擎: system
+2025-09-24 17:51:44 - basic_example - [32mINFO[0m -   - 每个唤醒词的变体数: 2
+2025-09-24 17:51:44 - basic_example - [32mINFO[0m - 数据生成器创建成功
+2025-09-24 17:51:44 - basic_example - [32mINFO[0m - 开始生成测试数据...
+2025-09-24 17:58:39 - basic_example - [32mINFO[0m - 开始KWS工具基本使用示例
+2025-09-24 17:58:39 - basic_example - [32mINFO[0m - 加载配置文件: D:\work\Repository\VoiceCommand-KWS_utils\configs\quick_test_config.yaml
+2025-09-24 17:58:39 - basic_example - [32mINFO[0m - 创建数据生成配置
+2025-09-24 17:58:39 - basic_example - [32mINFO[0m -   - 输出目录: D:\work\Repository\VoiceCommand-KWS_utils\output\basic_example
+2025-09-24 17:58:39 - basic_example - [32mINFO[0m -   - 采样率: 16000
+2025-09-24 17:58:39 - basic_example - [32mINFO[0m -   - TTS引擎: system
+2025-09-24 17:58:39 - basic_example - [32mINFO[0m -   - 每个唤醒词的变体数: 1
+2025-09-24 17:58:39 - basic_example - [32mINFO[0m - 数据生成器创建成功
+2025-09-24 17:58:39 - basic_example - [32mINFO[0m - 开始生成测试数据...
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 开始KWS工具基本使用示例
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 加载配置文件: D:\work\Repository\VoiceCommand-KWS_utils\configs\quick_test_config.yaml
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 创建数据生成配置
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m -   - 输出目录: D:\work\Repository\VoiceCommand-KWS_utils\output\basic_example
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m -   - 采样率: 16000
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m -   - TTS引擎: system
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m -   - 每个唤醒词的变体数: 1
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 发现已存在的音频文件: 2 个
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 使用已存在的音频文件，跳过生成步骤
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 尝试加载实际生成的音频文件...
+2025-09-24 18:30:28 - basic_example - [33mWARNING[0m - 无法加载实际音频文件: [Errno 13] Permission denied: 'D:\\work\\Repository\\VoiceCommand-KWS_utils\\output\\basic_example'
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 使用演示测试用例...
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 创建了 6 个测试用例
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 开始运行测试...
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 运行测试: 正样本测试 1
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m -   测试结果: 检测=True, 置信度=0.75, 响应时间=1.49s
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 运行测试: 正样本测试 2
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.89, 响应时间=1.92s
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 运行测试: 正样本测试 3
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m -   测试结果: 检测=True, 置信度=0.59, 响应时间=1.90s
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 运行测试: 负样本测试 1
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.43, 响应时间=0.63s
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 运行测试: 负样本测试 2
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.41, 响应时间=1.24s
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 运行测试: 负样本测试 3
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.26, 响应时间=1.64s
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 测试报告已保存: D:\work\Repository\VoiceCommand-KWS_utils\output\basic_example\test_report.txt
+2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 基本使用示例完成
