@@ -32,13 +32,20 @@
 
 ```
 VoiceCommand-KWS_utils/
+├── app/                          # 主要应用程序
+│   ├── piper_tts_app.py          # Piper TTS语音合成应用
+│   ├── vctk_tts_app.py           # VCTK数据集TTS应用
+│   ├── real_audio_app.py         # 真实语音数据处理应用
+│   ├── real_audio_processor.py   # 真实语音处理器核心模块
+│   └── README.md                 # 应用程序说明
 ├── kws_utils/                    # 主要工具包
 │   ├── data_generator/           # 数据生成模块
 │   │   ├── __init__.py
 │   │   ├── tts_generator.py      # TTS生成器
 │   │   ├── noise_augmenter.py    # 噪声增强器
 │   │   ├── data_generator.py     # 数据生成器主类
-│   │   └── dataset_manager.py    # 数据集管理器
+│   │   ├── dataset_manager.py    # 数据集管理器
+│   │   └── audio_effects.py      # 音频效果处理
 │   ├── test_controller/          # 测试控制模块
 │   │   ├── __init__.py
 │   │   ├── audio_player.py       # 音频播放器
@@ -49,32 +56,38 @@ VoiceCommand-KWS_utils/
 │       ├── audio_utils.py        # 音频工具
 │       ├── config_manager.py     # 配置管理器
 │       ├── logger.py             # 日志管理器
-│       └── file_utils.py         # 文件工具
+│       ├── file_utils.py         # 文件工具
+│       └── analyze_audio.py      # 音频分析工具
 ├── configs/                      # 配置文件
 │   ├── default_config.yaml       # 默认配置
 │   ├── quick_test_config.yaml    # 快速测试配置
-│   └── high_quality_config.yaml  # 高质量配置
+│   ├── high_quality_config.yaml  # 高质量配置
+│   ├── piper_config.yaml         # Piper TTS配置
+│   ├── real_audio_config.yaml    # 真实语音配置
+│   ├── vctk_config.yaml          # VCTK配置
+│   └── vits_vctk_config.yaml     # VITS-VCTK配置
 ├── examples/                     # 示例脚本
 │   ├── basic_usage.py            # 基础使用示例
 │   ├── advanced_data_generation.py # 高级数据生成
 │   ├── test_automation.py        # 测试自动化
-│   └── batch_processing.py       # 批量处理
+│   ├── batch_processing.py       # 批量处理
+│   ├── piper_integration_example.py # Piper集成示例
+│   ├── piper_tts_example.py      # Piper TTS示例
+│   └── real_audio_processing_example.py # 真实语音处理示例
+├── docs/                         # 文档目录
+│   ├── API_Reference.md          # API参考文档
+│   ├── Configuration.md          # 配置说明文档
+│   └── User_Guide.md             # 用户指南
 ├── data/                         # 数据目录
 │   ├── datasets/                 # 原始数据
-│   ├── generated/                # 生成数据
 │   ├── noise/                    # 噪声数据
 │   └── rir/                      # 房间脉冲响应
-├── model/                        # 模型文件
-│   ├── piper-standard/           # 标准Piper TTS模型
-│   │   ├── en_GB-vctk-medium.onnx     # ONNX模型文件
-│   │   └── en_GB-vctk-medium.onnx.json # 配置文件
-│   └── vits-vctk/               # VITS-VCTK模型
-├── output/                       # 输出目录
+├── tests/                        # 测试目录
 ├── logs/                         # 日志目录
-├── piper_demo.py                 # Piper TTS演示脚本
-├── test_standard_piper.py        # Piper模型测试脚本
+├── generate_vits_config.py       # VITS配置生成脚本
 ├── PIPER_USAGE.md               # Piper TTS使用指南
 ├── requirements.txt              # 依赖包
+├── setup.py                      # 安装配置
 └── README.md                     # 项目说明
 ```
 
@@ -89,7 +102,7 @@ VoiceCommand-KWS_utils/
 
 1. **克隆项目**
 ```bash
-git clone <repository-url>
+git clone https://github.com/Adam-byxiao/VoiceCommand-KWS_utils.git
 cd VoiceCommand-KWS_utils
 ```
 
@@ -106,14 +119,10 @@ pip install -r requirements.txt
 
 4. **安装TTS引擎 (可选)**
 ```bash
-# 安装Coqui TTS
-pip install TTS
 
 # 安装Piper TTS (推荐用于多说话人合成)
 pip install piper-tts
 
-# 或使用系统TTS (Windows SAPI)
-# 无需额外安装
 ```
 
 ## 🎵 Piper TTS 集成
@@ -374,27 +383,6 @@ augmentation:
    - 生成混淆矩阵
    - 输出详细报告
 
-## 📊 示例脚本
-
-### 运行基础示例
-```bash
-python examples/basic_usage.py
-```
-
-### 运行高级数据生成
-```bash
-python examples/advanced_data_generation.py
-```
-
-### 运行测试自动化
-```bash
-python examples/test_automation.py
-```
-
-### 运行批量处理
-```bash
-python examples/batch_processing.py
-```
 
 ## 🔧 API参考
 
@@ -485,16 +473,16 @@ logs/kws_utils_YYYYMMDD.log
 
 ## 📞 支持和联系
 
-- 问题报告: [GitHub Issues](https://github.com/your-repo/issues)
-- 功能请求: [GitHub Discussions](https://github.com/your-repo/discussions)
+- 问题报告: [GitHub Issues](https://github.com/Adam-byxiao/VoiceCommand-KWS_utils/issues)
+- 功能请求: [GitHub Discussions](https://github.com/Adam-byxiao/VoiceCommand-KWS_utils/discussions)
 - 邮件联系: your-email@example.com
 
 ## 🙏 致谢
 
 - [Piper TTS](https://github.com/rhasspy/piper) - 快速、本地化的神经网络文本转语音系统
+- [VITS2](https://github.com/daniilrobnikov/vits2) - 改进的变分推理文本转语音模型
 - [Rhasspy](https://rhasspy.readthedocs.io/) - 开源语音助手工具包
 - [VCTK数据集](https://datashare.ed.ac.uk/handle/10283/3443) - 英语多说话人语音数据集
-- [Coqui TTS](https://github.com/coqui-ai/TTS) - 高质量TTS引擎
 - [librosa](https://librosa.org/) - 音频分析库
 - [PyAudio](https://pypi.org/project/PyAudio/) - 音频播放库
 

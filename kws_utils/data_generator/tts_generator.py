@@ -39,43 +39,11 @@ except ImportError:
     logging.warning("pyttsx3库未安装，系统TTS功能将不可用")
 
 try:
-    import piper
-    import onnxruntime as ort
-    import json
-    PIPER_AVAILABLE = True
-except ImportError:
-    PIPER_AVAILABLE = False
-    logging.warning("Piper TTS库未安装，VITS2功能将不可用")
-
-try:
-    # 原生VITS2支持
     import torch
-    import numpy as np
-    from scipy.io.wavfile import write
-    VITS2_AVAILABLE = True
+    TORCH_AVAILABLE = True
 except ImportError:
-    VITS2_AVAILABLE = False
-    logging.warning("VITS2依赖库未安装，原生VITS2功能将不可用")
-
-
-@dataclass
-class TTSConfig:
-    """TTS配置类"""
-    engine: str = "coqui"  # coqui, vits2, styletts2, system
-    model_name: str = "tts_models/multilingual/multi-dataset/xtts_v2"
-    model_path: Optional[str] = None
-    sample_rate: int = 16000
-    language: str = "zh"
-    speaker: Optional[str] = None
-    speed: float = 1.0
-    pitch: float = 1.0
-    volume: float = 1.0
-    device: str = "auto"  # auto, cpu, cuda
-    
-    @classmethod
-    def from_dict(cls, config_dict: Dict) -> 'TTSConfig':
-        """从字典创建配置对象"""
-        return cls(**config_dict)
+    TORCH_AVAILABLE = False
+    logging.warning("PyTorch未安装，某些功能将不可用")
 
 
 class TTSGenerator:
@@ -95,7 +63,7 @@ class TTSGenerator:
         
         # 设置设备
         if self.config.device == "auto":
-            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+            self.device = "cuda" if TORCH_AVAILABLE and torch.cuda.is_available() else "cpu"
         else:
             self.device = self.config.device
             
@@ -104,8 +72,8 @@ class TTSGenerator:
     def _initialize_engine(self):
         """初始化TTS引擎"""
         try:
-            if self.config.engine == "coqui" and TTS_AVAILABLE:
-                self._initialize_coqui_tts()
+            if self.config.engine == "piper" and PIPER_AVAILABLE:
+                self._initialize_piper_tts()
             elif self.config.engine == "system" and PYTTSX3_AVAILABLE:
                 self._initialize_system_tts()
             else:
@@ -121,14 +89,22 @@ class TTSGenerator:
     def _initialize_piper_tts(self):
         """初始化Piper TTS"""
         try:
+            # 获取Piper配置
+            if hasattr(self.config, 'piper') and self.config.piper:
+                piper_config = self.config.piper
+                model_path = piper_config.model_path
+            else:
+                # 兼容旧的配置方式
+                model_path = getattr(self.config, 'model_path', None)
+            
             # 检查模型路径
-            if not self.config.model_path or not os.path.exists(self.config.model_path):
-                raise FileNotFoundError(f"Piper模型文件不存在: {self.config.model_path}")
+            if not model_path or not os.path.exists(model_path):
+                raise FileNotFoundError(f"Piper模型文件不存在: {model_path}")
             
             # 加载Piper语音模型
-            self.piper_voice = PiperVoice.load(self.config.model_path)
+            self.piper_voice = PiperVoice.load(model_path)
             
-            self.logger.info(f"Piper TTS初始化成功，模型: {self.config.model_path}")
+            self.logger.info(f"Piper TTS初始化成功，模型: {model_path}")
         except Exception as e:
             self.logger.error(f"Piper TTS初始化失败: {e}")
             raise
@@ -171,11 +147,11 @@ class TTSGenerator:
             # 确保输出目录存在
             os.makedirs(os.path.dirname(output_path), exist_ok=True)
             
-            speaker = speaker or self.config.speaker
-            language = language or self.config.language
+            speaker = speaker or getattr(self.config, 'speaker', None)
+            language = language or getattr(self.config, 'language', None)
             
-            if self.config.engine == "coqui" and self.tts_engine:
-                return self._synthesize_coqui(text, output_path, speaker, language)
+            if self.config.engine == "piper" and self.piper_voice:
+                return self._synthesize_piper(text, output_path, speaker)
             elif self.config.engine == "system" and self.system_tts:
                 return self._synthesize_system(text, output_path)
             else:
@@ -190,29 +166,51 @@ class TTSGenerator:
                          speaker: Optional[str] = None) -> bool:
         """使用Piper TTS合成"""
         try:
-            # 创建合成配置
-            syn_config = None
+            from piper.config import SynthesisConfig
+            
+            # 确定说话人ID
+            speaker_id = None
             if speaker is not None:
                 try:
-                    from piper.config import SynthesisConfig
-                    speaker_id = int(speaker) if speaker.isdigit() else 0
-                    syn_config = SynthesisConfig(speaker_id=speaker_id)
-                except (ImportError, ValueError) as e:
-                    self.logger.warning(f"无法设置说话人 {speaker}: {e}")
+                    speaker_id = int(speaker) if speaker.isdigit() else int(speaker)
+                except (ValueError, TypeError):
+                    self.logger.warning(f"无效的说话人ID: {speaker}")
+            elif hasattr(self.config, 'piper') and self.config.piper and hasattr(self.config.piper, 'speaker_id'):
+                speaker_id = self.config.piper.speaker_id
             
-            # 生成音频数据
-            audio_chunks = list(self.piper_voice.synthesize(text, syn_config=syn_config))
+            # 创建合成配置
+            if speaker_id is not None:
+                syn_config = SynthesisConfig(speaker_id=speaker_id)
+                audio_chunks = self.piper_voice.synthesize(text, syn_config=syn_config)
+            else:
+                audio_chunks = self.piper_voice.synthesize(text)
             
-            # 合并音频块
-            audio_data = b''.join(chunk.audio for chunk in audio_chunks)
+            # 迭代获取音频块并合并
+            audio_data = b""
+            for audio_chunk in audio_chunks:
+                audio_data += audio_chunk.audio_int16_bytes
             
-            # 保存音频文件
-            with open(output_path, 'wb') as f:
-                f.write(audio_data)
+            # 验证音频数据
+            if not audio_data:
+                self.logger.error("Piper合成失败，没有生成音频数据")
+                return False
+            
+            # 将原始音频字节数据转换为numpy数组
+            audio_array = np.frombuffer(audio_data, dtype=np.int16)
+            
+            # 获取采样率（从Piper配置或默认值）
+            sample_rate = 22050  # Piper模型的默认采样率
+            if hasattr(self.config, 'piper') and self.config.piper and hasattr(self.config.piper, 'sample_rate'):
+                sample_rate = self.config.piper.sample_rate
+            elif hasattr(self.config, 'output_sample_rate'):
+                sample_rate = self.config.output_sample_rate
+            
+            # 使用soundfile保存为WAV格式
+            sf.write(output_path, audio_array, sample_rate)
             
             # 验证输出文件
             if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
-                self.logger.debug(f"Piper合成成功: {output_path}")
+                self.logger.debug(f"Piper合成成功: {output_path} ({len(audio_data)} bytes)")
                 return True
             else:
                 self.logger.error(f"Piper合成失败，文件为空: {output_path}")

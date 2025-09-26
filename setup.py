@@ -17,7 +17,7 @@ setup(
     description="关键词唤醒(KWS)测试工具集",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/your-org/VoiceCommand-KWS_utils",
+    url="https://github.com/Adam-byxiao/VoiceCommand-KWS_utils",
     packages=find_packages(),
     classifiers=[
         "Development Status :: 3 - Alpha",

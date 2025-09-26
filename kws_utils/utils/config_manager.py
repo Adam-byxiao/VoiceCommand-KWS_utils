@@ -45,28 +45,15 @@ class SystemConfig:
 @dataclass
 class TTSConfig:
     """TTS配置"""
-<<<<<<< HEAD
-    engine: str = "coqui"  # coqui, system, vctk
-    model_name: str = "tts_models/en/ljspeech/tacotron2-DDC"
-    model_path: Optional[str] = None
-=======
-    engine: str = "piper"  # coqui, piper, system
+    engine: str = "piper"  # piper, coqui, system
     coqui: CoquiConfig = None
     piper: PiperConfig = None
     system: SystemConfig = None
->>>>>>> 085a8281f5222419f3ebe48ffd2684bd764c91e9
     language: str = "en"
     speed: float = 1.0
     pitch: float = 1.0
     volume: float = 1.0
     output_sample_rate: int = 16000
-<<<<<<< HEAD
-    device: str = "auto"  # auto, cpu, cuda
-    # VCTK特定配置
-    vctk_txt_dir: Optional[str] = None
-    vctk_wav_dir: Optional[str] = None
-    speaker_info_path: Optional[str] = None
-=======
     device: str = "auto"
     
     def __post_init__(self):
@@ -76,7 +63,6 @@ class TTSConfig:
             self.piper = PiperConfig()
         if self.system is None:
             self.system = SystemConfig()
->>>>>>> 085a8281f5222419f3ebe48ffd2684bd764c91e9
 
 
 @dataclass

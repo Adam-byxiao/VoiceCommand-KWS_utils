@@ -40,17 +40,20 @@ def main():
         config_manager = ConfigManager()
         config = config_manager.load_config("configs/default_config.yaml")
         
-        # 创建TTS配置
-        tts_config = TTSConfig(
-            engine="piper",
-            model_path="model/vits-piper-en_US-libritts_r-medium/en_US-libritts_r-medium.onnx",
-            config_path="model/vits-piper-en_US-libritts_r-medium/en_US-libritts_r-medium.onnx.json",
-            sample_rate=16000,
+        # 创建TTS配置 - 使用正确的Piper VCTK模型路径
+        from kws_utils.utils.config_manager import PiperConfig
+        
+        piper_config = PiperConfig(
+            model_path="model/piper-standard/en_GB-vctk-medium.onnx",
+            config_path="model/piper-standard/en_GB-vctk-medium.onnx.json",
             speaker_id=0,
-            noise_scale=0.333,
-            length_scale=1.0,
-            noise_w=0.333
+            multi_speaker=True
         )
+        
+        tts_config = TTSConfig()
+        tts_config.engine = "piper"
+        tts_config.piper = piper_config
+        tts_config.output_sample_rate = 22050  # VCTK模型的采样率
         
         # 创建TTS生成器
         tts_generator = TTSGenerator(tts_config)
@@ -68,12 +71,12 @@ def main():
         # 示例2: 多说话人测试
         logger.info("=== 示例2: 多说话人语音合成 ===")
         
-        speakers_to_test = [0, 100, 200, 300, 500]  # 测试不同的说话人ID
+        speakers_to_test = [0, 25, 50, 75, 100]  # 测试不同的说话人ID (VCTK模型支持0-108)
         test_text = "This is speaker number {speaker_id} speaking."
         
         for speaker_id in speakers_to_test:
             # 更新说话人配置
-            tts_config.speaker_id = speaker_id
+            tts_config.piper.speaker_id = speaker_id
             tts_generator = TTSGenerator(tts_config)
             
             # 合成语音
@@ -86,42 +89,31 @@ def main():
             else:
                 logger.error(f"说话人 {speaker_id} 合成失败")
         
-        # 示例3: 不同参数设置
-        logger.info("=== 示例3: 不同参数设置效果 ===")
+        # 示例3: 不同语速设置
+        logger.info("=== 示例3: 不同语速设置效果 ===")
         
-        test_text = "This demonstrates different synthesis parameters."
+        test_text = "This demonstrates different speech speed settings."
         
-        # 测试不同的noise_scale值
-        noise_scales = [0.1, 0.333, 0.6, 1.0]
-        for noise_scale in noise_scales:
-            tts_config.noise_scale = noise_scale
-            tts_config.speaker_id = 0
+        # 测试不同的语速值
+        speed_values = [0.8, 1.0, 1.2, 1.5]
+        for speed in speed_values:
+            tts_config.speed = speed
+            tts_config.piper.speaker_id = 0
             tts_generator = TTSGenerator(tts_config)
             
-            output_path = os.path.join(output_dir, f"noise_scale_{noise_scale:.1f}.wav")
+            output_path = os.path.join(output_dir, f"speed_{speed:.1f}.wav")
             success = tts_generator.synthesize(test_text, output_path)
             if success:
-                logger.info(f"噪声缩放 {noise_scale} 合成成功: {output_path}")
-        
-        # 测试不同的length_scale值
-        length_scales = [0.8, 1.0, 1.2, 1.5]
-        for length_scale in length_scales:
-            tts_config.noise_scale = 0.333  # 重置
-            tts_config.length_scale = length_scale
-            tts_generator = TTSGenerator(tts_config)
-            
-            output_path = os.path.join(output_dir, f"length_scale_{length_scale:.1f}.wav")
-            success = tts_generator.synthesize(test_text, output_path)
-            if success:
-                logger.info(f"长度缩放 {length_scale} 合成成功: {output_path}")
+                logger.info(f"语速 {speed} 合成成功: {output_path}")
+            else:
+                logger.error(f"语速 {speed} 合成失败")
         
         # 示例4: 批量合成
         logger.info("=== 示例4: 批量语音合成 ===")
         
         # 重置配置
-        tts_config.noise_scale = 0.333
-        tts_config.length_scale = 1.0
-        tts_config.speaker_id = 0
+        tts_config.speed = 1.0
+        tts_config.piper.speaker_id = 0
         tts_generator = TTSGenerator(tts_config)
         
         # 准备批量文本
@@ -153,7 +145,7 @@ def main():
         kws_results = tts_generator.generate_wake_words(
             wake_words=wake_words,
             output_dir=kws_output_dir,
-            speakers=[0, 50, 100, 150, 200],  # 使用5个不同说话人
+            speakers=[0, 25, 50, 75, 100],  # 使用5个不同说话人 (VCTK模型支持0-108)
             variations_per_word=3
         )
         
