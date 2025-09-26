@@ -38,8 +38,44 @@ except ImportError:
     PYTTSX3_AVAILABLE = False
     logging.warning("pyttsx3库未安装，系统TTS功能将不可用")
 
+try:
+    import piper
+    import onnxruntime as ort
+    import json
+    PIPER_AVAILABLE = True
+except ImportError:
+    PIPER_AVAILABLE = False
+    logging.warning("Piper TTS库未安装，VITS2功能将不可用")
+
+try:
+    # 原生VITS2支持
+    import torch
+    import numpy as np
+    from scipy.io.wavfile import write
+    VITS2_AVAILABLE = True
+except ImportError:
+    VITS2_AVAILABLE = False
+    logging.warning("VITS2依赖库未安装，原生VITS2功能将不可用")
 
 
+@dataclass
+class TTSConfig:
+    """TTS配置类"""
+    engine: str = "coqui"  # coqui, vits2, styletts2, system
+    model_name: str = "tts_models/multilingual/multi-dataset/xtts_v2"
+    model_path: Optional[str] = None
+    sample_rate: int = 16000
+    language: str = "zh"
+    speaker: Optional[str] = None
+    speed: float = 1.0
+    pitch: float = 1.0
+    volume: float = 1.0
+    device: str = "auto"  # auto, cpu, cuda
+    
+    @classmethod
+    def from_dict(cls, config_dict: Dict) -> 'TTSConfig':
+        """从字典创建配置对象"""
+        return cls(**config_dict)
 
 
 class TTSGenerator:
@@ -56,18 +92,20 @@ class TTSGenerator:
         self.logger = logging.getLogger(__name__)
         self.piper_voice = None
         self.system_tts = None
-        self.vctk_speakers = {}  # VCTK说话人信息
-        self.vctk_audio_files = {}  # VCTK音频文件映射
+        
+        # 设置设备
+        if self.config.device == "auto":
+            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = self.config.device
             
         self._initialize_engine()
     
     def _initialize_engine(self):
         """初始化TTS引擎"""
         try:
-            if self.config.engine == "piper" and PIPER_AVAILABLE:
-                self._initialize_piper_tts()
-            elif self.config.engine == "vctk":
-                self._initialize_vctk_tts()
+            if self.config.engine == "coqui" and TTS_AVAILABLE:
+                self._initialize_coqui_tts()
             elif self.config.engine == "system" and PYTTSX3_AVAILABLE:
                 self._initialize_system_tts()
             else:
@@ -112,93 +150,6 @@ class TTSGenerator:
             self.logger.error(f"系统TTS初始化失败: {e}")
             raise
     
-    def _initialize_vctk_tts(self):
-        """初始化VCTK TTS"""
-        try:
-            # 检查VCTK路径
-            if not self.config.vctk_txt_dir or not self.config.vctk_wav_dir:
-                raise ValueError("VCTK路径未配置")
-            
-            txt_dir = Path(self.config.vctk_txt_dir)
-            wav_dir = Path(self.config.vctk_wav_dir)
-            
-            if not txt_dir.exists() or not wav_dir.exists():
-                raise FileNotFoundError(f"VCTK目录不存在: {txt_dir} 或 {wav_dir}")
-            
-            # 加载说话人信息
-            self._load_vctk_speaker_info()
-            
-            # 扫描可用的音频文件
-            self._scan_vctk_audio_files()
-            
-            self.logger.info(f"VCTK TTS初始化成功，加载了 {len(self.vctk_speakers)} 个说话人")
-        except Exception as e:
-            self.logger.error(f"VCTK TTS初始化失败: {e}")
-            raise
-    
-    def _load_vctk_speaker_info(self):
-        """加载VCTK说话人信息"""
-        if not self.config.speaker_info_path:
-            return
-        
-        speaker_info_path = Path(self.config.speaker_info_path)
-        if not speaker_info_path.exists():
-            self.logger.warning(f"说话人信息文件不存在: {speaker_info_path}")
-            return
-        
-        try:
-            with open(speaker_info_path, 'r', encoding='utf-8') as f:
-                lines = f.readlines()
-            
-            # 跳过标题行
-            for line in lines[1:]:
-                parts = line.strip().split()
-                if len(parts) >= 4:
-                    speaker_id = parts[0]
-                    age = parts[1]
-                    gender = parts[2]
-                    accent = ' '.join(parts[3:])
-                    
-                    self.vctk_speakers[speaker_id] = {
-                        'age': age,
-                        'gender': gender,
-                        'accent': accent
-                    }
-        except Exception as e:
-            self.logger.warning(f"加载说话人信息失败: {e}")
-    
-    def _scan_vctk_audio_files(self):
-        """扫描VCTK音频文件"""
-        txt_dir = Path(self.config.vctk_txt_dir)
-        wav_dir = Path(self.config.vctk_wav_dir)
-        
-        for speaker_dir in txt_dir.iterdir():
-            if speaker_dir.is_dir():
-                speaker_id = speaker_dir.name
-                self.vctk_audio_files[speaker_id] = {}
-                
-                # 扫描该说话人的文本文件
-                for txt_file in speaker_dir.glob("*.txt"):
-                    file_id = txt_file.stem
-                    wav_file = wav_dir / speaker_id / f"{file_id}.wav"
-                    
-                    if wav_file.exists():
-                        # 读取文本内容
-                        try:
-                            with open(txt_file, 'r', encoding='utf-8') as f:
-                                text = f.read().strip()
-                            
-                            self.vctk_audio_files[speaker_id][file_id] = {
-                                'text': text,
-                                'wav_path': str(wav_file),
-                                'txt_path': str(txt_file)
-                            }
-                        except Exception as e:
-                            self.logger.warning(f"读取文件失败 {txt_file}: {e}")
-        
-        total_files = sum(len(files) for files in self.vctk_audio_files.values())
-        self.logger.info(f"扫描到 {len(self.vctk_audio_files)} 个说话人，共 {total_files} 个音频文件")
-    
     def synthesize(self, 
                    text: str, 
                    output_path: str,
@@ -223,10 +174,8 @@ class TTSGenerator:
             speaker = speaker or self.config.speaker
             language = language or self.config.language
             
-            if self.config.engine == "piper" and self.piper_voice:
-                return self._synthesize_piper(text, output_path, speaker)
-            elif self.config.engine == "vctk":
-                return self._synthesize_vctk(text, output_path, speaker)
+            if self.config.engine == "coqui" and self.tts_engine:
+                return self._synthesize_coqui(text, output_path, speaker, language)
             elif self.config.engine == "system" and self.system_tts:
                 return self._synthesize_system(text, output_path)
             else:
@@ -286,78 +235,9 @@ class TTSGenerator:
                 return True
             
             return False
-            
         except Exception as e:
             self.logger.error(f"系统TTS合成失败: {e}")
             return False
-    
-    def _synthesize_vctk(self, text: str, output_path: str, speaker: Optional[str] = None) -> bool:
-        """使用VCTK数据集合成（实际是复制匹配的音频文件）"""
-        try:
-            # 使用指定的说话人或默认说话人
-            target_speaker = speaker or self.config.speaker or "p225"
-            
-            if target_speaker not in self.vctk_audio_files:
-                self.logger.error(f"说话人 {target_speaker} 不存在于VCTK数据集中")
-                return False
-            
-            # 查找最匹配的文本
-            best_match = self._find_best_text_match(text, target_speaker)
-            
-            if not best_match:
-                self.logger.error(f"未找到匹配的文本: {text}")
-                return False
-            
-            # 复制音频文件
-            import shutil
-            source_path = best_match['wav_path']
-            shutil.copy2(source_path, output_path)
-            
-            self.logger.info(f"VCTK合成成功: {target_speaker} - {best_match['text'][:50]}...")
-            return True
-            
-        except Exception as e:
-            self.logger.error(f"VCTK合成失败: {e}")
-            return False
-    
-    def _find_best_text_match(self, target_text: str, speaker: str) -> Optional[Dict]:
-        """查找最匹配的文本"""
-        if speaker not in self.vctk_audio_files:
-            return None
-        
-        target_text_lower = target_text.lower().strip()
-        speaker_files = self.vctk_audio_files[speaker]
-        
-        # 首先尝试精确匹配
-        for file_id, file_info in speaker_files.items():
-            if file_info['text'].lower().strip() == target_text_lower:
-                return file_info
-        
-        # 如果没有精确匹配，尝试包含匹配
-        for file_id, file_info in speaker_files.items():
-            if target_text_lower in file_info['text'].lower():
-                return file_info
-        
-        # 如果还是没有匹配，尝试关键词匹配
-        target_words = set(target_text_lower.split())
-        best_score = 0
-        best_match = None
-        
-        for file_id, file_info in speaker_files.items():
-            file_words = set(file_info['text'].lower().split())
-            common_words = target_words.intersection(file_words)
-            score = len(common_words) / max(len(target_words), 1)
-            
-            if score > best_score and score > 0.3:  # 至少30%的词匹配
-                best_score = score
-                best_match = file_info
-        
-        # 如果还是没有匹配，返回第一个可用的文件
-        if not best_match and speaker_files:
-            best_match = next(iter(speaker_files.values()))
-            self.logger.warning(f"未找到匹配文本，使用随机文件: {best_match['text'][:50]}...")
-        
-        return best_match
     
     def batch_synthesize(self, 
                         texts: List[str],
@@ -423,19 +303,10 @@ class TTSGenerator:
     
     def get_available_speakers(self) -> List[str]:
         """获取可用的说话人列表"""
-        if self.config.engine == "piper" and self.piper_voice:
-            try:
-                # Piper模型的说话人信息
-                if hasattr(self.piper_voice, 'speakers') and self.piper_voice.speakers:
-                    return list(self.piper_voice.speakers.keys())
-                elif hasattr(self.piper_voice, 'config') and hasattr(self.piper_voice.config, 'num_speakers'):
-                    # 如果是多说话人模型，返回说话人ID列表
-                    num_speakers = self.piper_voice.config.num_speakers
-                    return [str(i) for i in range(num_speakers)]
-            except Exception as e:
-                self.logger.warning(f"获取Piper说话人列表失败: {e}")
-        elif self.config.engine == "vctk":
-            return list(self.vctk_speakers.keys()) if self.vctk_speakers else []
+        if self.config.engine == "coqui" and self.tts_engine:
+            if hasattr(self.tts_engine, 'speakers') and self.tts_engine.speakers:
+                return list(self.tts_engine.speakers)
+        
         return []
     
     def get_available_languages(self) -> List[str]:

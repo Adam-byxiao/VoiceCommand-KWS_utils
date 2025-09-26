@@ -34,9 +34,9 @@ setup(
     install_requires=requirements,
     entry_points={
         "console_scripts": [
-            "kws-test=kws_utils.cli:main",
+            "kws=kws_utils.cli:main",
             "kws-datagen=kws_utils.data_generator.cli:main",
-            "kws-player=kws_utils.test_controller.cli:main",
+            "kws-test=kws_utils.test_controller.cli:main",
         ],
     },
     include_package_data=True,

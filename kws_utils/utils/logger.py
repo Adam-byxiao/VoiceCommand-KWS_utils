@@ -278,6 +278,43 @@ def setup_logging(config: Dict[str, Any]):
     _global_logger = Logger("kws_utils", config)
 
 
+def setup_logger(name: str = "kws_utils", 
+                 level: str = "INFO", 
+                 log_file: Optional[str] = None,
+                 console: bool = True,
+                 colored: bool = True) -> Logger:
+    """
+    设置并返回日志器实例（兼容函数）
+    
+    Args:
+        name: 日志器名称
+        level: 日志级别
+        log_file: 日志文件路径
+        console: 是否输出到控制台
+        colored: 是否使用彩色输出
+        
+    Returns:
+        Logger实例
+    """
+    config = {
+        'level': level,
+        'format': '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        'date_format': '%Y-%m-%d %H:%M:%S',
+        'file_handler': log_file is not None,
+        'console_handler': console,
+        'colored_console': colored,
+        'logs_dir': 'logs' if log_file is None else os.path.dirname(log_file) or 'logs'
+    }
+    
+    logger = Logger(name, config)
+    
+    # 如果指定了日志文件，添加文件处理器
+    if log_file:
+        logger.add_file_handler(log_file)
+    
+    return logger
+
+
 class LogContext:
     """日志上下文管理器"""
     

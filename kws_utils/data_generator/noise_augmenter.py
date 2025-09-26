@@ -57,6 +57,13 @@ class AugmentationConfig:
     sample_rate: int = 16000
     normalize: bool = True
     
+    # 基本增强开关
+    enable_noise: bool = True
+    enable_rir: bool = True
+    enable_speed_change: bool = True
+    enable_pitch_shift: bool = True
+    enable_compression: bool = True
+    
     # 增强概率
     noise_prob: float = 0.8
     rir_prob: float = 0.3
@@ -67,6 +74,9 @@ class AugmentationConfig:
     speed_range: Tuple[float, float] = (0.8, 1.2)
     pitch_range: Tuple[float, float] = (-2.0, 2.0)  # 半音
     volume_range: Tuple[float, float] = (0.7, 1.3)
+    
+    # 高级音频效果配置（可选）
+    advanced_effects: Optional[Dict] = None
     
     @classmethod
     def from_dict(cls, config_dict: Dict) -> 'AugmentationConfig':
@@ -93,6 +103,19 @@ class NoiseAugmenter:
         
         # 初始化audiomentations增强器
         self.augmenter = self._create_augmenter() if AUDIOMENTATIONS_AVAILABLE else None
+        
+        # 初始化高级音频效果处理器
+        try:
+            from .audio_effects import AudioEffectsProcessor, AudioEffectsConfig
+            effects_config = AudioEffectsConfig(
+                speed_range=self.config.speed_range,
+                pitch_range=self.config.pitch_range,
+                sample_rate=self.config.sample_rate
+            )
+            self.effects_processor = AudioEffectsProcessor(effects_config)
+        except ImportError:
+            self.logger.warning("音频效果处理器模块未找到，将使用基础音频处理功能")
+            self.effects_processor = None
         
         self.logger.info(f"噪声增强器初始化完成，噪声文件: {len(self.noise_files)}, RIR文件: {len(self.rir_files)}")
     
@@ -323,9 +346,13 @@ class NoiseAugmenter:
             speed_factor = random.uniform(*self.config.speed_range)
         
         try:
-            # 使用librosa进行时间拉伸
-            stretched = librosa.effects.time_stretch(audio, rate=speed_factor)
-            return stretched
+            # 优先使用高级音频效果处理器
+             if self.effects_processor:
+                 return self.effects_processor.change_speed_advanced(audio, sr, speed_factor)
+             else:
+                 # 使用librosa进行时间拉伸
+                 stretched = librosa.effects.time_stretch(audio, rate=speed_factor)
+                 return stretched
         except Exception as e:
             self.logger.error(f"变速失败: {e}")
             return audio
@@ -346,9 +373,13 @@ class NoiseAugmenter:
             pitch_shift = random.uniform(*self.config.pitch_range)
         
         try:
-            # 使用librosa进行音调变换
-            shifted = librosa.effects.pitch_shift(audio, sr=sr, n_steps=pitch_shift)
-            return shifted
+            # 优先使用高级音频效果处理器
+             if self.effects_processor:
+                 return self.effects_processor.change_pitch_advanced(audio, sr, pitch_shift)
+             else:
+                 # 使用librosa进行音调变换
+                 shifted = librosa.effects.pitch_shift(audio, sr=sr, n_steps=pitch_shift)
+                 return shifted
         except Exception as e:
             self.logger.error(f"变调失败: {e}")
             return audio
@@ -390,6 +421,23 @@ class NoiseAugmenter:
                 speed_factor = augmentation_params.get('speed_factor') if augmentation_params else None
                 augmented = self.change_speed(augmented, sr, speed_factor)
                 applied_params['speed_factor'] = speed_factor
+            
+            # 使用高级音频效果处理器进行额外增强
+            if self.effects_processor and random.random() < self.config.distortion_prob:
+                # 应用混响效果
+                if random.random() < 0.4:
+                    augmented = self.effects_processor.add_reverb(augmented, sr)
+                    applied_params['reverb_advanced'] = True
+                
+                # 应用回声效果
+                if random.random() < 0.3:
+                    augmented = self.effects_processor.add_echo(augmented, sr)
+                    applied_params['echo'] = True
+                
+                # 应用高级噪音
+                if random.random() < 0.3:
+                    augmented = self.effects_processor.add_noise_advanced(augmented, sr)
+                    applied_params['noise_advanced'] = True
             
             # 使用audiomentations进行其他增强
             if self.augmenter and random.random() < self.config.distortion_prob:
