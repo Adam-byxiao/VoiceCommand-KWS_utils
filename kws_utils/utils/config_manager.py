@@ -19,14 +19,20 @@ logger = logging.getLogger(__name__)
 @dataclass
 class TTSConfig:
     """TTS配置"""
-    engine: str = "coqui"  # coqui, system
+    engine: str = "coqui"  # coqui, system, vctk
     model_name: str = "tts_models/en/ljspeech/tacotron2-DDC"
+    model_path: Optional[str] = None
     language: str = "en"
     speaker: Optional[str] = None
     speed: float = 1.0
     pitch: float = 1.0
     volume: float = 1.0
     output_sample_rate: int = 16000
+    device: str = "auto"  # auto, cpu, cuda
+    # VCTK特定配置
+    vctk_txt_dir: Optional[str] = None
+    vctk_wav_dir: Optional[str] = None
+    speaker_info_path: Optional[str] = None
 
 
 @dataclass

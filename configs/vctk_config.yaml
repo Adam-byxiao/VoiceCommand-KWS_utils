@@ -1,0 +1,130 @@
+# Piper TTS多说话人配置文件
+# 适用于使用Piper (VITS2) 模型进行多音色语音合成
+
+# TTS配置 - VCTK多说话人模型
+tts:
+  engine: "vctk"  # 使用VCTK TTS引擎
+  model_name: "VCTK-Corpus"  # VCTK数据集名称
+  model_path: null  # VCTK不需要模型文件
+  language: "en"  # 英语
+  speaker: "p225"  # 默认说话人ID
+  speed: 1.0
+  pitch: 1.0
+  volume: 1.0
+  output_sample_rate: 48000  # VCTK原始采样率
+  device: "cpu"  # 使用CPU
+  # VCTK配置
+  vctk_txt_dir: "model/VCTK-Corpus/txt"
+  vctk_wav_dir: "model/VCTK-Corpus/wav48"
+  speaker_info_path: "model/VCTK-Corpus/speaker-info.txt"
+
+# 可用说话人配置（按口音和性别分类）
+speakers:
+  # 英格兰南部口音
+  southern_england:
+    female: ["p225", "p228", "p229", "p231", "p240", "p257", "p268"]
+    male: ["p232", "p258"]
+  
+  # 苏格兰口音  
+  scottish:
+    female: ["p234", "p249", "p262", "p264", "p265"]
+    male: ["p237", "p241", "p246", "p247", "p252", "p255", "p260", "p263", "p271", "p272", "p275"]
+  
+  # 威尔士口音
+  welsh:
+    female: ["p253"]
+  
+  # 爱尔兰口音
+  irish:
+    female: ["p266"]
+    male: ["p245"]
+  
+  # 北爱尔兰口音
+  northern_irish:
+    female: ["p238", "p261"]
+  
+  # 其他英格兰地区
+  other_english:
+    female: ["p230", "p236", "p239", "p244", "p267", "p269"]
+    male: ["p227", "p243", "p254", "p256", "p259", "p270", "p273", "p274"]
+
+# 音频处理配置 - 适配VCTK高质量音频
+audio:
+  sample_rate: 48000  # 保持VCTK原始采样率
+  channels: 1
+  bit_depth: 16
+  format: "wav"
+  normalize: true
+  target_db: -20.0
+  trim_silence: true
+  silence_threshold_db: -40.0
+
+# 数据增强配置 - 针对多说话人优化
+augmentation:
+  enable_noise: true
+  noise_level_range: [0.05, 0.2]  # 较低噪声保持音质
+  enable_rir: true
+  enable_speed_change: true
+  speed_range: [0.9, 1.1]  # 保守的语速变化
+  enable_pitch_shift: false  # 禁用音调变化以保持说话人特征
+  pitch_range: [0, 0]
+  enable_compression: true
+  compression_ratio_range: [1.5, 4]
+
+# 测试配置 - 多说话人测试
+test:
+  test_duration: 45.0
+  inter_test_delay: 2.5
+  audio_fade_in: 0.1
+  audio_fade_out: 0.1
+  volume: 0.8
+  record_events: true
+  auto_save_results: true
+
+# 数据集配置 - 多样化数据集
+dataset:
+  positive_samples: 200  # 每个说话人的正样本数
+  negative_samples: 800  # 负样本总数
+  validation_split: 0.15  # 验证集比例
+  test_split: 0.15  # 测试集比例
+  min_duration: 0.5  # 最小时长(秒)
+  max_duration: 10.0  # 最大时长(秒)
+  augmentation_factor: 3  # 增强倍数
+
+# 路径配置
+paths:
+  data_dir: "data"
+  datasets_dir: "data/datasets"
+  generated_dir: "data/generated"
+  noise_dir: "data/noise"
+  rir_dir: "data/rir"
+  output_dir: "output"
+  logs_dir: "logs"
+  configs_dir: "configs"
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file_handler: true
+  console_handler: true
+  max_file_size: 52428800  # 50MB
+  backup_count: 5
+
+# VCTK特定配置
+vctk:
+  use_original_audio: true  # 是否直接使用原始VCTK音频
+  text_processing:
+    normalize_text: true  # 标准化文本
+    remove_punctuation: false  # 保留标点符号
+    lowercase: false  # 保持原始大小写
+  
+  speaker_selection:
+    random_selection: true  # 随机选择说话人
+    preferred_accents: ["southern_england", "scottish"]  # 优先口音
+    gender_preference: null  # 性别偏好（null表示无偏好）
+    
+  quality_control:
+    min_audio_length: 0.5  # 最小音频长度（秒）
+    max_audio_length: 10.0  # 最大音频长度（秒）
+    audio_quality_check: true  # 启用音频质量检查
