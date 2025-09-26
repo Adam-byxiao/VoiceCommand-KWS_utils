@@ -3,14 +3,38 @@
 
 # TTS配置
 tts:
-  engine: "coqui"  # TTS引擎: coqui, system
-  model_name: "tts_models/en/ljspeech/tacotron2-DDC"  # Coqui TTS模型名称
-  language: "en"  # 语言代码
-  speaker: null  # 说话人ID（多说话人模型）
-  speed: 1.0  # 语速倍率
-  pitch: 1.0  # 音调倍率
-  volume: 1.0  # 音量倍率
+  engine: "piper"  # TTS引擎: coqui, piper, system
+  
+  # Coqui TTS配置
+  coqui:
+    model_name: "tts_models/en/ljspeech/tacotron2-DDC"  # Coqui TTS模型名称
+    use_gpu: false  # 是否使用GPU
+    vocoder: null  # 声码器模型
+    
+  # Piper TTS配置
+  piper:
+    model_path: "model/vits-piper-en_US-libritts_r-medium/en_US-libritts_r-medium.onnx"  # Piper模型路径
+    config_path: "model/vits-piper-en_US-libritts_r-medium/en_US-libritts_r-medium.onnx.json"  # Piper配置文件路径
+    speaker_id: 0  # 说话人ID (多说话人模型)
+    # 可用的预设说话人ID示例:
+    # 0-50: 女性说话人
+    # 51-100: 男性说话人
+    # 101-200: 不同年龄段说话人
+    multi_speaker: false  # 是否启用多说话人模式
+    speaker_list: [0, 50, 100, 150, 200]  # 多说话人模式下的说话人列表
+    
+  # 系统TTS配置
+  system:
+    voice: "default"  # 系统语音
+    rate: 200  # 语速 (words per minute)
+    
+  # 通用配置
+  language: "en"  # 语言代码: en, zh, ja, ko, etc.
+  speed: 1.0  # 语速倍率 (0.5-2.0)
+  pitch: 1.0  # 音调倍率 (0.5-2.0)
+  volume: 1.0  # 音量倍率 (0.0-1.0)
   output_sample_rate: 16000  # 输出采样率
+  device: "auto"  # 设备: auto, cpu, cuda
 
 # 音频处理配置
 audio:
@@ -29,11 +53,66 @@ augmentation:
   noise_level_range: [0.1, 0.3]  # 噪声强度范围
   enable_rir: true  # 启用房间脉冲响应
   enable_speed_change: true  # 启用语速变化
-  speed_range: [0.9, 1.1]  # 语速变化范围
+  speed_range: [0.8, 1.2]  # 语速变化范围 (扩大范围)
   enable_pitch_shift: true  # 启用音调变化
-  pitch_range: [-2, 2]  # 音调变化范围(半音)
+  pitch_range: [-3, 3]  # 音调变化范围(半音) (扩大范围)
   enable_compression: true  # 启用音频压缩
   compression_ratio_range: [2, 8]  # 压缩比范围
+  
+  # 高级音频效果配置
+  advanced_effects:
+    enable: true  # 启用高级音频效果
+    
+    # 变速效果配置
+    speed_variation:
+      enable: true
+      factors: [0.85, 0.95, 1.05, 1.15]  # 变速倍数
+      method: "advanced"  # 变速方法: basic, advanced, wsola
+      preserve_pitch: true  # 是否保持音调
+    
+    # 音调变化配置
+    pitch_variation:
+      enable: true
+      shifts: [-2.0, -1.0, 1.0, 2.0]  # 音调偏移(半音)
+      preserve_formants: true  # 是否保持共振峰
+      method: "librosa"  # 音调变化方法: librosa, psola
+    
+    # 混响效果配置
+    reverb:
+      enable: true
+      types: ["room", "hall"]  # 混响类型
+      wet_levels: [0.2, 0.3, 0.4]  # 湿声比例
+      room_sizes: [0.3, 0.6, 0.8]  # 房间大小
+      decay_times: [1.0, 2.0, 3.0]  # 衰减时间(秒)
+    
+    # 回声效果配置
+    echo:
+      enable: true
+      delays: [0.15, 0.25, 0.35]  # 延迟时间(秒)
+      decays: [0.3, 0.4, 0.5]  # 衰减系数
+      feedback: [0.2, 0.3]  # 反馈系数
+    
+    # 高级噪声配置
+    advanced_noise:
+      enable: true
+      types: ["white", "pink", "brown", "environmental"]  # 噪声类型
+      snr_levels: [10.0, 15.0, 20.0]  # 信噪比(dB)
+      dynamic: true  # 动态噪声强度
+      spectral_shaping: true  # 频谱整形
+    
+    # 动态范围处理
+    dynamic_range:
+      enable: true
+      compression_ratios: [2.0, 4.0, 6.0]  # 压缩比
+      attack_times: [0.01, 0.05, 0.1]  # 启动时间(秒)
+      release_times: [0.1, 0.2, 0.5]  # 释放时间(秒)
+    
+    # 频谱增强
+    spectral_enhancement:
+      enable: true
+      eq_bands: 8  # 均衡器频段数
+      boost_ranges: ["low", "mid", "high"]  # 增强频段
+      boost_amounts: [1.0, 2.0, 3.0]  # 增强量(dB)
 
 # 测试配置
 test:

@@ -311,6 +311,199 @@ class DataGenerator:
         
         return augmented_samples
     
+    def apply_advanced_effects(self, samples: List[Dict], effect_types: Optional[List[str]] = None) -> List[Dict]:
+        """
+        对样本应用高级音频效果
+        
+        Args:
+            samples: 原始样本列表
+            effect_types: 要应用的效果类型列表
+            
+        Returns:
+            List[Dict]: 应用效果后的样本列表
+        """
+        if effect_types is None:
+            effect_types = ["speed", "pitch", "reverb", "echo", "noise"]
+        
+        self.logger.info(f"开始应用高级音频效果，样本数: {len(samples)}")
+        
+        enhanced_samples = []
+        
+        # 创建效果目录
+        effects_dir = os.path.join(self.config.output_dir, "effects")
+        os.makedirs(effects_dir, exist_ok=True)
+        
+        # 检查是否有高级音频效果处理器
+        if not hasattr(self.noise_augmenter, 'effects_processor') or not self.noise_augmenter.effects_processor:
+            self.logger.warning("高级音频效果处理器不可用，跳过高级效果处理")
+            return samples
+        
+        effects_processor = self.noise_augmenter.effects_processor
+        
+        for sample_idx, sample in enumerate(samples):
+            try:
+                # 加载原始音频
+                audio, sr = sf.read(sample["output_path"])
+                
+                # 确保单声道
+                if audio.ndim > 1:
+                    audio = np.mean(audio, axis=1)
+                
+                # 为每种效果类型生成一个变体
+                for effect_type in effect_types:
+                    processed_audio = audio.copy()
+                    applied_effects = {}
+                    
+                    if effect_type == "speed":
+                        # 应用多种变速效果
+                        for speed_factor in [0.85, 0.95, 1.05, 1.15]:
+                            speed_audio = effects_processor.change_speed_advanced(audio, sr, speed_factor)
+                            
+                            # 保存变速音频
+                            base_name = os.path.splitext(os.path.basename(sample["output_path"]))[0]
+                            effect_filename = f"{base_name}_speed_{speed_factor:.2f}.wav"
+                            effect_path = os.path.join(effects_dir, effect_filename)
+                            sf.write(effect_path, speed_audio, sr)
+                            
+                            # 创建效果样本信息
+                            effect_sample = sample.copy()
+                            effect_sample.update({
+                                "output_path": effect_path,
+                                "original_sample_index": sample_idx,
+                                "effect_type": "speed",
+                                "effect_params": {"speed_factor": speed_factor},
+                                "is_effect_enhanced": True
+                            })
+                            enhanced_samples.append(effect_sample)
+                    
+                    elif effect_type == "pitch":
+                        # 应用多种音调效果
+                        for pitch_shift in [-2.0, -1.0, 1.0, 2.0]:
+                            pitch_audio = effects_processor.change_pitch_advanced(audio, sr, pitch_shift)
+                            
+                            # 保存变调音频
+                            base_name = os.path.splitext(os.path.basename(sample["output_path"]))[0]
+                            effect_filename = f"{base_name}_pitch_{pitch_shift:+.1f}.wav"
+                            effect_path = os.path.join(effects_dir, effect_filename)
+                            sf.write(effect_path, pitch_audio, sr)
+                            
+                            # 创建效果样本信息
+                            effect_sample = sample.copy()
+                            effect_sample.update({
+                                "output_path": effect_path,
+                                "original_sample_index": sample_idx,
+                                "effect_type": "pitch",
+                                "effect_params": {"pitch_shift": pitch_shift},
+                                "is_effect_enhanced": True
+                            })
+                            enhanced_samples.append(effect_sample)
+                    
+                    elif effect_type == "reverb":
+                        # 应用不同类型的混响
+                        reverb_configs = [
+                            {"reverb_type": "room", "wet_level": 0.2, "room_size": 0.3},
+                            {"reverb_type": "hall", "wet_level": 0.3, "room_size": 0.6},
+                            {"reverb_type": "room", "wet_level": 0.4, "room_size": 0.8}
+                        ]
+                        
+                        for i, config in enumerate(reverb_configs):
+                            reverb_audio = effects_processor.add_reverb(
+                                audio, sr, 
+                                config["reverb_type"], 
+                                config["wet_level"], 
+                                config["room_size"]
+                            )
+                            
+                            # 保存混响音频
+                            base_name = os.path.splitext(os.path.basename(sample["output_path"]))[0]
+                            effect_filename = f"{base_name}_reverb_{i+1}.wav"
+                            effect_path = os.path.join(effects_dir, effect_filename)
+                            sf.write(effect_path, reverb_audio, sr)
+                            
+                            # 创建效果样本信息
+                            effect_sample = sample.copy()
+                            effect_sample.update({
+                                "output_path": effect_path,
+                                "original_sample_index": sample_idx,
+                                "effect_type": "reverb",
+                                "effect_params": config,
+                                "is_effect_enhanced": True
+                            })
+                            enhanced_samples.append(effect_sample)
+                    
+                    elif effect_type == "echo":
+                        # 应用不同的回声效果
+                        echo_configs = [
+                            {"delay": 0.15, "decay": 0.3},
+                            {"delay": 0.25, "decay": 0.4},
+                            {"delay": 0.35, "decay": 0.5}
+                        ]
+                        
+                        for i, config in enumerate(echo_configs):
+                            echo_audio = effects_processor.add_echo(
+                                audio, sr, 
+                                config["delay"], 
+                                config["decay"]
+                            )
+                            
+                            # 保存回声音频
+                            base_name = os.path.splitext(os.path.basename(sample["output_path"]))[0]
+                            effect_filename = f"{base_name}_echo_{i+1}.wav"
+                            effect_path = os.path.join(effects_dir, effect_filename)
+                            sf.write(effect_path, echo_audio, sr)
+                            
+                            # 创建效果样本信息
+                            effect_sample = sample.copy()
+                            effect_sample.update({
+                                "output_path": effect_path,
+                                "original_sample_index": sample_idx,
+                                "effect_type": "echo",
+                                "effect_params": config,
+                                "is_effect_enhanced": True
+                            })
+                            enhanced_samples.append(effect_sample)
+                    
+                    elif effect_type == "noise":
+                        # 应用不同类型的噪音
+                        noise_configs = [
+                            {"noise_type": "white", "snr_db": 15.0},
+                            {"noise_type": "pink", "snr_db": 12.0},
+                            {"noise_type": "environmental", "snr_db": 18.0}
+                        ]
+                        
+                        for i, config in enumerate(noise_configs):
+                            noise_audio = effects_processor.add_noise_advanced(
+                                audio, sr, 
+                                config["noise_type"], 
+                                config["snr_db"]
+                            )
+                            
+                            # 保存噪音音频
+                            base_name = os.path.splitext(os.path.basename(sample["output_path"]))[0]
+                            effect_filename = f"{base_name}_noise_{config['noise_type']}.wav"
+                            effect_path = os.path.join(effects_dir, effect_filename)
+                            sf.write(effect_path, noise_audio, sr)
+                            
+                            # 创建效果样本信息
+                            effect_sample = sample.copy()
+                            effect_sample.update({
+                                "output_path": effect_path,
+                                "original_sample_index": sample_idx,
+                                "effect_type": "noise",
+                                "effect_params": config,
+                                "is_effect_enhanced": True
+                            })
+                            enhanced_samples.append(effect_sample)
+                
+                self.logger.debug(f"高级效果处理完成 ({sample_idx+1}/{len(samples)})")
+                
+            except Exception as e:
+                self.logger.error(f"高级效果处理失败 {sample['output_path']}: {e}")
+        
+        self.logger.info(f"高级音频效果处理完成: {len(enhanced_samples)} 个增强样本")
+        
+        return enhanced_samples
+    
     def split_dataset(self, samples: List[Dict]) -> Dict[str, List[Dict]]:
         """
         分割数据集为训练/验证/测试集
@@ -417,7 +610,8 @@ class DataGenerator:
                                 wake_words: List[str],
                                 negative_texts: Optional[List[str]] = None,
                                 negative_audio_dir: Optional[str] = None,
-                                speakers: Optional[List[str]] = None) -> str:
+                                speakers: Optional[List[str]] = None,
+                                enable_advanced_effects: bool = True) -> str:
         """
         生成完整的KWS数据集
         
@@ -426,6 +620,7 @@ class DataGenerator:
             negative_texts: 负样本文本列表
             negative_audio_dir: 负样本音频目录
             speakers: 说话人列表
+            enable_advanced_effects: 是否启用高级音频效果
             
         Returns:
             str: 数据集文件路径
@@ -444,23 +639,34 @@ class DataGenerator:
         # 4. 应用数据增强
         augmented_samples = self.apply_augmentation(all_samples)
         
-        # 5. 分割数据集
+        # 5. 应用高级音频效果
+        effect_enhanced_samples = []
+        if enable_advanced_effects:
+            effect_enhanced_samples = self.apply_advanced_effects(all_samples)
+            augmented_samples.extend(effect_enhanced_samples)
+        
+        # 6. 分割数据集
         dataset_splits = self.split_dataset(augmented_samples)
         
-        # 6. 准备元数据
+        # 7. 准备元数据
         metadata = {
             "wake_words": wake_words,
             "speakers": speakers,
             "generation_time": str(np.datetime64('now')),
             "sample_rate": self.config.sample_rate,
             "total_original_samples": len(all_samples),
-            "total_augmented_samples": len(augmented_samples)
+            "total_augmented_samples": len(augmented_samples),
+            "effect_enhanced_samples": len(effect_enhanced_samples),
+            "advanced_effects_enabled": enable_advanced_effects
         }
         
-        # 7. 保存数据集
+        # 8. 保存数据集
         dataset_file = self.save_dataset(dataset_splits, metadata)
         
         self.logger.info("完整数据集生成完成")
+        self.logger.info(f"  - 原始样本: {len(all_samples)}")
+        self.logger.info(f"  - 增强样本: {len(augmented_samples) - len(effect_enhanced_samples)}")
+        self.logger.info(f"  - 效果增强样本: {len(effect_enhanced_samples)}")
         
         return dataset_file
 

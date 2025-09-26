@@ -6,9 +6,15 @@ scipy>=1.10.0
 numpy>=1.24.0
 
 # TTS合成 (使用维护版本)
-coqui-tts>=0.27.0
+#coqui-tts>=0.27.0
 torch>=2.0.0
 torchaudio>=2.0.0
+
+# Piper TTS (VITS2 ONNX模型支持)
+piper-tts>=1.2.0
+onnxruntime>=1.15.0
+phonemes2ids>=1.0.0
+#espeak-ng>=1.51
 
 # 音频增强
 audiomentations>=0.35.0

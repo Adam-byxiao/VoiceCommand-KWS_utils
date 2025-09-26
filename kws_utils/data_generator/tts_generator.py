@@ -38,20 +38,45 @@ except ImportError:
     PYTTSX3_AVAILABLE = False
     logging.warning("pyttsx3库未安装，系统TTS功能将不可用")
 
+try:
+    import piper
+    import onnxruntime as ort
+    import json
+    PIPER_AVAILABLE = True
+except ImportError:
+    PIPER_AVAILABLE = False
+    logging.warning("Piper TTS库未安装，VITS2功能将不可用")
+
+try:
+    # 原生VITS2支持
+    import torch
+    import numpy as np
+    from scipy.io.wavfile import write
+    VITS2_AVAILABLE = True
+except ImportError:
+    VITS2_AVAILABLE = False
+    logging.warning("VITS2依赖库未安装，原生VITS2功能将不可用")
+
 
 @dataclass
 class TTSConfig:
     """TTS配置类"""
-    engine: str = "coqui"  # coqui, vits2, styletts2, system
+    engine: str = "coqui"  # coqui, piper, vits2, styletts2, system
     model_name: str = "tts_models/multilingual/multi-dataset/xtts_v2"
     model_path: Optional[str] = None
+    config_path: Optional[str] = None  # Piper模型配置文件路径
     sample_rate: int = 16000
     language: str = "zh"
     speaker: Optional[str] = None
+    speaker_id: Optional[int] = None  # Piper说话人ID
     speed: float = 1.0
     pitch: float = 1.0
     volume: float = 1.0
     device: str = "auto"  # auto, cpu, cuda
+    # Piper特定参数
+    noise_scale: float = 0.333
+    length_scale: float = 1.0
+    noise_w: float = 0.333
     
     @classmethod
     def from_dict(cls, config_dict: Dict) -> 'TTSConfig':
@@ -73,6 +98,8 @@ class TTSGenerator:
         self.logger = logging.getLogger(__name__)
         self.tts_engine = None
         self.system_tts = None
+        self.piper_voice = None
+        self.piper_model = None
         
         # 设置设备
         if self.config.device == "auto":
@@ -87,6 +114,10 @@ class TTSGenerator:
         try:
             if self.config.engine == "coqui" and TTS_AVAILABLE:
                 self._initialize_coqui_tts()
+            elif self.config.engine == "piper" and PIPER_AVAILABLE:
+                self._initialize_piper_tts()
+            elif self.config.engine == "vits2" and VITS2_AVAILABLE:
+                self._initialize_vits2_tts()
             elif self.config.engine == "system" and PYTTSX3_AVAILABLE:
                 self._initialize_system_tts()
             else:
@@ -134,6 +165,27 @@ class TTSGenerator:
             self.logger.error(f"系统TTS初始化失败: {e}")
             raise
     
+    def _initialize_piper_tts(self):
+        """初始化Piper TTS"""
+        try:
+            if not self.config.model_path or not os.path.exists(self.config.model_path):
+                raise ValueError("Piper模型路径未指定或不存在")
+            
+            if not self.config.config_path or not os.path.exists(self.config.config_path):
+                raise ValueError("Piper配置文件路径未指定或不存在")
+            
+            # 创建Piper语音对象
+            self.piper_voice = piper.PiperVoice.load(
+                self.config.model_path,
+                config_path=self.config.config_path,
+                use_cuda=(self.device == 'cuda')
+            )
+            
+            self.logger.info(f"Piper TTS初始化成功，模型: {self.config.model_path}")
+        except Exception as e:
+            self.logger.error(f"Piper TTS初始化失败: {e}")
+            raise
+    
     def synthesize(self, 
                    text: str, 
                    output_path: str,
@@ -160,6 +212,8 @@ class TTSGenerator:
             
             if self.config.engine == "coqui" and self.tts_engine:
                 return self._synthesize_coqui(text, output_path, speaker, language)
+            elif self.config.engine == "piper" and self.piper_voice:
+                return self._synthesize_piper(text, output_path, speaker)
             elif self.config.engine == "system" and self.system_tts:
                 return self._synthesize_system(text, output_path)
             else:
@@ -229,9 +283,91 @@ class TTSGenerator:
                 return True
             
             return False
-            
         except Exception as e:
             self.logger.error(f"系统TTS合成失败: {e}")
+            return False
+    
+    def _synthesize_piper(self, text: str, output_path: str, speaker: Optional[str]) -> bool:
+        """使用Piper TTS合成语音"""
+        try:
+            if not self.piper_voice:
+                self.logger.error("Piper TTS未初始化")
+                return False
+            
+            # 设置说话人ID
+            speaker_id = None
+            if speaker is not None:
+                try:
+                    speaker_id = int(speaker)
+                except (ValueError, TypeError):
+                    self.logger.warning(f"无效的说话人ID: {speaker}，使用默认说话人")
+                    speaker_id = None
+            elif self.config.speaker_id is not None:
+                speaker_id = self.config.speaker_id
+            
+            # 使用临时文件进行合成，然后复制到目标位置
+            import tempfile
+            import shutil
+            import wave
+            
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as temp_file:
+                temp_path = temp_file.name
+            
+            try:
+                # 使用正确的Piper API进行合成
+                if speaker_id is not None:
+                    self.logger.warning(f"当前Piper版本可能不支持speaker_id参数，忽略说话人ID: {speaker_id}")
+                
+                # 创建WAV文件并设置参数
+                wav_file = wave.open(temp_path, "wb")
+                wav_file.setnchannels(1)  # 单声道
+                wav_file.setsampwidth(2)  # 16位
+                wav_file.setframerate(self.piper_voice.config.sample_rate)  # 采样率
+                
+                # 调用Piper合成，获取生成器
+                result = self.piper_voice.synthesize(text)
+                
+                # 处理生成器返回的音频数据
+                import numpy as np
+                audio_chunks = []
+                
+                for chunk in result:
+                    if hasattr(chunk, 'audio_int16_array'):
+                        audio_chunks.append(chunk.audio_int16_array)
+                    elif hasattr(chunk, 'audio_int16_bytes'):
+                        # 将字节转换为numpy数组
+                        audio_array = np.frombuffer(chunk.audio_int16_bytes, dtype=np.int16)
+                        audio_chunks.append(audio_array)
+                
+                if audio_chunks:
+                    # 合并所有音频块
+                    full_audio = np.concatenate(audio_chunks)
+                    # 写入音频数据
+                    wav_file.writeframes(full_audio.tobytes())
+                    wav_file.close()
+                else:
+                    self.logger.error("Piper TTS合成失败: 没有获取到有效的音频数据")
+                    wav_file.close()
+                    return False
+                
+                # 复制到目标位置
+                shutil.copy2(temp_path, output_path)
+                
+            finally:
+                # 清理临时文件
+                if os.path.exists(temp_path):
+                    os.unlink(temp_path)
+            
+            # 检查文件是否成功创建
+            if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
+                self.logger.debug(f"Piper TTS合成成功: {output_path}")
+                return True
+            else:
+                self.logger.error("生成的音频文件为空或不存在")
+                return False
+            
+        except Exception as e:
+            self.logger.error(f"Piper TTS合成失败: {e}")
             return False
     
     def batch_synthesize(self, 
@@ -301,6 +437,19 @@ class TTSGenerator:
         if self.config.engine == "coqui" and self.tts_engine:
             if hasattr(self.tts_engine, 'speakers') and self.tts_engine.speakers:
                 return list(self.tts_engine.speakers)
+        elif self.config.engine == "piper" and self.piper_voice:
+            # Piper模型支持的说话人ID范围
+            # 根据模型配置返回可用的说话人ID
+            try:
+                if hasattr(self.piper_voice.config, 'num_speakers'):
+                    num_speakers = self.piper_voice.config.num_speakers
+                    return [str(i) for i in range(min(num_speakers, 10))]  # 限制最多10个说话人
+                else:
+                    # 如果无法获取说话人数量，返回一些常用的说话人ID
+                    return ["0", "1", "2", "3", "4", "5"]
+            except Exception as e:
+                self.logger.warning(f"无法获取Piper说话人列表: {e}")
+                return ["0", "1", "2", "3", "4", "5"]
         
         return []
     

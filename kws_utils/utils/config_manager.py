@@ -17,16 +17,52 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass
+class CoquiConfig:
+    """Coqui TTS配置"""
+    model_name: str = "tts_models/en/ljspeech/tacotron2-DDC"
+    use_gpu: bool = False
+    vocoder: Optional[str] = None
+
+@dataclass
+class PiperConfig:
+    """Piper TTS配置"""
+    model_path: str = "models/piper/en_US-libritts_r-medium.onnx"
+    config_path: str = "models/piper/en_US-libritts_r-medium.onnx.json"
+    speaker_id: int = 0
+    multi_speaker: bool = False
+    speaker_list: List[int] = None
+    
+    def __post_init__(self):
+        if self.speaker_list is None:
+            self.speaker_list = [0, 50, 100, 150, 200]
+
+@dataclass
+class SystemConfig:
+    """系统TTS配置"""
+    voice: str = "default"
+    rate: int = 200
+
+@dataclass
 class TTSConfig:
     """TTS配置"""
-    engine: str = "coqui"  # coqui, system
-    model_name: str = "tts_models/en/ljspeech/tacotron2-DDC"
+    engine: str = "piper"  # coqui, piper, system
+    coqui: CoquiConfig = None
+    piper: PiperConfig = None
+    system: SystemConfig = None
     language: str = "en"
-    speaker: Optional[str] = None
     speed: float = 1.0
     pitch: float = 1.0
     volume: float = 1.0
     output_sample_rate: int = 16000
+    device: str = "auto"
+    
+    def __post_init__(self):
+        if self.coqui is None:
+            self.coqui = CoquiConfig()
+        if self.piper is None:
+            self.piper = PiperConfig()
+        if self.system is None:
+            self.system = SystemConfig()
 
 
 @dataclass
@@ -54,6 +90,12 @@ class AugmentationConfig:
     pitch_range: tuple = (-2, 2)
     enable_compression: bool = True
     compression_ratio_range: tuple = (2, 8)
+    advanced_effects: Optional[Dict[str, Any]] = None
+    
+    def __post_init__(self):
+        """初始化后处理"""
+        if self.advanced_effects is None:
+            self.advanced_effects = {}
 
 
 @dataclass
@@ -324,8 +366,28 @@ class ConfigManager:
     
     def _dict_to_config(self, config_dict: Dict[str, Any]) -> KWSConfig:
         """将字典转换为配置对象"""
+        # 处理TTS配置的嵌套结构
+        tts_dict = config_dict.get('tts', {})
+        tts_config = TTSConfig(
+            engine=tts_dict.get('engine', 'piper'),
+            language=tts_dict.get('language', 'en'),
+            speed=tts_dict.get('speed', 1.0),
+            pitch=tts_dict.get('pitch', 1.0),
+            volume=tts_dict.get('volume', 1.0),
+            output_sample_rate=tts_dict.get('output_sample_rate', 16000),
+            device=tts_dict.get('device', 'auto')
+        )
+        
+        # 处理嵌套的引擎配置
+        if 'coqui' in tts_dict:
+            tts_config.coqui = CoquiConfig(**tts_dict['coqui'])
+        if 'piper' in tts_dict:
+            tts_config.piper = PiperConfig(**tts_dict['piper'])
+        if 'system' in tts_dict:
+            tts_config.system = SystemConfig(**tts_dict['system'])
+        
         return KWSConfig(
-            tts=TTSConfig(**config_dict.get('tts', {})),
+            tts=tts_config,
             audio=AudioConfig(**config_dict.get('audio', {})),
             augmentation=AugmentationConfig(**config_dict.get('augmentation', {})),
             test=TestConfig(**config_dict.get('test', {})),
