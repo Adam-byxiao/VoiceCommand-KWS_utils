@@ -4,8 +4,9 @@
 # TTS配置
 tts:
   engine: "piper"  # 使用Piper TTS引擎
-  model_name: "en_US-lessac-medium"  # Piper模型名称
-  model_path: "model/piper/en_US-lessac-medium.onnx"  # Piper模型文件路径
+  model_name: "en_GB-vctk-medium"  # Piper模型名称
+  model_path: "d:\work\Repository\VoiceCommand-KWS_utils\model\piper-standard\en_GB-vctk-medium.onnx"  # Piper模型文件路径
+  config_path: "d:\work\Repository\VoiceCommand-KWS_utils\model\piper-standard\en_GB-vctk-medium.onnx.json"  # Piper配置文件路径
   language: "en"  # 英语
   speaker: "0"  # 默认说话人ID
   speed: 1.0

@@ -251,13 +251,13 @@ def create_tts_config(args) -> TTSConfig:
             config.model_path = args.model_path
         else:
             # 使用默认配置中的模型路径
-            config.model_path = "model/vits-piper-en_US-libritts_r-medium/en_US-libritts_r-medium.onnx"
+            config.model_path = "d:\\work\\Repository\\VoiceCommand-KWS_utils\\model\\piper-standard\\en_GB-vctk-medium.onnx"
             
         if args.config_path:
             config.config_path = args.config_path
         else:
             # 使用默认配置中的配置路径
-            config.config_path = "model/vits-piper-en_US-libritts_r-medium/en_US-libritts_r-medium.onnx.json"
+            config.config_path = "d:\\work\\Repository\\VoiceCommand-KWS_utils\\model\\piper-standard\\en_GB-vctk-medium.onnx.json"
             
         if args.speaker is not None:
             config.speaker_id = args.speaker

@@ -4,8 +4,8 @@
 # TTS配置（真实音频处理时不需要，但保留以兼容配置结构）
 tts:
   engine: "piper"
-  model_path: "model/vits-piper-en_US-libritts_r-medium/en_US-libritts_r-medium.onnx"
-  config_path: "model/vits-piper-en_US-libritts_r-medium/en_US-libritts_r-medium.onnx.json"
+  model_path: "d:\work\Repository\VoiceCommand-KWS_utils\model\piper-standard\en_GB-vctk-medium.onnx"
+  config_path: "d:\work\Repository\VoiceCommand-KWS_utils\model\piper-standard\en_GB-vctk-medium.onnx.json"
   sample_rate: 16000
   speaker_id: 0
   speed: 1.0

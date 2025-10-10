@@ -10,7 +10,7 @@ import logging
 from pathlib import Path
 
 # 添加项目根目录到Python路径
-project_root = Path(__file__).parent
+project_root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(project_root))
 
 from kws_utils.utils.config_manager import ConfigManager
@@ -46,8 +46,8 @@ def main():
         
         # 打印调试信息
         logger.info(f"TTS引擎: {config.tts.engine}")
-        logger.info(f"模型路径: {config.tts.model_path}")
-        logger.info(f"模型名称: {config.tts.model_name}")
+        logger.info(f"模型路径: {config.tts.piper.model_path}")
+        logger.info(f"模型名称: {config.tts.piper.model_name}")
         
         # 初始化TTS生成器
         logger.info("初始化Piper TTS生成器...")

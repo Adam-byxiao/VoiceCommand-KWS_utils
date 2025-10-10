@@ -13,8 +13,8 @@ tts:
     
   # Piper TTS配置
   piper:
-    model_path: "model/vits-piper-en_US-libritts_r-medium/en_US-libritts_r-medium.onnx"  # Piper模型路径
-    config_path: "model/vits-piper-en_US-libritts_r-medium/en_US-libritts_r-medium.onnx.json"  # Piper配置文件路径
+    model_path: "d:\work\Repository\VoiceCommand-KWS_utils\model\piper-standard\en_GB-vctk-medium.onnx"  # Piper模型路径
+    config_path: "d:\work\Repository\VoiceCommand-KWS_utils\model\piper-standard\en_GB-vctk-medium.onnx.json"  # Piper配置文件路径
     speaker_id: 0  # 说话人ID (多说话人模型)
     # 可用的预设说话人ID示例:
     # 0-50: 女性说话人

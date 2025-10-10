@@ -26,8 +26,9 @@ class CoquiConfig:
 @dataclass
 class PiperConfig:
     """Piper TTS配置"""
-    model_path: str = "models/piper/en_US-libritts_r-medium.onnx"
-    config_path: str = "models/piper/en_US-libritts_r-medium.onnx.json"
+    model_name: str = "en_GB-vctk-medium"
+    model_path: str = "d:\\work\\Repository\\VoiceCommand-KWS_utils\\model\\piper-standard\\en_GB-vctk-medium.onnx"
+    config_path: str = "d:\\work\\Repository\\VoiceCommand-KWS_utils\\model\\piper-standard\\en_GB-vctk-medium.onnx.json"
     speaker_id: int = 0
     multi_speaker: bool = False
     speaker_list: List[int] = None
@@ -382,7 +383,12 @@ class ConfigManager:
         if 'coqui' in tts_dict:
             tts_config.coqui = CoquiConfig(**tts_dict['coqui'])
         if 'piper' in tts_dict:
-            tts_config.piper = PiperConfig(**tts_dict['piper'])
+            # 将 tts_dict 中的顶层键值对合并到 piper_dict 中
+            piper_dict = {**tts_dict, **tts_dict['piper']}
+            # 移除已经处理过的 piper 键
+            if 'piper' in piper_dict:
+                del piper_dict['piper']
+            tts_config.piper = PiperConfig(**piper_dict)
         if 'system' in tts_dict:
             tts_config.system = SystemConfig(**tts_dict['system'])
         
