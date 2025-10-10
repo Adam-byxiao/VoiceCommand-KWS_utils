@@ -158,3 +158,21 @@ FileNotFoundError: [Errno 2] No such file or directory: 'D:\\work\\Repository\\V
 2025-09-24 18:30:28 - basic_example - [32mINFO[0m -   测试结果: 检测=False, 置信度=0.26, 响应时间=1.64s
 2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 测试报告已保存: D:\work\Repository\VoiceCommand-KWS_utils\output\basic_example\test_report.txt
 2025-09-24 18:30:28 - basic_example - [32mINFO[0m - 基本使用示例完成
+2025-09-28 02:55:58 - basic_example - [32mINFO[0m - 开始KWS工具基本使用示例
+2025-09-28 02:55:58 - basic_example - [32mINFO[0m - 加载配置文件: F:\python\VoiceCommand-KWS_utils\configs\quick_test_config.yaml
+2025-09-28 02:55:58 - basic_example - [31mERROR[0m - 示例运行失败: TTSConfig.__init__() got an unexpected keyword argument 'sample_rate'
+Traceback (most recent call last):
+  File "F:\python\VoiceCommand-KWS_utils\examples\basic_usage.py", line 40, in main
+    tts_config = TTSConfig(
+                 ^^^^^^^^^^
+TypeError: TTSConfig.__init__() got an unexpected keyword argument 'sample_rate'
+2025-09-28 02:57:09 - basic_example - [32mINFO[0m - 开始KWS工具基本使用示例
+2025-09-28 02:57:09 - basic_example - [32mINFO[0m - 加载配置文件: F:\python\VoiceCommand-KWS_utils\configs\quick_test_config.yaml
+2025-09-28 02:57:09 - basic_example - [32mINFO[0m - 创建数据生成配置（优化模式）
+2025-09-28 02:57:09 - basic_example - [32mINFO[0m -   - 输出目录: F:\python\VoiceCommand-KWS_utils\output\basic_example
+2025-09-28 02:57:09 - basic_example - [32mINFO[0m -   - 采样率: 16000
+2025-09-28 02:57:09 - basic_example - [32mINFO[0m -   - TTS引擎: system
+2025-09-28 02:57:09 - basic_example - [32mINFO[0m -   - 基础样本数/词: 1
+2025-09-28 02:57:09 - basic_example - [32mINFO[0m -   - 增强优化: True
+2025-09-28 02:57:09 - basic_example - [32mINFO[0m - 数据生成器创建成功
+2025-09-28 02:57:09 - basic_example - [32mINFO[0m - 开始生成测试数据...

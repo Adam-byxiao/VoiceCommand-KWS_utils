@@ -46,10 +46,15 @@ class DataGenerationConfig:
     val_ratio: float = 0.15
     test_ratio: float = 0.15
     
-    # 生成参数
-    variations_per_wake_word: int = 10
-    augmentations_per_sample: int = 3
+    # 生成参数 - 重新定义含义
+    variations_per_wake_word: int = 1  # 每个唤醒词的基础TTS样本数量（建议设为1以避免冗余）
+    augmentations_per_sample: int = 3  # 已弃用，由增强分支自动确定
     max_negative_samples: int = 1000
+    
+    # 新增参数 - 更清晰的配置
+    base_samples_per_word: int = 1  # 每个唤醒词生成的基础音频数量（推荐值：1）
+    speakers_per_word: Optional[int] = None  # 每个唤醒词使用的说话人数量（None表示使用所有可用说话人）
+    enable_augmentation_optimization: bool = True  # 是否启用增强优化（避免重复增强相同音频）
     
     # 随机种子
     random_seed: Optional[int] = 42
@@ -104,7 +109,12 @@ class DataGenerator:
                                 wake_words: List[str],
                                 speakers: Optional[List[str]] = None) -> List[Dict]:
         """
-        生成正样本（唤醒词）
+        生成正样本（唤醒词）- 优化版本
+        
+        使用优化的数据生成逻辑：
+        1. 每个唤醒词只生成必要的基础TTS音频（通常为1个）
+        2. 根据配置限制说话人数量
+        3. 避免重复生成相同的音频内容
         
         Args:
             wake_words: 唤醒词列表
@@ -113,18 +123,31 @@ class DataGenerator:
         Returns:
             List[Dict]: 生成的正样本信息
         """
-        self.logger.info(f"开始生成正样本，唤醒词: {wake_words}")
+        self.logger.info(f"开始生成正样本（优化模式），唤醒词: {wake_words}")
         
         # 创建正样本目录
         positive_dir = os.path.join(self.config.output_dir, "positive")
         os.makedirs(positive_dir, exist_ok=True)
         
-        # 使用TTS生成唤醒词
+        # 确定实际使用的基础样本数量
+        base_samples = self.config.base_samples_per_word or self.config.variations_per_wake_word
+        if base_samples > 1:
+            self.logger.warning(f"基础样本数量设为 {base_samples}，建议设为1以获得最佳效率")
+        
+        # 处理说话人列表
+        if speakers and self.config.speakers_per_word:
+            # 限制说话人数量
+            if len(speakers) > self.config.speakers_per_word:
+                speakers = speakers[:self.config.speakers_per_word]
+                self.logger.info(f"限制说话人数量为 {self.config.speakers_per_word}")
+        
+        # 使用优化的TTS生成策略
+        self.logger.info(f"优化TTS生成: base_samples={base_samples}, speakers={len(speakers) if speakers else 'auto'}")
         dataset_info = self.tts_generator.generate_wake_words(
             wake_words=wake_words,
             output_dir=positive_dir,
             speakers=speakers,
-            variations_per_word=self.config.variations_per_wake_word
+            variations_per_word=base_samples  # 使用优化的基础样本数量
         )
         
         # 提取成功的样本
@@ -133,38 +156,62 @@ class DataGenerator:
             if sample["success"]
         ]
         
-        # 为每个样本添加标签信息
+        # 为每个样本添加标签信息和优化标记
         for sample in positive_samples:
             sample.update({
                 "sample_type": "positive",
                 "is_wake_word": True,
-                "label": 1
+                "label": 1,
+                "generation_mode": "optimized",
+                "base_sample": True  # 标记为基础样本，后续会通过增强生成变体
             })
         
-        self.logger.info(f"正样本生成完成: {len(positive_samples)} 个样本")
+        self.logger.info(f"正样本生成完成: {len(positive_samples)} 个基础样本")
+        self.logger.info(f"  - 每个唤醒词的基础样本数: {base_samples}")
+        self.logger.info(f"  - 说话人数量: {len(speakers) if speakers else '自动'}")
+        self.logger.info(f"  - 后续将通过增强生成更多变体")
         
         return positive_samples
     
     def generate_negative_samples(self, 
                                 negative_texts: Optional[List[str]] = None,
-                                negative_audio_dir: Optional[str] = None) -> List[Dict]:
+                                negative_audio_dir: Optional[str] = None,
+                                speakers: Optional[List[str]] = None) -> List[Dict]:
         """
-        生成负样本（非唤醒词）
+        生成负样本（非唤醒词）- 优化版本
+        
+        使用优化的数据生成逻辑：
+        1. 每个负样本文本只生成必要的基础TTS音频（通常为1个）
+        2. 根据配置限制说话人数量
+        3. 避免重复生成相同的音频内容
         
         Args:
             negative_texts: 负样本文本列表
             negative_audio_dir: 负样本音频目录
+            speakers: 说话人列表
             
         Returns:
             List[Dict]: 生成的负样本信息
         """
-        self.logger.info("开始生成负样本")
+        self.logger.info("开始生成负样本（优化模式）")
         
         negative_samples = []
         
         # 创建负样本目录
         negative_dir = os.path.join(self.config.output_dir, "negative")
         os.makedirs(negative_dir, exist_ok=True)
+        
+        # 确定实际使用的基础样本数量
+        base_samples = self.config.base_samples_per_word or self.config.variations_per_wake_word
+        if base_samples > 1:
+            self.logger.warning(f"负样本基础样本数量设为 {base_samples}，建议设为1以获得最佳效率")
+        
+        # 处理说话人列表
+        if speakers and self.config.speakers_per_word:
+            # 限制说话人数量
+            if len(speakers) > self.config.speakers_per_word:
+                speakers = speakers[:self.config.speakers_per_word]
+                self.logger.info(f"限制负样本说话人数量为 {self.config.speakers_per_word}")
         
         # 方法1: 使用TTS合成负样本文本
         if negative_texts:
@@ -174,16 +221,45 @@ class DataGenerator:
             if len(negative_texts) > self.config.max_negative_samples:
                 negative_texts = random.sample(negative_texts, self.config.max_negative_samples)
             
-            # 批量合成
+            # 准备负样本的文本、说话人和元数据（优化版本）
+            all_texts = []
+            all_speakers = []
+            all_metadata = []
+            
+            available_speakers = speakers or [None]
+            
+            for word_idx, negative_text in enumerate(negative_texts):
+                # 优化：只生成必要的基础样本数量
+                for var_idx in range(base_samples):
+                    for spk_idx, speaker in enumerate(available_speakers):
+                        all_texts.append(negative_text)
+                        all_speakers.append(speaker)
+                        all_metadata.append({
+                            "wake_word": negative_text,
+                            "word_index": word_idx,
+                            "variation": var_idx,
+                            "speaker": speaker,
+                            "speaker_index": spk_idx,
+                            "label": 0,  # 负样本
+                            "sample_type": "neg",  # 负样本标识
+                            "generation_mode": "optimized",
+                            "base_sample": True
+                        })
+            
+            # 使用batch_synthesize直接生成负样本
             results = self.tts_generator.batch_synthesize(
-                texts=negative_texts,
+                texts=all_texts,
                 output_dir=negative_dir,
-                filename_prefix="negative"
+                speakers=all_speakers,
+                filename_prefix="negative",
+                metadata=all_metadata
             )
             
-            # 处理合成结果
-            for i, result in enumerate(results):
+            # 处理合成结果（优化版本）
+            for result in results:
                 if result["success"]:
+                    # 从metadata中获取信息
+                    metadata = result.get("metadata", {})
                     sample = {
                         "text": result["text"],
                         "output_path": result["output_path"],
@@ -193,7 +269,11 @@ class DataGenerator:
                         "is_wake_word": False,
                         "label": 0,
                         "source": "tts",
-                        "index": i
+                        "wake_word_index": metadata.get("word_index", 0),
+                        "speaker_index": metadata.get("speaker_index", 0),
+                        "variation_index": metadata.get("variation", 0),
+                        "generation_mode": metadata.get("generation_mode", "optimized"),
+                        "base_sample": metadata.get("base_sample", True)
                     }
                     negative_samples.append(sample)
         
@@ -236,28 +316,43 @@ class DataGenerator:
                         "label": 0,
                         "source": "audio_file",
                         "index": i,
-                        "duration": len(audio) / self.config.sample_rate
+                        "duration": len(audio) / self.config.sample_rate,
+                        "generation_mode": "optimized",
+                        "base_sample": True  # 音频文件作为基础样本
                     }
                     negative_samples.append(sample)
                     
                 except Exception as e:
                     self.logger.error(f"处理负样本音频失败 {audio_file}: {e}")
         
-        self.logger.info(f"负样本生成完成: {len(negative_samples)} 个样本")
+        self.logger.info(f"负样本生成完成: {len(negative_samples)} 个基础样本")
+        self.logger.info(f"  - TTS合成样本: {len([s for s in negative_samples if s.get('source') == 'tts'])}")
+        self.logger.info(f"  - 音频文件样本: {len([s for s in negative_samples if s.get('source') == 'audio_file'])}")
+        self.logger.info(f"  - 基础样本数量: {base_samples}")
+        self.logger.info(f"  - 后续将通过增强生成更多变体")
         
         return negative_samples
     
-    def apply_augmentation(self, samples: List[Dict]) -> List[Dict]:
+    def apply_systematic_augmentation(self, samples: List[Dict]) -> List[Dict]:
         """
-        对样本应用数据增强
+        对样本应用系统化数据增强，为每个样本生成所有可用的处理分支
+        
+        优化特性：
+        1. 避免重复处理相同的音频内容
+        2. 使用音频内容哈希进行去重
+        3. 缓存增强结果以提高效率
         
         Args:
             samples: 原始样本列表
             
         Returns:
-            List[Dict]: 增强后的样本列表（包含原始样本）
+            List[Dict]: 增强后的样本列表（包含所有分支）
         """
-        self.logger.info(f"开始数据增强，原始样本: {len(samples)}")
+        self.logger.info(f"开始系统化数据增强（优化模式），原始样本: {len(samples)}")
+        
+        # 获取所有可用的处理分支
+        augmentation_branches = self.noise_augmenter.get_augmentation_branches()
+        self.logger.info(f"可用处理分支: {len(augmentation_branches)}")
         
         augmented_samples = []
         
@@ -265,26 +360,57 @@ class DataGenerator:
         augmented_dir = os.path.join(self.config.output_dir, "augmented")
         os.makedirs(augmented_dir, exist_ok=True)
         
+        # 优化：音频内容缓存，避免重复处理相同音频
+        audio_cache = {}  # 文件路径 -> 音频数据
+        processed_audio_hashes = set()  # 已处理的音频内容哈希
+        duplicate_count = 0
+        
         for sample_idx, sample in enumerate(samples):
-            # 添加原始样本
-            augmented_samples.append(sample)
-            
             try:
-                # 加载原始音频
-                audio, sr = sf.read(sample["output_path"])
+                # 优化：检查音频缓存
+                audio_path = sample["output_path"]
+                if audio_path in audio_cache:
+                    audio, sr = audio_cache[audio_path]
+                else:
+                    # 加载原始音频
+                    audio, sr = sf.read(audio_path)
+                    
+                    # 确保单声道
+                    if audio.ndim > 1:
+                        audio = np.mean(audio, axis=1)
+                    
+                    # 缓存音频数据
+                    audio_cache[audio_path] = (audio, sr)
                 
-                # 确保单声道
-                if audio.ndim > 1:
-                    audio = np.mean(audio, axis=1)
+                # 优化：基于样本唯一标识检查是否已处理过相同样本
+                if self.config.enable_augmentation_optimization:
+                    import hashlib
+                    # 创建基于样本内容的唯一标识（文本+说话人+其他关键信息）
+                    sample_key = f"{sample.get('text', '')}__{sample.get('speaker', '')}__{sample.get('wake_word', '')}__{sample.get('sample_type', '')}"
+                    sample_hash = hashlib.md5(sample_key.encode()).hexdigest()
+                    if sample_hash in processed_audio_hashes:
+                        duplicate_count += 1
+                        self.logger.debug(f"跳过重复样本: {sample_key}")
+                        continue
+                    processed_audio_hashes.add(sample_hash)
                 
-                # 生成增强版本
-                for aug_idx in range(self.config.augmentations_per_sample):
-                    # 应用增强
-                    augmented_audio, aug_params = self.noise_augmenter.augment_audio(audio, sr)
+                # 为每个处理分支生成样本
+                for branch_idx, branch in enumerate(augmentation_branches):
+                    # 应用特定的增强分支
+                    if branch["name"] == "original":
+                        # 原始样本，直接复制
+                        augmented_audio = audio.copy()
+                        aug_params = {}
+                    else:
+                        # 应用增强
+                        augmented_audio, aug_params = self.noise_augmenter.apply_specific_augmentation(
+                            audio, sr, branch["params"]
+                        )
                     
                     # 生成增强样本文件名
                     base_name = os.path.splitext(os.path.basename(sample["output_path"]))[0]
-                    aug_filename = f"{base_name}_aug_{aug_idx:02d}.wav"
+                    branch_name = branch["name"]
+                    aug_filename = f"{base_name}_{branch_name}.wav"
                     aug_path = os.path.join(augmented_dir, aug_filename)
                     
                     # 保存增强音频
@@ -295,9 +421,12 @@ class DataGenerator:
                     aug_sample.update({
                         "output_path": aug_path,
                         "original_sample_index": sample_idx,
-                        "augmentation_index": aug_idx,
+                        "augmentation_branch": branch["name"],
+                        "augmentation_index": branch_idx,
                         "augmentation_params": aug_params,
-                        "is_augmented": True
+                        "augmentation_description": branch["description"],
+                        "is_augmented": branch["name"] != "original",
+                        "filename": aug_filename
                     })
                     
                     augmented_samples.append(aug_sample)
@@ -307,9 +436,29 @@ class DataGenerator:
             except Exception as e:
                 self.logger.error(f"样本增强失败 {sample['output_path']}: {e}")
         
-        self.logger.info(f"数据增强完成: {len(augmented_samples)} 个样本（含原始样本）")
+        self.logger.info(f"系统化数据增强完成: {len(augmented_samples)} 个样本")
+        self.logger.info(f"  - 原始样本: {len(samples)}")
+        self.logger.info(f"  - 处理分支数: {len(augmentation_branches)}")
+        self.logger.info(f"  - 实际处理样本: {len(samples) - duplicate_count}")
+        if duplicate_count > 0:
+            self.logger.info(f"  - 跳过重复样本: {duplicate_count} (优化效果)")
+        self.logger.info(f"  - 总样本数: {len(augmented_samples)}")
+        self.logger.info(f"  - 音频缓存命中: {len(audio_cache)} 个文件")
         
         return augmented_samples
+    
+    def apply_augmentation(self, samples: List[Dict]) -> List[Dict]:
+        """
+        对样本应用数据增强（保持向后兼容）
+        
+        Args:
+            samples: 原始样本列表
+            
+        Returns:
+            List[Dict]: 增强后的样本列表
+        """
+        # 使用新的系统化增强方法
+        return self.apply_systematic_augmentation(samples)
     
     def apply_advanced_effects(self, samples: List[Dict], effect_types: Optional[List[str]] = None) -> List[Dict]:
         """
@@ -631,22 +780,23 @@ class DataGenerator:
         positive_samples = self.generate_positive_samples(wake_words, speakers)
         
         # 2. 生成负样本
-        negative_samples = self.generate_negative_samples(negative_texts, negative_audio_dir)
+        negative_samples = self.generate_negative_samples(negative_texts, negative_audio_dir, speakers)
         
         # 3. 合并所有样本
         all_samples = positive_samples + negative_samples
         
-        # 4. 应用数据增强
-        augmented_samples = self.apply_augmentation(all_samples)
+        # 4. 应用系统化数据增强（包含所有处理分支）
+        augmented_samples = self.apply_systematic_augmentation(all_samples)
         
-        # 5. 应用高级音频效果
-        effect_enhanced_samples = []
-        if enable_advanced_effects:
-            effect_enhanced_samples = self.apply_advanced_effects(all_samples)
-            augmented_samples.extend(effect_enhanced_samples)
-        
-        # 6. 分割数据集
+        # 5. 分割数据集
         dataset_splits = self.split_dataset(augmented_samples)
+        
+        # 6. 计算数据量统计
+        augmentation_branches = self.noise_augmenter.get_augmentation_branches()
+        positive_count = len([s for s in all_samples if s.get('label') == 1])
+        negative_count = len([s for s in all_samples if s.get('label') == 0])
+        speaker_count = len(speakers) if speakers else 1
+        branch_count = len(augmentation_branches)
         
         # 7. 准备元数据
         metadata = {
@@ -656,8 +806,20 @@ class DataGenerator:
             "sample_rate": self.config.sample_rate,
             "total_original_samples": len(all_samples),
             "total_augmented_samples": len(augmented_samples),
-            "effect_enhanced_samples": len(effect_enhanced_samples),
-            "advanced_effects_enabled": enable_advanced_effects
+            "data_volume_calculation": {
+                "positive_samples_n": positive_count,
+                "negative_samples_m": negative_count,
+                "total_samples_n_plus_m": positive_count + negative_count,
+                "speakers_k": speaker_count,
+                "processing_branches_l": branch_count,
+                "expected_total": (positive_count + negative_count) * speaker_count * branch_count,
+                "actual_total": len(augmented_samples)
+            },
+            "processing_branches": [{
+                "name": branch["name"],
+                "description": branch["description"],
+                "params": branch["params"]
+            } for branch in augmentation_branches]
         }
         
         # 8. 保存数据集
@@ -665,8 +827,8 @@ class DataGenerator:
         
         self.logger.info("完整数据集生成完成")
         self.logger.info(f"  - 原始样本: {len(all_samples)}")
-        self.logger.info(f"  - 增强样本: {len(augmented_samples) - len(effect_enhanced_samples)}")
-        self.logger.info(f"  - 效果增强样本: {len(effect_enhanced_samples)}")
+        self.logger.info(f"  - 系统化增强后总样本: {len(augmented_samples)}")
+        self.logger.info(f"  - 数据量计算: ({positive_count}+{negative_count}) * {speaker_count} * {branch_count} = {metadata['data_volume_calculation']['expected_total']}")
         
         return dataset_file
 

@@ -124,7 +124,7 @@ test:
   record_events: true  # 是否记录事件
   auto_save_results: true  # 是否自动保存结果
 
-# 数据集配置
+# 数据集配置（优化版本）
 dataset:
   positive_samples: 100  # 正样本数量
   negative_samples: 500  # 负样本数量
@@ -133,6 +133,9 @@ dataset:
   min_duration: 0.5  # 最小音频时长(秒)
   max_duration: 3.0  # 最大音频时长(秒)
   augmentation_factor: 3  # 数据增强倍数
+  
+  # 注意：优化的数据生成参数（base_samples_per_word, speakers_per_word, enable_augmentation_optimization）
+  # 应在代码中直接设置，而不是在此配置文件中
 
 # 路径配置
 paths:

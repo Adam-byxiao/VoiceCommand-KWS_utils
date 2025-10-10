@@ -78,6 +78,21 @@ class AugmentationConfig:
     # 高级音频效果配置（可选）
     advanced_effects: Optional[Dict] = None
     
+    # UI新增的RIR配置
+    rir_types: List[str] = None  # ["real_rirs", "simulated_rirs"]
+    rir_probability: float = 0.3
+    rir_wet_level: float = 0.5
+    rir_room_size: str = "all"  # "all", "small", "medium", "large"
+    
+    # UI新增的背景噪音配置
+    enable_background_noise: bool = False
+    noise_probability: float = 0.4
+    noise_fade: bool = True
+    
+    # 组合效果配置
+    effect_order: str = "RIR → 噪音"  # "RIR → 噪音" 或 "噪音 → RIR"
+    combined_probability: float = 0.2
+    
     @classmethod
     def from_dict(cls, config_dict: Dict) -> 'AugmentationConfig':
         """从字典创建配置对象"""
@@ -456,6 +471,120 @@ class NoiseAugmenter:
             
         except Exception as e:
             self.logger.error(f"音频增强失败: {e}")
+            return audio, {}
+    
+    def get_augmentation_branches(self) -> List[Dict]:
+        """
+        获取所有可用的数据处理分支
+        
+        Returns:
+            List[Dict]: 处理分支列表，每个分支包含名称和参数
+        """
+        branches = [
+            {"name": "original", "params": {}, "description": "原始音频"},
+            {"name": "noise_low", "params": {"snr_db": 15.0, "noise_type": "noise"}, "description": "低噪声"},
+            {"name": "noise_high", "params": {"snr_db": 5.0, "noise_type": "noise"}, "description": "高噪声"},
+            {"name": "music_bg", "params": {"snr_db": 10.0, "noise_type": "music"}, "description": "音乐背景"},
+            {"name": "speech_bg", "params": {"snr_db": 8.0, "noise_type": "speech"}, "description": "语音背景"},
+            {"name": "rir_small", "params": {"apply_rir": True, "room_size": "small"}, "description": "小房间混响"},
+            {"name": "rir_large", "params": {"apply_rir": True, "room_size": "large"}, "description": "大房间混响"},
+            {"name": "speed_slow", "params": {"speed_factor": 0.9}, "description": "慢速"},
+            {"name": "speed_fast", "params": {"speed_factor": 1.1}, "description": "快速"},
+            {"name": "pitch_low", "params": {"pitch_shift": -1.0}, "description": "低音调"},
+            {"name": "pitch_high", "params": {"pitch_shift": 1.0}, "description": "高音调"},
+            {"name": "combined_1", "params": {"snr_db": 12.0, "noise_type": "noise", "speed_factor": 0.95}, "description": "噪声+慢速"},
+            {"name": "combined_2", "params": {"snr_db": 8.0, "noise_type": "music", "pitch_shift": 0.5}, "description": "音乐+音调变化"}
+        ]
+        
+        # 检查噪声文件是否可用
+        has_noise_files = self.noise_files and any(self.noise_files.values())
+        
+        # 根据配置过滤可用的分支
+        available_branches = []
+        for branch in branches:
+            if branch["name"] == "original":
+                available_branches.append(branch)
+            elif "noise" in branch["name"] and self.config.enable_noise and has_noise_files:
+                # 检查特定噪声类型是否可用
+                noise_type = branch["params"].get("noise_type")
+                if noise_type and noise_type in self.noise_files and self.noise_files[noise_type]:
+                    available_branches.append(branch)
+                elif not noise_type and has_noise_files:
+                    available_branches.append(branch)
+            elif "rir" in branch["name"] and self.config.enable_rir:
+                available_branches.append(branch)
+            elif "speed" in branch["name"] and self.config.enable_speed_change:
+                available_branches.append(branch)
+            elif "pitch" in branch["name"] and self.config.enable_pitch_shift:
+                available_branches.append(branch)
+            elif "combined" in branch["name"]:
+                # 组合效果需要检查所有相关功能是否启用
+                params = branch["params"]
+                # 检查噪声相关参数
+                needs_noise = "snr_db" in params or "noise_type" in params
+                noise_available = not needs_noise or (self.config.enable_noise and has_noise_files)
+                if needs_noise and "noise_type" in params:
+                    noise_type = params["noise_type"]
+                    noise_available = (noise_type in self.noise_files and 
+                                     self.noise_files[noise_type] and 
+                                     self.config.enable_noise)
+                
+                if (noise_available and
+                    ("speed_factor" not in params or self.config.enable_speed_change) and
+                    ("pitch_shift" not in params or self.config.enable_pitch_shift)):
+                    available_branches.append(branch)
+        
+        return available_branches
+    
+    def apply_specific_augmentation(self, 
+                                  audio: np.ndarray, 
+                                  sr: int,
+                                  branch_params: Dict) -> Tuple[np.ndarray, Dict]:
+        """
+        应用特定的数据增强分支
+        
+        Args:
+            audio: 输入音频
+            sr: 采样率
+            branch_params: 分支参数
+            
+        Returns:
+            Tuple[np.ndarray, Dict]: (增强后的音频, 应用的参数)
+        """
+        augmented = audio.copy()
+        applied_params = branch_params.copy()
+        
+        try:
+            # 应用噪声
+            if "snr_db" in branch_params:
+                snr_db = branch_params["snr_db"]
+                noise_type = branch_params.get("noise_type", "noise")
+                augmented = self.add_noise(augmented, sr, snr_db, noise_type)
+            
+            # 应用RIR
+            if branch_params.get("apply_rir", False):
+                augmented = self.apply_rir(augmented, sr)
+            
+            # 应用变速
+            if "speed_factor" in branch_params:
+                speed_factor = branch_params["speed_factor"]
+                augmented = self.change_speed(augmented, sr, speed_factor)
+            
+            # 应用音调变化
+            if "pitch_shift" in branch_params:
+                pitch_shift = branch_params["pitch_shift"]
+                augmented = self.change_pitch(augmented, sr, pitch_shift)
+            
+            # 归一化
+            if self.config.normalize:
+                max_val = np.max(np.abs(augmented))
+                if max_val > 0:
+                    augmented = augmented / max_val
+            
+            return augmented, applied_params
+            
+        except Exception as e:
+            self.logger.error(f"特定增强失败: {e}")
             return audio, {}
     
     def batch_augment(self, 

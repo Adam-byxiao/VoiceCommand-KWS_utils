@@ -33,29 +33,31 @@ def main():
         
         logger.info(f"加载配置文件: {config_file}")
         
-        # 2. 创建数据生成配置（使用系统TTS引擎）
+        # 2. 创建数据生成配置（使用优化参数）
         from kws_utils.data_generator.tts_generator import TTSConfig
         
         # 配置使用系统TTS引擎，避免需要同意服务条款的问题
         tts_config = TTSConfig(
             engine="system",  # 使用系统TTS引擎
-            sample_rate=16000,
+            output_sample_rate=16000,
             language="zh"
         )
         
         data_gen_config = DataGenerationConfig(
             output_dir=str(project_root / "output" / "basic_example"),
-            variations_per_wake_word=1,  # 每个唤醒词生成1个变体（减少生成时间）
+            base_samples_per_word=1,  # 优化：每个唤醒词只生成1个基础样本
             max_negative_samples=2,      # 最多2个负样本
             sample_rate=16000,
-            tts_config=tts_config
+            tts_config=tts_config,
+            enable_augmentation_optimization=True  # 启用增强优化
         )
         
-        logger.info("创建数据生成配置")
+        logger.info("创建数据生成配置（优化模式）")
         logger.info(f"  - 输出目录: {data_gen_config.output_dir}")
         logger.info(f"  - 采样率: {data_gen_config.sample_rate}")
         logger.info(f"  - TTS引擎: {tts_config.engine}")
-        logger.info(f"  - 每个唤醒词的变体数: {data_gen_config.variations_per_wake_word}")
+        logger.info(f"  - 基础样本数/词: {data_gen_config.base_samples_per_word}")
+        logger.info(f"  - 增强优化: {data_gen_config.enable_augmentation_optimization}")
         
         # 3. 检查是否已有生成的音频文件
         output_dir = Path(data_gen_config.output_dir)

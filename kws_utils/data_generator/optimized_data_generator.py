@@ -1,0 +1,385 @@
+"""
+优化的数据生成器
+消除冗余变体生成，提高效率和逻辑清晰度
+"""
+
+import os
+import json
+import random
+from typing import List, Dict, Optional, Tuple
+from pathlib import Path
+import numpy as np
+import soundfile as sf
+
+from .tts_generator import TTSGenerator
+from .noise_augmenter import NoiseAugmenter
+from ..utils.logger import get_logger
+
+
+class OptimizedDataGenerationConfig:
+    """优化的数据生成配置"""
+    
+    def __init__(self,
+                 output_dir: str,
+                 base_samples_per_word: int = 1,  # 每个唤醒词的基础样本数量
+                 speakers_per_word: int = 3,      # 每个唤醒词使用的说话人数量
+                 max_negative_samples: int = 100,
+                 sample_rate: int = 22050,
+                 tts_config=None,
+                 augmentation_config=None,
+                 enable_augmentation: bool = True,
+                 augmentation_strategy: str = "all_branches"):  # "all_branches", "random_selection", "custom"
+        
+        self.output_dir = output_dir
+        self.base_samples_per_word = base_samples_per_word
+        self.speakers_per_word = speakers_per_word
+        self.max_negative_samples = max_negative_samples
+        self.sample_rate = sample_rate
+        self.tts_config = tts_config
+        self.augmentation_config = augmentation_config
+        self.enable_augmentation = enable_augmentation
+        self.augmentation_strategy = augmentation_strategy
+
+
+class OptimizedDataGenerator:
+    """优化的数据生成器"""
+    
+    def __init__(self, config: OptimizedDataGenerationConfig):
+        self.config = config
+        self.logger = get_logger(__name__)
+        
+        # 初始化TTS生成器
+        self.tts_generator = TTSGenerator(config.tts_config)
+        
+        # 初始化音频增强器
+        if config.enable_augmentation and config.augmentation_config:
+            self.noise_augmenter = NoiseAugmenter(config.augmentation_config)
+        else:
+            self.noise_augmenter = None
+        
+        self.logger.info("优化数据生成器初始化完成")
+    
+    def generate_dataset(self,
+                        wake_words: List[str],
+                        negative_texts: Optional[List[str]] = None,
+                        negative_audio_dir: Optional[str] = None,
+                        speakers: Optional[List[str]] = None) -> Dict:
+        """
+        生成完整数据集
+        
+        Args:
+            wake_words: 唤醒词列表
+            negative_texts: 负样本文本列表
+            negative_audio_dir: 负样本音频目录
+            speakers: 说话人列表
+            
+        Returns:
+            Dict: 生成结果统计
+        """
+        self.logger.info("开始生成优化数据集")
+        
+        # 创建输出目录
+        os.makedirs(self.config.output_dir, exist_ok=True)
+        
+        # 第一阶段：生成基础音频样本
+        base_positive_samples = self._generate_base_positive_samples(wake_words, speakers)
+        base_negative_samples = self._generate_base_negative_samples(negative_texts, negative_audio_dir, speakers)
+        
+        all_base_samples = base_positive_samples + base_negative_samples
+        
+        # 第二阶段：应用音频增强
+        if self.config.enable_augmentation and self.noise_augmenter:
+            final_samples = self._apply_augmentation_to_samples(all_base_samples)
+        else:
+            # 如果不启用增强，直接复制基础样本到最终目录
+            final_samples = self._copy_base_samples_to_final(all_base_samples)
+        
+        # 生成数据集统计
+        dataset_stats = self._generate_dataset_statistics(final_samples)
+        
+        # 保存数据集信息
+        self._save_dataset_info(dataset_stats, final_samples)
+        
+        self.logger.info(f"优化数据集生成完成: {dataset_stats['total_samples']} 个样本")
+        
+        return dataset_stats
+    
+    def _generate_base_positive_samples(self, wake_words: List[str], speakers: Optional[List[str]]) -> List[Dict]:
+        """生成基础正样本（不重复）"""
+        self.logger.info("生成基础正样本")
+        
+        base_positive_dir = os.path.join(self.config.output_dir, "base_positive")
+        os.makedirs(base_positive_dir, exist_ok=True)
+        
+        available_speakers = speakers or self.tts_generator.get_available_speakers()
+        if not available_speakers:
+            available_speakers = [None]
+        
+        # 限制说话人数量
+        if len(available_speakers) > self.config.speakers_per_word:
+            available_speakers = available_speakers[:self.config.speakers_per_word]
+        
+        base_samples = []
+        
+        for word_idx, wake_word in enumerate(wake_words):
+            for base_idx in range(self.config.base_samples_per_word):
+                for spk_idx, speaker in enumerate(available_speakers):
+                    
+                    # 生成文件名
+                    clean_word = ''.join(c for c in wake_word if c.isalnum() or c in '-_')
+                    filename = f"pos_{clean_word}_w{word_idx:02d}_b{base_idx:02d}_s{spk_idx:02d}.wav"
+                    output_path = os.path.join(base_positive_dir, filename)
+                    
+                    # TTS合成
+                    success = self.tts_generator.synthesize(wake_word, output_path, speaker)
+                    
+                    if success:
+                        sample_info = {
+                            "text": wake_word,
+                            "output_path": output_path,
+                            "filename": filename,
+                            "wake_word": wake_word,
+                            "word_index": word_idx,
+                            "base_index": base_idx,
+                            "speaker": speaker,
+                            "speaker_index": spk_idx,
+                            "sample_type": "positive",
+                            "is_wake_word": True,
+                            "label": 1,
+                            "is_base_sample": True,
+                            "success": True
+                        }
+                        base_samples.append(sample_info)
+                        
+                        self.logger.debug(f"基础正样本生成成功: {filename}")
+                    else:
+                        self.logger.error(f"基础正样本生成失败: {wake_word} - {speaker}")
+        
+        self.logger.info(f"基础正样本生成完成: {len(base_samples)} 个样本")
+        return base_samples
+    
+    def _generate_base_negative_samples(self, 
+                                      negative_texts: Optional[List[str]], 
+                                      negative_audio_dir: Optional[str],
+                                      speakers: Optional[List[str]]) -> List[Dict]:
+        """生成基础负样本（不重复）"""
+        self.logger.info("生成基础负样本")
+        
+        base_negative_dir = os.path.join(self.config.output_dir, "base_negative")
+        os.makedirs(base_negative_dir, exist_ok=True)
+        
+        base_samples = []
+        
+        # 方法1: TTS合成负样本
+        if negative_texts:
+            available_speakers = speakers or self.tts_generator.get_available_speakers()
+            if not available_speakers:
+                available_speakers = [None]
+            
+            # 限制负样本数量
+            if len(negative_texts) > self.config.max_negative_samples:
+                negative_texts = random.sample(negative_texts, self.config.max_negative_samples)
+            
+            for word_idx, negative_text in enumerate(negative_texts):
+                for spk_idx, speaker in enumerate(available_speakers[:self.config.speakers_per_word]):
+                    
+                    # 生成文件名
+                    clean_text = ''.join(c for c in negative_text if c.isalnum() or c in '-_')
+                    filename = f"neg_{clean_text}_w{word_idx:02d}_s{spk_idx:02d}.wav"
+                    output_path = os.path.join(base_negative_dir, filename)
+                    
+                    # TTS合成
+                    success = self.tts_generator.synthesize(negative_text, output_path, speaker)
+                    
+                    if success:
+                        sample_info = {
+                            "text": negative_text,
+                            "output_path": output_path,
+                            "filename": filename,
+                            "wake_word": negative_text,
+                            "word_index": word_idx,
+                            "speaker": speaker,
+                            "speaker_index": spk_idx,
+                            "sample_type": "negative",
+                            "is_wake_word": False,
+                            "label": 0,
+                            "is_base_sample": True,
+                            "success": True
+                        }
+                        base_samples.append(sample_info)
+        
+        # 方法2: 复制现有音频文件
+        if negative_audio_dir and os.path.exists(negative_audio_dir):
+            self._copy_existing_negative_audio(negative_audio_dir, base_negative_dir, base_samples)
+        
+        self.logger.info(f"基础负样本生成完成: {len(base_samples)} 个样本")
+        return base_samples
+    
+    def _copy_existing_negative_audio(self, source_dir: str, target_dir: str, base_samples: List[Dict]):
+        """复制现有的负样本音频文件"""
+        audio_files = []
+        for ext in ['.wav', '.mp3', '.flac', '.m4a']:
+            audio_files.extend(Path(source_dir).rglob(f'*{ext}'))
+        
+        # 限制文件数量
+        if len(audio_files) > self.config.max_negative_samples:
+            audio_files = random.sample(audio_files, self.config.max_negative_samples)
+        
+        for i, audio_file in enumerate(audio_files):
+            try:
+                # 加载音频
+                audio, sr = sf.read(str(audio_file))
+                
+                # 确保单声道
+                if audio.ndim > 1:
+                    audio = np.mean(audio, axis=1)
+                
+                # 重采样到目标采样率
+                if sr != self.config.sample_rate:
+                    import librosa
+                    audio = librosa.resample(audio, orig_sr=sr, target_sr=self.config.sample_rate)
+                
+                # 保存到目标目录
+                filename = f"neg_audio_{i:04d}.wav"
+                output_path = os.path.join(target_dir, filename)
+                sf.write(output_path, audio, self.config.sample_rate)
+                
+                sample_info = {
+                    "text": f"audio_file_{i}",
+                    "output_path": output_path,
+                    "filename": filename,
+                    "original_file": str(audio_file),
+                    "sample_type": "negative",
+                    "is_wake_word": False,
+                    "label": 0,
+                    "is_base_sample": True,
+                    "success": True
+                }
+                base_samples.append(sample_info)
+                
+            except Exception as e:
+                self.logger.error(f"复制音频文件失败 {audio_file}: {e}")
+    
+    def _apply_augmentation_to_samples(self, base_samples: List[Dict]) -> List[Dict]:
+        """对基础样本应用音频增强"""
+        self.logger.info("开始应用音频增强")
+        
+        augmented_dir = os.path.join(self.config.output_dir, "augmented")
+        os.makedirs(augmented_dir, exist_ok=True)
+        
+        # 获取增强分支
+        augmentation_branches = self.noise_augmenter.get_augmentation_branches()
+        self.logger.info(f"可用增强分支: {len(augmentation_branches)}")
+        
+        final_samples = []
+        
+        for sample_idx, base_sample in enumerate(base_samples):
+            try:
+                # 加载基础音频
+                audio, sr = sf.read(base_sample["output_path"])
+                
+                # 对每个增强分支进行处理
+                for branch_idx, branch in enumerate(augmentation_branches):
+                    
+                    # 应用增强
+                    if branch["name"] == "original":
+                        augmented_audio = audio.copy()
+                        aug_params = {}
+                    else:
+                        augmented_audio, aug_params = self.noise_augmenter.apply_specific_augmentation(
+                            audio, sr, branch["params"]
+                        )
+                    
+                    # 生成增强样本文件名
+                    base_name = os.path.splitext(base_sample["filename"])[0]
+                    aug_filename = f"{base_name}_{branch['name']}.wav"
+                    aug_path = os.path.join(augmented_dir, aug_filename)
+                    
+                    # 保存增强音频
+                    sf.write(aug_path, augmented_audio, sr)
+                    
+                    # 创建增强样本信息
+                    aug_sample = base_sample.copy()
+                    aug_sample.update({
+                        "output_path": aug_path,
+                        "filename": aug_filename,
+                        "base_sample_index": sample_idx,
+                        "augmentation_branch": branch["name"],
+                        "augmentation_index": branch_idx,
+                        "augmentation_params": aug_params,
+                        "augmentation_description": branch["description"],
+                        "is_augmented": branch["name"] != "original",
+                        "is_base_sample": False
+                    })
+                    
+                    final_samples.append(aug_sample)
+                    
+            except Exception as e:
+                self.logger.error(f"增强处理失败 {base_sample['filename']}: {e}")
+        
+        self.logger.info(f"音频增强完成: {len(base_samples)} → {len(final_samples)} 个样本")
+        return final_samples
+    
+    def _copy_base_samples_to_final(self, base_samples: List[Dict]) -> List[Dict]:
+        """如果不启用增强，将基础样本复制到最终目录"""
+        final_dir = os.path.join(self.config.output_dir, "final")
+        os.makedirs(final_dir, exist_ok=True)
+        
+        final_samples = []
+        
+        for sample in base_samples:
+            # 复制文件到最终目录
+            final_filename = sample["filename"]
+            final_path = os.path.join(final_dir, final_filename)
+            
+            try:
+                import shutil
+                shutil.copy2(sample["output_path"], final_path)
+                
+                final_sample = sample.copy()
+                final_sample.update({
+                    "output_path": final_path,
+                    "is_base_sample": False,
+                    "is_augmented": False
+                })
+                
+                final_samples.append(final_sample)
+                
+            except Exception as e:
+                self.logger.error(f"复制文件失败 {sample['filename']}: {e}")
+        
+        return final_samples
+    
+    def _generate_dataset_statistics(self, final_samples: List[Dict]) -> Dict:
+        """生成数据集统计信息"""
+        stats = {
+            "total_samples": len(final_samples),
+            "positive_samples": len([s for s in final_samples if s["label"] == 1]),
+            "negative_samples": len([s for s in final_samples if s["label"] == 0]),
+            "augmented_samples": len([s for s in final_samples if s.get("is_augmented", False)]),
+            "original_samples": len([s for s in final_samples if not s.get("is_augmented", False)]),
+            "speakers": list(set(s.get("speaker") for s in final_samples if s.get("speaker"))),
+            "wake_words": list(set(s.get("wake_word") for s in final_samples if s.get("is_wake_word", False))),
+            "augmentation_branches": list(set(s.get("augmentation_branch") for s in final_samples if s.get("augmentation_branch")))
+        }
+        
+        return stats
+    
+    def _save_dataset_info(self, stats: Dict, samples: List[Dict]):
+        """保存数据集信息"""
+        dataset_info = {
+            "config": {
+                "base_samples_per_word": self.config.base_samples_per_word,
+                "speakers_per_word": self.config.speakers_per_word,
+                "enable_augmentation": self.config.enable_augmentation,
+                "augmentation_strategy": self.config.augmentation_strategy
+            },
+            "statistics": stats,
+            "samples": samples
+        }
+        
+        info_file = os.path.join(self.config.output_dir, "optimized_dataset_info.json")
+        with open(info_file, 'w', encoding='utf-8') as f:
+            json.dump(dataset_info, f, ensure_ascii=False, indent=2)
+        
+        self.logger.info(f"数据集信息已保存: {info_file}")

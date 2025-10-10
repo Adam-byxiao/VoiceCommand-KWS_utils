@@ -38,7 +38,7 @@ MANIFEST
 pip-log.txt
 pip-delete-this-directory.txt
 
-# Unit test / coverage reports
+# 单元测试/覆盖率报告
 htmlcov/
 .tox/
 .nox/
@@ -139,10 +139,8 @@ dmypy.json
 # Cython debug symbols
 cython_debug/
 
-# PyCharm
+# IDE 文件
 .idea/
-
-# VS Code
 .vscode/
 
 # 临时文件
@@ -163,7 +161,6 @@ ehthumbs.db
 Thumbs.db
 
 # 项目特定文件
-/data/generated/
 /test_output/
 /output/
 /logs/*.log

@@ -242,25 +242,25 @@ def create_tts_config(args) -> TTSConfig:
     config = TTSConfig(
         engine=args.engine,
         language=args.language,
-        sample_rate=args.sample_rate
+        output_sample_rate=args.sample_rate
     )
     
     if args.engine == "piper":
         # 从命令行参数或默认配置加载Piper配置
         if args.model_path:
-            config.model_path = args.model_path
+            config.piper.model_path = args.model_path
         else:
             # 使用默认配置中的模型路径
             config.model_path = "d:\\work\\Repository\\VoiceCommand-KWS_utils\\model\\piper-standard\\en_GB-vctk-medium.onnx"
             
         if args.config_path:
-            config.config_path = args.config_path
+            config.piper.config_path = args.config_path
         else:
             # 使用默认配置中的配置路径
             config.config_path = "d:\\work\\Repository\\VoiceCommand-KWS_utils\\model\\piper-standard\\en_GB-vctk-medium.onnx.json"
             
         if args.speaker is not None:
-            config.speaker_id = args.speaker
+            config.piper.speaker_id = args.speaker
     
     return config
 
@@ -280,35 +280,34 @@ def generate_single_speaker_data(args, logger, wake_words: List[str], negative_w
     # 创建数据生成器
     data_generator = DataGenerator(gen_config)
     
-    logger.info(f"开始生成数据，使用{args.engine}引擎")
+    logger.info(f"开始生成完整数据集，使用{args.engine}引擎")
     logger.info(f"唤醒词数量: {len(wake_words)}")
     logger.info(f"负样本数量: {len(negative_words)}")
     
-    results = {}
+    # 获取说话人列表
+    speakers = None
+    if args.multi_speaker and args.speakers:
+        speakers = parse_speaker_list(args.speakers)
+    elif args.speaker:
+        speakers = [args.speaker]
     
-    # 生成正样本
-    if wake_words:
-        logger.info("生成正样本...")
-        # 获取说话人列表
-        speakers = None
-        if args.multi_speaker and args.speakers:
-            speakers = parse_speaker_list(args.speakers)
-        elif args.speaker:
-            speakers = [args.speaker]
-        
-        positive_results = data_generator.generate_positive_samples(wake_words, speakers)
-        results['positive'] = positive_results
-        logger.info(f"正样本生成完成: {len(positive_results)} 个")
+    # 使用新的完整数据集生成方法
+    dataset_path = data_generator.generate_complete_dataset(
+        wake_words=wake_words,
+        negative_texts=negative_words if negative_words else None,
+        speakers=speakers,
+        enable_advanced_effects=True
+    )
     
-    # 生成负样本
-    if negative_words:
-        logger.info("生成负样本...")
-        negative_dir = os.path.join(args.output_dir, "negative")
-        negative_results = data_generator.generate_negative_samples(negative_words, negative_dir)
-        results['negative'] = negative_results
-        logger.info(f"负样本生成完成: {len(negative_results)} 个")
+    logger.info(f"完整数据集生成完成: {dataset_path}")
     
-    return results
+    # 返回数据集路径和元数据
+    return {
+        'dataset_path': dataset_path,
+        'wake_words': wake_words,
+        'negative_words': negative_words,
+        'speakers': speakers
+    }
 
 
 def generate_multi_speaker_data(args, logger, wake_words: List[str], negative_words: List[str]):
@@ -465,17 +464,14 @@ def main():
         # 创建输出目录
         os.makedirs(args.output_dir, exist_ok=True)
         
-        # 生成数据
+        # 生成数据（包含系统化增强）
         if args.multi_speaker:
             results = generate_multi_speaker_data(args, logger, wake_words, negative_words)
         else:
             results = generate_single_speaker_data(args, logger, wake_words, negative_words)
         
-        # 应用数据增强
-        results = apply_data_augmentation(args, logger, results)
-        
-        # 创建数据集文件
-        create_dataset_files(args, logger, results)
+        # 注意：数据增强已经在generate_complete_dataset中系统化处理
+        logger.info("数据增强已在生成过程中完成")
         
         # 保存生成结果
         results_file = os.path.join(args.output_dir, "generation_results.json")
