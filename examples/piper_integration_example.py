@@ -163,13 +163,14 @@ def demonstrate_data_generation(config, logger):
         sample_rate=config.audio.sample_rate
     )
     
-    # 3. 创建数据生成配置
+    # 3. 创建数据生成配置（使用优化参数）
     gen_config = DataGenerationConfig(
         output_dir=os.path.join(config.paths.output_dir, "generated_data"),
-        variations_per_wake_word=3,
+        base_samples_per_word=1,  # 优化：每个唤醒词只生成1个基础样本
         max_negative_samples=len(negative_words),
         sample_rate=config.audio.sample_rate,
-        tts_config=tts_config
+        tts_config=tts_config,
+        enable_augmentation_optimization=True  # 启用增强优化
     )
     
     # 4. 创建数据生成器

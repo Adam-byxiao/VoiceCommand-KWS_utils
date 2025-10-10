@@ -172,7 +172,13 @@ class TTSGenerator:
             speaker_id = None
             if speaker is not None:
                 try:
-                    speaker_id = int(speaker) if speaker.isdigit() else int(speaker)
+                    # 处理speaker可能是int或str的情况
+                    if isinstance(speaker, int):
+                        speaker_id = speaker
+                    elif isinstance(speaker, str) and speaker.isdigit():
+                        speaker_id = int(speaker)
+                    else:
+                        speaker_id = int(speaker)
                 except (ValueError, TypeError):
                     self.logger.warning(f"无效的说话人ID: {speaker}")
             elif hasattr(self.config, 'piper') and self.config.piper and hasattr(self.config.piper, 'speaker_id'):
@@ -217,7 +223,9 @@ class TTSGenerator:
                 return False
             
         except Exception as e:
+            import traceback
             self.logger.error(f"Piper TTS合成失败: {e}")
+            self.logger.error(f"详细错误信息: {traceback.format_exc()}")
             return False
     
     def _synthesize_system(self, text: str, output_path: str) -> bool:
@@ -242,7 +250,8 @@ class TTSGenerator:
                         output_dir: str,
                         speakers: Optional[List[str]] = None,
                         languages: Optional[List[str]] = None,
-                        filename_prefix: str = "tts") -> List[Dict]:
+                        filename_prefix: str = "tts",
+                        metadata: Optional[List[Dict]] = None) -> List[Dict]:
         """
         批量合成文本
         
@@ -252,6 +261,7 @@ class TTSGenerator:
             speakers: 说话人列表（可选）
             languages: 语言列表（可选）
             filename_prefix: 文件名前缀
+            metadata: 每个样本的元数据列表（用于生成详细文件名）
             
         Returns:
             List[Dict]: 合成结果列表，包含文件路径、成功状态等信息
@@ -266,8 +276,22 @@ class TTSGenerator:
             speaker = speakers[i] if speakers and i < len(speakers) else None
             language = languages[i] if languages and i < len(languages) else None
             
-            # 生成输出文件名
-            filename = f"{filename_prefix}_{i:04d}.wav"
+            # 生成详细的输出文件名
+            if metadata and i < len(metadata):
+                meta = metadata[i]
+                sample_type = meta.get('sample_type', 'unknown')
+                word_idx = meta.get('word_index', i)
+                speaker_idx = meta.get('speaker_index', 0)
+                variation_idx = meta.get('variation', 0)
+                wake_word = meta.get('wake_word', 'unknown')
+                
+                # 清理唤醒词名称用于文件名
+                clean_word = ''.join(c for c in wake_word if c.isalnum() or c in '-_')
+                
+                filename = f"{sample_type}_{clean_word}_w{word_idx:02d}_s{speaker_idx:02d}_v{variation_idx:02d}.wav"
+            else:
+                filename = f"{filename_prefix}_{i:04d}.wav"
+                
             output_path = os.path.join(output_dir, filename)
             
             # 合成
@@ -279,8 +303,13 @@ class TTSGenerator:
                 "speaker": speaker,
                 "language": language,
                 "success": success,
-                "index": i
+                "index": i,
+                "filename": filename
             }
+            
+            # 添加元数据信息
+            if metadata and i < len(metadata):
+                result.update(metadata[i])
             
             results.append(result)
             
@@ -304,6 +333,17 @@ class TTSGenerator:
         if self.config.engine == "coqui" and self.tts_engine:
             if hasattr(self.tts_engine, 'speakers') and self.tts_engine.speakers:
                 return list(self.tts_engine.speakers)
+        elif self.config.engine == "piper":
+            # 对于Piper VCTK模型，返回一些默认的说话人ID
+            if hasattr(self.config, 'piper') and self.config.piper and self.config.piper.multi_speaker:
+                # 如果配置了说话人列表，使用配置的列表
+                if hasattr(self.config.piper, 'speaker_list') and self.config.piper.speaker_list:
+                    return [str(spk) for spk in self.config.piper.speaker_list]
+                # 否则返回VCTK模型的一些默认说话人ID
+                return ["0", "25", "50", "75", "100"]
+            else:
+                # 单说话人模型
+                return [str(self.config.piper.speaker_id if hasattr(self.config, 'piper') and self.config.piper else 0)]
         
         return []
     
@@ -319,15 +359,20 @@ class TTSGenerator:
                            wake_words: List[str],
                            output_dir: str,
                            speakers: Optional[List[str]] = None,
-                           variations_per_word: int = 5) -> Dict:
+                           variations_per_word: int = 1) -> Dict:
         """
-        生成唤醒词数据集
+        生成唤醒词数据集 - 优化版本
+        
+        使用优化的生成策略：
+        1. 默认每个唤醒词只生成1个基础TTS样本（推荐）
+        2. 避免重复生成相同内容的音频
+        3. 后续通过增强生成更多变体
         
         Args:
             wake_words: 唤醒词列表
             output_dir: 输出目录
             speakers: 说话人列表
-            variations_per_word: 每个唤醒词的变体数量
+            variations_per_word: 每个唤醒词的基础样本数量（推荐设为1）
             
         Returns:
             Dict: 生成结果统计
@@ -340,6 +385,17 @@ class TTSGenerator:
         if not available_speakers:
             available_speakers = [None]  # 使用默认说话人
         
+        # 优化提示
+        if variations_per_word > 1:
+            self.logger.warning(f"variations_per_word设为{variations_per_word}，建议设为1以获得最佳效率")
+        
+        # 添加优化日志
+        self.logger.info(f"生成唤醒词数据集（优化模式）:")
+        self.logger.info(f"  - 唤醒词数量: {len(wake_words)}")
+        self.logger.info(f"  - 基础样本数/词: {variations_per_word}")
+        self.logger.info(f"  - 说话人数量: {len(available_speakers)}")
+        self.logger.info(f"  - 预计基础样本总数: {len(wake_words) * variations_per_word * len(available_speakers)}")
+        
         for word_idx, wake_word in enumerate(wake_words):
             for var_idx in range(variations_per_word):
                 for spk_idx, speaker in enumerate(available_speakers):
@@ -351,20 +407,23 @@ class TTSGenerator:
                         "variation": var_idx,
                         "speaker": speaker,
                         "speaker_index": spk_idx,
-                        "label": 1  # 正样本
+                        "label": 1,  # 正样本
+                        "sample_type": "pos",  # 正样本标识
+                        "generation_mode": "optimized",
+                        "base_sample": True  # 标记为基础样本
                     })
+                    
+                    # 添加详细调试日志
+                    self.logger.debug(f"添加基础样本: {wake_word} (word_idx={word_idx}, var_idx={var_idx}, spk_idx={spk_idx}, speaker={speaker})")
         
         # 批量合成
         results = self.batch_synthesize(
             texts=all_texts,
             output_dir=output_dir,
             speakers=all_speakers,
-            filename_prefix="wake_word"
+            filename_prefix="wake_word",
+            metadata=all_labels
         )
-        
-        # 合并标签信息
-        for i, result in enumerate(results):
-            result.update(all_labels[i])
         
         # 保存数据集信息
         dataset_info = {

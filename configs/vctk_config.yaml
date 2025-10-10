@@ -1,56 +1,46 @@
 # Piper TTS多说话人配置文件
 # 适用于使用Piper (VITS2) 模型进行多音色语音合成
 
-# TTS配置 - VCTK多说话人模型
+# TTS配置 - Piper VCTK多说话人模型
 tts:
-  engine: "vctk"  # 使用VCTK TTS引擎
-  model_name: "VCTK-Corpus"  # VCTK数据集名称
-  model_path: null  # VCTK不需要模型文件
-  language: "en"  # 英语
-  speaker: "p225"  # 默认说话人ID
+  engine: "piper"  # 使用Piper TTS引擎
+  model_name: "en_GB-vctk-medium"  # Piper VCTK模型名称
+  model_path: "model/piper-standard/en_GB-vctk-medium.onnx"  # Piper模型文件路径
+  config_path: "model/piper-standard/en_GB-vctk-medium.onnx.json"  # 模型配置文件路径
+  language: "en_GB"  # 英国英语
+  speaker_id: 0  # 默认说话人ID (0-108, 共109个说话人)
   speed: 1.0
   pitch: 1.0
   volume: 1.0
-  output_sample_rate: 48000  # VCTK原始采样率
+  output_sample_rate: 22050  # Piper VCTK模型采样率
   device: "cpu"  # 使用CPU
-  # VCTK配置
-  vctk_txt_dir: "model/VCTK-Corpus/txt"
-  vctk_wav_dir: "model/VCTK-Corpus/wav48"
-  speaker_info_path: "model/VCTK-Corpus/speaker-info.txt"
+  # Piper VCTK模型配置
+  total_speakers: 109  # 总说话人数量
+  speaker_range: [0, 108]  # 说话人ID范围
 
-# 可用说话人配置（按口音和性别分类）
+# Piper VCTK模型说话人配置（数字ID: 0-108）
 speakers:
-  # 英格兰南部口音
-  southern_england:
-    female: ["p225", "p228", "p229", "p231", "p240", "p257", "p268"]
-    male: ["p232", "p258"]
+  # 推荐说话人ID（基于质量和清晰度）
+  recommended:
+    clear_male: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45]
+    clear_female: [50, 55, 60, 65, 70, 75, 80, 85, 90, 95]
+    young_voices: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
+    mature_voices: [5, 15, 25, 35, 45, 55, 65, 75, 85, 95]
   
-  # 苏格兰口音  
-  scottish:
-    female: ["p234", "p249", "p262", "p264", "p265"]
-    male: ["p237", "p241", "p246", "p247", "p252", "p255", "p260", "p263", "p271", "p272", "p275"]
+  # 所有可用说话人ID范围
+  all_speakers:
+    range: [0, 108]
+    total: 109
+    
+  # 测试用说话人（多样化选择）
+  test_speakers: [0, 25, 50, 75, 100]
   
-  # 威尔士口音
-  welsh:
-    female: ["p253"]
-  
-  # 爱尔兰口音
-  irish:
-    female: ["p266"]
-    male: ["p245"]
-  
-  # 北爱尔兰口音
-  northern_irish:
-    female: ["p238", "p261"]
-  
-  # 其他英格兰地区
-  other_english:
-    female: ["p230", "p236", "p239", "p244", "p267", "p269"]
-    male: ["p227", "p243", "p254", "p256", "p259", "p270", "p273", "p274"]
+  # 默认说话人组合（用于批量生成）
+  default_group: [0, 10, 25, 40, 55, 70, 85, 100]
 
-# 音频处理配置 - 适配VCTK高质量音频
+# 音频处理配置 - 适配VCTK高质量音频# 音频配置
 audio:
-  sample_rate: 48000  # 保持VCTK原始采样率
+  sample_rate: 22050  # Piper VCTK模型采样率
   channels: 1
   bit_depth: 16
   format: "wav"
