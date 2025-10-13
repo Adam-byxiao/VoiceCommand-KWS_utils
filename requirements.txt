@@ -40,3 +40,6 @@ pygame>=2.5.0
 # 可选：深度学习框架（如果需要自定义模型）
 # tensorflow>=2.13.0
 # onnxruntime>=1.15.0
+
+# 桌面GUI
+wxPython>=4.2.1

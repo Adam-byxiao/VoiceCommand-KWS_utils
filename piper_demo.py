@@ -9,7 +9,10 @@ import os
 import sys
 import argparse
 import logging
+import json
 from pathlib import Path
+import numpy as np
+import soundfile as sf
 
 # 添加项目根目录到Python路径
 project_root = Path(__file__).parent
@@ -17,13 +20,15 @@ sys.path.insert(0, str(project_root))
 
 from kws_utils.utils.logger import get_logger
 
-def synthesize_with_piper(text, speaker_id=0, output_file="output.wav"):
+
+def synthesize_with_piper(text, speaker_id=0, output_file="output/piper_demo.wav"):
     """使用Piper TTS合成语音"""
     logger = get_logger("piper_demo")
     
     try:
         # 导入piper
         from piper import PiperVoice
+        from piper.config import SynthesisConfig
         
         # 模型文件路径
         model_path = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx"
@@ -52,29 +57,40 @@ def synthesize_with_piper(text, speaker_id=0, output_file="output.wav"):
         output_path = Path(output_file)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         
-        # 合成语音
-        logger.info("正在生成音频数据...")
+        # 使用SynthesisConfig指定说话人ID
+        syn_config = SynthesisConfig(speaker_id=int(speaker_id))
+        audio_chunks = voice.synthesize(text, syn_config=syn_config)
         
-        # 直接合成到文件
-        with open(output_path, 'wb') as f:
-            voice.synthesize(text, f)
+        # 将音频块拼接为字节并写出WAV
+        audio_data = b""
+        for chunk in audio_chunks:
+            audio_data += chunk.audio_int16_bytes
+        if not audio_data:
+            logger.error("未生成音频数据")
+            return False
         
-        # 检查生成的文件
+        # 读取采样率（默认22050）
+        sample_rate = 22050
+        try:
+            with open(config_path, 'r', encoding='utf-8') as f:
+                cfg = json.load(f)
+            sample_rate = int(cfg.get('audio', {}).get('sample_rate', sample_rate))
+        except Exception:
+            pass
+        
+        audio_array = np.frombuffer(audio_data, dtype=np.int16)
+        sf.write(str(output_path), audio_array, sample_rate)
+        
+        # 验证输出文件
         if output_path.exists():
             file_size = output_path.stat().st_size
-            logger.info(f"生成的音频文件大小: {file_size} 字节")
+            logger.info(f"✓ 语音合成完成: {output_path} ({file_size:,} 字节)")
             if file_size == 0:
                 logger.warning("生成的音频文件为空，可能存在问题")
         else:
             logger.error("音频文件未生成")
-        
-        logger.info(f"✓ 语音合成完成: {output_path}")
-        
-        # 显示文件信息
-        if output_path.exists():
-            file_size = output_path.stat().st_size
-            logger.info(f"  - 文件大小: {file_size:,} 字节")
-        
+            return False
+            
         return True
         
     except ImportError:
@@ -83,6 +99,73 @@ def synthesize_with_piper(text, speaker_id=0, output_file="output.wav"):
     except Exception as e:
         logger.error(f"语音合成失败: {e}")
         return False
+
+
+def generate_all_speakers(text: str = "Hello, this is Piper TTS.", output_dir: str = "data/generated/vctk_all_speakers") -> bool:
+    """生成模型支持的全部说话人音频"""
+    logger = get_logger("all_speakers")
+    try:
+        from piper import PiperVoice
+        from piper.config import SynthesisConfig
+        
+        model_path = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx"
+        config_path = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx.json"
+        if not model_path.exists() or not config_path.exists():
+            logger.error("Piper模型或配置文件不存在")
+            return False
+        
+        # 读取有效说话人ID集合
+        with open(config_path, 'r', encoding='utf-8') as f:
+            cfg = json.load(f)
+        spk_map = cfg.get('speaker_id_map', {})
+        num_speakers = cfg.get('num_speakers')
+        if isinstance(spk_map, dict) and spk_map:
+            valid_ids = sorted({int(v) for v in spk_map.values() if isinstance(v, int)})
+        elif isinstance(num_speakers, int) and num_speakers > 0:
+            valid_ids = list(range(0, num_speakers))
+        else:
+            logger.error("无法解析模型支持的说话人ID范围")
+            return False
+        
+        logger.info(f"将生成 {len(valid_ids)} 个说话人的音频（示例文本）")
+        
+        # 加载模型
+        voice = PiperVoice.load(str(model_path), str(config_path))
+        
+        # 输出目录
+        out_dir = Path(output_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        
+        # 采样率（默认22050）
+        sample_rate = 22050
+        sample_rate = int(cfg.get('audio', {}).get('sample_rate', sample_rate))
+        
+        success = 0
+        for sid in valid_ids:
+            syn_config = SynthesisConfig(speaker_id=sid)
+            audio_chunks = voice.synthesize(text, syn_config=syn_config)
+            audio_data = b""
+            for chunk in audio_chunks:
+                audio_data += chunk.audio_int16_bytes
+            if not audio_data:
+                logger.warning(f"说话人 {sid} 未生成音频数据")
+                continue
+            audio_array = np.frombuffer(audio_data, dtype=np.int16)
+            out_file = out_dir / f"speaker_{sid:03d}.wav"
+            sf.write(str(out_file), audio_array, sample_rate)
+            if out_file.exists() and out_file.stat().st_size > 0:
+                success += 1
+                logger.info(f"生成: {out_file.name} ({out_file.stat().st_size:,} 字节)")
+            else:
+                logger.warning(f"说话人 {sid} 文件为空或未生成")
+        
+        logger.info(f"完成：成功生成 {success}/{len(valid_ids)} 个说话人音频")
+        return success == len(valid_ids)
+    except Exception as e:
+        import traceback
+        logger.error(f"生成全部说话人失败: {e}\n{traceback.format_exc()}")
+        return False
+
 
 def test_multiple_speakers():
     """测试多个说话人"""
@@ -106,6 +189,7 @@ def test_multiple_speakers():
     
     logger.info(f"\n多说话人测试完成: {success_count}/{len(test_speakers)} 成功")
     return success_count == len(test_speakers)
+
 
 def demo_different_texts():
     """演示不同类型的文本"""
@@ -135,6 +219,7 @@ def demo_different_texts():
     logger.info(f"\n文本演示完成: {success_count}/{len(demo_texts)} 成功")
     return success_count == len(demo_texts)
 
+
 def main():
     """主函数"""
     parser = argparse.ArgumentParser(description="Piper VCTK模型演示")
@@ -148,6 +233,8 @@ def main():
                        help="测试多个说话人")
     parser.add_argument("--test-texts", action="store_true",
                        help="测试不同文本")
+    parser.add_argument("--all-speakers", action="store_true",
+                       help="生成全部说话人的示例音频")
     parser.add_argument("--verbose", "-v", action="store_true",
                        help="详细输出")
     
@@ -179,7 +266,13 @@ def main():
         logger.info("="*50)
         success &= demo_different_texts()
     
-    if not args.test_speakers and not args.test_texts:
+    if args.all_speakers:
+        logger.info("\n" + "="*50)
+        logger.info("全部说话人示例生成")
+        logger.info("="*50)
+        success &= generate_all_speakers(args.text)
+    
+    if not args.test_speakers and not args.test_texts and not args.all_speakers:
         # 单个文本合成
         logger.info("\n" + "="*50)
         logger.info("单文本合成")
@@ -198,6 +291,7 @@ def main():
         logger.error("\n❌ 演示失败，请检查配置和依赖。")
     
     return success
+
 
 if __name__ == "__main__":
     success = main()

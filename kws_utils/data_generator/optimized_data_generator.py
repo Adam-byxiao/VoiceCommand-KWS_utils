@@ -77,62 +77,50 @@ class OptimizedDataGenerator:
             Dict: 生成结果统计
         """
         self.logger.info("开始生成优化数据集")
-        
+        # 入口参数日志
+        self.logger.info(f"[generate_dataset] wake_words={wake_words}, negative_texts={negative_texts}, negative_audio_dir={negative_audio_dir}, speakers={speakers}")
         # 创建输出目录
         os.makedirs(self.config.output_dir, exist_ok=True)
-        
         # 第一阶段：生成基础音频样本
         base_positive_samples = self._generate_base_positive_samples(wake_words, speakers)
         base_negative_samples = self._generate_base_negative_samples(negative_texts, negative_audio_dir, speakers)
-        
+        self.logger.info(f"[generate_dataset] 基础样本统计: 正样本={len(base_positive_samples)}, 负样本={len(base_negative_samples)}")
         all_base_samples = base_positive_samples + base_negative_samples
-        
         # 第二阶段：应用音频增强
         if self.config.enable_augmentation and self.noise_augmenter:
+            self.logger.info("[generate_dataset] 开始应用音频增强")
             final_samples = self._apply_augmentation_to_samples(all_base_samples)
         else:
-            # 如果不启用增强，直接复制基础样本到最终目录
+            self.logger.info("[generate_dataset] 未启用增强，直接复制基础样本")
             final_samples = self._copy_base_samples_to_final(all_base_samples)
-        
         # 生成数据集统计
         dataset_stats = self._generate_dataset_statistics(final_samples)
-        
         # 保存数据集信息
         self._save_dataset_info(dataset_stats, final_samples)
-        
         self.logger.info(f"优化数据集生成完成: {dataset_stats['total_samples']} 个样本")
-        
         return dataset_stats
     
     def _generate_base_positive_samples(self, wake_words: List[str], speakers: Optional[List[str]]) -> List[Dict]:
         """生成基础正样本（不重复）"""
         self.logger.info("生成基础正样本")
-        
         base_positive_dir = os.path.join(self.config.output_dir, "base_positive")
         os.makedirs(base_positive_dir, exist_ok=True)
-        
         available_speakers = speakers or self.tts_generator.get_available_speakers()
         if not available_speakers:
             available_speakers = [None]
-        
-        # 限制说话人数量
-        if len(available_speakers) > self.config.speakers_per_word:
+        self.logger.info(f"基础正样本使用说话人列表: {available_speakers}")
+        if speakers is None and len(available_speakers) > self.config.speakers_per_word:
             available_speakers = available_speakers[:self.config.speakers_per_word]
-        
+        self.logger.debug(f"[positive] 实际遍历说话人列表: {available_speakers}")
         base_samples = []
-        
         for word_idx, wake_word in enumerate(wake_words):
             for base_idx in range(self.config.base_samples_per_word):
                 for spk_idx, speaker in enumerate(available_speakers):
-                    
-                    # 生成文件名
                     clean_word = ''.join(c for c in wake_word if c.isalnum() or c in '-_')
                     filename = f"pos_{clean_word}_w{word_idx:02d}_b{base_idx:02d}_s{spk_idx:02d}.wav"
                     output_path = os.path.join(base_positive_dir, filename)
-                    
-                    # TTS合成
+                    self.logger.debug(f"[positive] 合成: word='{wake_word}', speaker={speaker}, 输出='{output_path}'")
                     success = self.tts_generator.synthesize(wake_word, output_path, speaker)
-                    
                     if success:
                         sample_info = {
                             "text": wake_word,
@@ -150,11 +138,9 @@ class OptimizedDataGenerator:
                             "success": True
                         }
                         base_samples.append(sample_info)
-                        
                         self.logger.debug(f"基础正样本生成成功: {filename}")
                     else:
                         self.logger.error(f"基础正样本生成失败: {wake_word} - {speaker}")
-        
         self.logger.info(f"基础正样本生成完成: {len(base_samples)} 个样本")
         return base_samples
     
@@ -164,33 +150,23 @@ class OptimizedDataGenerator:
                                       speakers: Optional[List[str]]) -> List[Dict]:
         """生成基础负样本（不重复）"""
         self.logger.info("生成基础负样本")
-        
         base_negative_dir = os.path.join(self.config.output_dir, "base_negative")
         os.makedirs(base_negative_dir, exist_ok=True)
-        
         base_samples = []
-        
         # 方法1: TTS合成负样本
         if negative_texts:
             available_speakers = speakers or self.tts_generator.get_available_speakers()
             if not available_speakers:
                 available_speakers = [None]
-            
-            # 限制负样本数量
-            if len(negative_texts) > self.config.max_negative_samples:
-                negative_texts = random.sample(negative_texts, self.config.max_negative_samples)
-            
+            self.logger.info(f"基础负样本使用说话人列表: {available_speakers}")
+            speaker_iter = available_speakers[:self.config.speakers_per_word] if speakers is None else available_speakers
             for word_idx, negative_text in enumerate(negative_texts):
-                for spk_idx, speaker in enumerate(available_speakers[:self.config.speakers_per_word]):
-                    
-                    # 生成文件名
+                for spk_idx, speaker in enumerate(speaker_iter):
                     clean_text = ''.join(c for c in negative_text if c.isalnum() or c in '-_')
                     filename = f"neg_{clean_text}_w{word_idx:02d}_s{spk_idx:02d}.wav"
                     output_path = os.path.join(base_negative_dir, filename)
-                    
-                    # TTS合成
+                    self.logger.debug(f"[negative] 合成: text='{negative_text}', speaker={speaker}, 输出='{output_path}'")
                     success = self.tts_generator.synthesize(negative_text, output_path, speaker)
-                    
                     if success:
                         sample_info = {
                             "text": negative_text,
@@ -207,11 +183,12 @@ class OptimizedDataGenerator:
                             "success": True
                         }
                         base_samples.append(sample_info)
-        
+                    else:
+                        self.logger.error(f"基础负样本生成失败: {negative_text} - {speaker}")
         # 方法2: 复制现有音频文件
         if negative_audio_dir and os.path.exists(negative_audio_dir):
+            self.logger.info(f"[negative] 复制现有负样本: 来源='{negative_audio_dir}'")
             self._copy_existing_negative_audio(negative_audio_dir, base_negative_dir, base_samples)
-        
         self.logger.info(f"基础负样本生成完成: {len(base_samples)} 个样本")
         return base_samples
     
@@ -359,6 +336,8 @@ class OptimizedDataGenerator:
             "augmented_samples": len([s for s in final_samples if s.get("is_augmented", False)]),
             "original_samples": len([s for s in final_samples if not s.get("is_augmented", False)]),
             "speakers": list(set(s.get("speaker") for s in final_samples if s.get("speaker"))),
+            # 修正：speakers_used 从最终样本聚合，避免未定义变量
+            "speakers_used": list(set(s.get("speaker") for s in final_samples if s.get("speaker"))),
             "wake_words": list(set(s.get("wake_word") for s in final_samples if s.get("is_wake_word", False))),
             "augmentation_branches": list(set(s.get("augmentation_branch") for s in final_samples if s.get("augmentation_branch")))
         }

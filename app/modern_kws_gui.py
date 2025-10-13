@@ -1,0 +1,1598 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+现代化的关键词唤醒系统GUI
+基于wxPython构建，具有现代UI风格
+"""
+
+import os
+import sys
+import json
+import threading
+import time
+from pathlib import Path
+from datetime import datetime
+from typing import Optional, List, Dict, Any
+
+import wx
+import wx.lib.scrolledpanel as scrolled
+import wx.lib.agw.aui as aui
+import numpy as np
+import soundfile as sf
+
+# 添加项目根目录到Python路径
+project_root = Path(__file__).parent.parent
+sys.path.insert(0, str(project_root))
+
+from kws_utils.utils.logger import get_logger
+
+# 现代化颜色主题
+class ModernTheme:
+    # 主色调 - 深蓝色系
+    PRIMARY = "#2563EB"
+    PRIMARY_DARK = "#1D4ED8"
+    PRIMARY_LIGHT = "#3B82F6"
+    
+    # 背景色
+    BACKGROUND = "#F8FAFC"
+    SURFACE = "#FFFFFF"
+    SURFACE_VARIANT = "#F1F5F9"
+    
+    # 文本色
+    TEXT_PRIMARY = "#0F172A"
+    TEXT_SECONDARY = "#64748B"
+    TEXT_DISABLED = "#94A3B8"
+    
+    # 状态色
+    SUCCESS = "#10B981"
+    WARNING = "#F59E0B"
+    ERROR = "#EF4444"
+    INFO = "#06B6D4"
+    
+    # 边框色
+    BORDER = "#E2E8F0"
+    BORDER_FOCUS = "#3B82F6"
+
+
+class ModernButton(wx.Button):
+    """现代化按钮控件"""
+    
+    def __init__(self, parent, id=wx.ID_ANY, label="", pos=wx.DefaultPosition, 
+                 size=wx.DefaultSize, style=0, primary=False):
+        super().__init__(parent, id, label, pos, size, style | wx.BORDER_NONE)
+        
+        self.primary = primary
+        self.hover = False
+        self.pressed = False
+        
+        # 设置字体
+        font = self.GetFont()
+        font.SetWeight(wx.FONTWEIGHT_MEDIUM)
+        self.SetFont(font)
+        
+        # 绑定事件
+        self.Bind(wx.EVT_PAINT, self.OnPaint)
+        self.Bind(wx.EVT_ENTER_WINDOW, self.OnEnter)
+        self.Bind(wx.EVT_LEAVE_WINDOW, self.OnLeave)
+        self.Bind(wx.EVT_LEFT_DOWN, self.OnLeftDown)
+        self.Bind(wx.EVT_LEFT_UP, self.OnLeftUp)
+        
+    def OnPaint(self, event):
+        dc = wx.PaintDC(self)
+        size = self.GetSize()
+        
+        # 选择颜色
+        if self.primary:
+            if self.pressed:
+                bg_color = ModernTheme.PRIMARY_DARK
+            elif self.hover:
+                bg_color = ModernTheme.PRIMARY_LIGHT
+            else:
+                bg_color = ModernTheme.PRIMARY
+            text_color = wx.Colour(255, 255, 255)
+        else:
+            if self.pressed:
+                bg_color = ModernTheme.BORDER
+            elif self.hover:
+                bg_color = ModernTheme.SURFACE_VARIANT
+            else:
+                bg_color = ModernTheme.SURFACE
+            text_color = wx.Colour(ModernTheme.TEXT_PRIMARY)
+        
+        # 绘制背景
+        dc.SetBrush(wx.Brush(wx.Colour(bg_color)))
+        dc.SetPen(wx.Pen(wx.Colour(ModernTheme.BORDER), 1))
+        dc.DrawRoundedRectangle(0, 0, size.width, size.height, 6)
+        
+        # 绘制文本
+        dc.SetTextForeground(text_color)
+        text_size = dc.GetTextExtent(self.GetLabel())
+        text_x = (size.width - text_size.width) // 2
+        text_y = (size.height - text_size.height) // 2
+        dc.DrawText(self.GetLabel(), text_x, text_y)
+    
+    def OnEnter(self, event):
+        self.hover = True
+        self.Refresh()
+    
+    def OnLeave(self, event):
+        self.hover = False
+        self.pressed = False
+        self.Refresh()
+    
+    def OnLeftDown(self, event):
+        self.pressed = True
+        self.Refresh()
+        event.Skip()
+    
+    def OnLeftUp(self, event):
+        self.pressed = False
+        self.Refresh()
+        event.Skip()
+
+
+class ModernTextCtrl(wx.TextCtrl):
+    """现代化文本输入控件"""
+    
+    def __init__(self, parent, id=wx.ID_ANY, value="", pos=wx.DefaultPosition,
+                 size=wx.DefaultSize, style=0, placeholder=""):
+        super().__init__(parent, id, value, pos, size, style | wx.BORDER_SIMPLE)
+        
+        self.placeholder = placeholder
+        self.has_focus = False
+        
+        # 设置样式
+        self.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE))
+        self.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+        
+        # 绑定事件
+        self.Bind(wx.EVT_SET_FOCUS, self.OnSetFocus)
+        self.Bind(wx.EVT_KILL_FOCUS, self.OnKillFocus)
+        
+        # 显示占位符
+        if not value and placeholder:
+            self.SetValue(placeholder)
+            self.SetForegroundColour(wx.Colour(ModernTheme.TEXT_DISABLED))
+    
+    def OnSetFocus(self, event):
+        self.has_focus = True
+        if self.GetValue() == self.placeholder:
+            self.SetValue("")
+            self.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+        event.Skip()
+    
+    def OnKillFocus(self, event):
+        self.has_focus = False
+        if not self.GetValue() and self.placeholder:
+            self.SetValue(self.placeholder)
+            self.SetForegroundColour(wx.Colour(ModernTheme.TEXT_DISABLED))
+        event.Skip()
+    
+    def GetRealValue(self):
+        """获取真实值（排除占位符）"""
+        value = self.GetValue()
+        return "" if value == self.placeholder else value
+
+
+class TTSEngine:
+    """TTS引擎封装类"""
+    
+    def __init__(self):
+        self.logger = get_logger("TTS_Engine")
+        self.model_path = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx"
+        self.config_path = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx.json"
+        self.voice = None
+        self.sample_rate = 22050
+        
+    def initialize(self) -> bool:
+        """初始化TTS引擎"""
+        try:
+            # 检查文件是否存在
+            if not self.model_path.exists():
+                self.logger.error(f"模型文件不存在: {self.model_path}")
+                return False
+            
+            if not self.config_path.exists():
+                self.logger.error(f"配置文件不存在: {self.config_path}")
+                return False
+            
+            # 导入piper
+            from piper import PiperVoice
+            
+            # 加载模型
+            self.logger.info(f"加载Piper模型: {self.model_path.name}")
+            self.voice = PiperVoice.load(str(self.model_path), str(self.config_path))
+            
+            # 读取采样率
+            try:
+                with open(self.config_path, 'r', encoding='utf-8') as f:
+                    cfg = json.load(f)
+                self.sample_rate = int(cfg.get('audio', {}).get('sample_rate', 22050))
+            except Exception:
+                pass
+            
+            self.logger.info("TTS引擎初始化成功")
+            return True
+            
+        except ImportError:
+            self.logger.error("Piper TTS未安装，请运行: pip install piper-tts")
+            return False
+        except Exception as e:
+            self.logger.error(f"TTS引擎初始化失败: {e}")
+            return False
+    
+    def synthesize(self, text: str, speaker_id: int = 0, output_file: str = None) -> bool:
+        """合成语音"""
+        if not self.voice:
+            self.logger.error("TTS引擎未初始化")
+            return False
+        
+        try:
+            from piper.config import SynthesisConfig
+            
+            self.logger.info(f"合成文本: {text[:50]}...")
+            self.logger.info(f"说话人ID: {speaker_id}")
+            
+            # 创建输出目录
+            if output_file:
+                output_path = Path(output_file)
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+            else:
+                output_dir = project_root / "output"
+                output_dir.mkdir(exist_ok=True)
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                output_path = output_dir / f"tts_{timestamp}.wav"
+            
+            # 合成语音
+            syn_config = SynthesisConfig(speaker_id=int(speaker_id))
+            audio_chunks = self.voice.synthesize(text, syn_config=syn_config)
+            
+            # 拼接音频数据
+            audio_data = b""
+            for chunk in audio_chunks:
+                audio_data += chunk.audio_int16_bytes
+            
+            if not audio_data:
+                self.logger.error("未生成音频数据")
+                return False
+            
+            # 保存音频文件
+            audio_array = np.frombuffer(audio_data, dtype=np.int16)
+            sf.write(str(output_path), audio_array, self.sample_rate)
+            
+            # 验证输出文件
+            if output_path.exists():
+                file_size = output_path.stat().st_size
+                self.logger.info(f"✓ 语音合成完成: {output_path} ({file_size:,} 字节)")
+                return True
+            else:
+                self.logger.error("音频文件未生成")
+                return False
+                
+        except Exception as e:
+            self.logger.error(f"语音合成失败: {e}")
+            return False
+
+
+class SpeakerSettingsDialog(wx.Dialog):
+    """说话人设置对话框"""
+    
+    def __init__(self, parent, settings, main_frame=None):
+        super().__init__(parent, title="说话人设置", size=(520, 750))
+        self.settings = settings
+        self.main_frame = main_frame
+        self.create_ui()
+        self.Center()
+    
+    def create_ui(self):
+        """创建说话人设置界面"""
+        # 使用滚动面板确保所有内容可见
+        panel = scrolled.ScrolledPanel(self)
+        panel.SetupScrolling()
+        main_sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 说话人范围显示（置灰不可修改）
+        range_box = wx.StaticBox(panel, label="说话人范围")
+        range_sizer = wx.StaticBoxSizer(range_box, wx.VERTICAL)
+        
+        range_info_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        range_label = wx.StaticText(panel, label="可用说话人ID范围:")
+        range_value = wx.StaticText(panel, label="0 - 108")
+        range_value.SetForegroundColour(wx.Colour(ModernTheme.TEXT_DISABLED))
+        range_info_sizer.Add(range_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        range_info_sizer.Add(range_value, 0, wx.ALIGN_CENTER_VERTICAL)
+        range_sizer.Add(range_info_sizer, 0, wx.ALL, 10)
+        
+        # 选择模式
+        mode_box = wx.StaticBox(panel, label="选择模式")
+        mode_sizer = wx.StaticBoxSizer(mode_box, wx.VERTICAL)
+        
+        self.single_mode_radio = wx.RadioButton(panel, label="单个说话人模式", style=wx.RB_GROUP)
+        self.multi_mode_radio = wx.RadioButton(panel, label="多个说话人模式")
+        
+        mode_sizer.Add(self.single_mode_radio, 0, wx.ALL, 5)
+        mode_sizer.Add(self.multi_mode_radio, 0, wx.ALL, 5)
+        
+        # 单个说话人设置
+        self.single_box = wx.StaticBox(panel, label="单个说话人设置")
+        self.single_sizer = wx.StaticBoxSizer(self.single_box, wx.VERTICAL)
+        
+        single_speaker_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        single_speaker_label = wx.StaticText(panel, label="选择说话人:")
+        self.single_speaker_choice = wx.Choice(panel, choices=[str(i) for i in range(109)])
+        self.single_speaker_choice.SetSelection(self.settings.get('single_speaker_id', 0))
+        
+        single_speaker_sizer.Add(single_speaker_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        single_speaker_sizer.Add(self.single_speaker_choice, 0, wx.ALIGN_CENTER_VERTICAL)
+        self.single_sizer.Add(single_speaker_sizer, 0, wx.ALL, 10)
+        
+        # 多个说话人设置
+        self.multi_box = wx.StaticBox(panel, label="多个说话人设置")
+        self.multi_sizer = wx.StaticBoxSizer(self.multi_box, wx.VERTICAL)
+        
+        # 添加说话人
+        add_speaker_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        add_speaker_label = wx.StaticText(panel, label="添加说话人:")
+        self.add_speaker_choice = wx.Choice(panel, choices=[str(i) for i in range(109)])
+        self.add_speaker_btn = wx.Button(panel, label="添加")
+        self.add_speaker_btn.Bind(wx.EVT_BUTTON, self.on_add_speaker)
+        
+        add_speaker_sizer.Add(add_speaker_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        add_speaker_sizer.Add(self.add_speaker_choice, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        add_speaker_sizer.Add(self.add_speaker_btn, 0, wx.ALIGN_CENTER_VERTICAL)
+        self.multi_sizer.Add(add_speaker_sizer, 0, wx.ALL, 10)
+        
+        # 已选择的说话人列表
+        selected_label = wx.StaticText(panel, label="已选择的说话人:")
+        self.multi_sizer.Add(selected_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 10)
+        
+        self.speaker_listbox = wx.ListBox(panel, size=(200, 120))
+        self.speaker_listbox.Bind(wx.EVT_LISTBOX_DCLICK, self.on_remove_speaker)
+        
+        # 加载已保存的多说话人列表
+        multi_speakers = self.settings.get('multi_speaker_ids', [])
+        for speaker_id in multi_speakers:
+            self.speaker_listbox.Append(f"说话人 {speaker_id}")
+        
+        self.multi_sizer.Add(self.speaker_listbox, 0, wx.EXPAND | wx.ALL, 10)
+        
+        remove_hint = wx.StaticText(panel, label="提示: 双击列表项可删除说话人")
+        remove_hint.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        self.multi_sizer.Add(remove_hint, 0, wx.LEFT | wx.RIGHT, 10)
+        
+        # 说话人文本编辑框
+        text_edit_label = wx.StaticText(panel, label="说话人列表 (可直接编辑，用逗号分隔):")
+        self.multi_sizer.Add(text_edit_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 10)
+        
+        # 创建文本框显示当前说话人列表
+        speaker_text = ','.join(str(sid) for sid in multi_speakers) if multi_speakers else ""
+        self.speaker_text_ctrl = wx.TextCtrl(panel, value=speaker_text, size=(300, 60), 
+                                           style=wx.TE_MULTILINE | wx.TE_WORDWRAP)
+        self.speaker_text_ctrl.Bind(wx.EVT_TEXT, self.on_speaker_text_change)
+        self.multi_sizer.Add(self.speaker_text_ctrl, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # 应用文本编辑按钮
+        apply_text_btn = wx.Button(panel, label="应用文本编辑")
+        apply_text_btn.Bind(wx.EVT_BUTTON, self.on_apply_text_edit)
+        self.multi_sizer.Add(apply_text_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
+        
+        text_hint = wx.StaticText(panel, label="提示: 在文本框中输入说话人ID，用逗号分隔，如: 0,5,10,25")
+        text_hint.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        self.multi_sizer.Add(text_hint, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
+        
+        # 分隔线
+        separator = wx.StaticLine(panel)
+        self.multi_sizer.Add(separator, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 10)
+        
+        # 随机说话人功能
+        random_label = wx.StaticText(panel, label="随机说话人生成:")
+        self.multi_sizer.Add(random_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 10)
+        
+        random_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        random_count_label = wx.StaticText(panel, label="说话人数量:")
+        self.random_count_ctrl = wx.SpinCtrl(panel, value="5", min=1, max=109, size=(80, -1))
+        random_generate_btn = wx.Button(panel, label="生成随机说话人")
+        random_generate_btn.Bind(wx.EVT_BUTTON, self.on_generate_random_speakers)
+        
+        random_sizer.Add(random_count_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        random_sizer.Add(self.random_count_ctrl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        random_sizer.Add(random_generate_btn, 0, wx.ALIGN_CENTER_VERTICAL)
+        self.multi_sizer.Add(random_sizer, 0, wx.ALL, 10)
+        
+        random_hint = wx.StaticText(panel, label="提示: 将随机生成指定数量的不重复说话人ID")
+        random_hint.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        self.multi_sizer.Add(random_hint, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
+        
+        # 按钮
+        btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        ok_btn = wx.Button(panel, wx.ID_OK, "确定")
+        cancel_btn = wx.Button(panel, wx.ID_CANCEL, "取消")
+        btn_sizer.Add(ok_btn, 0, wx.RIGHT, 5)
+        btn_sizer.Add(cancel_btn, 0)
+        
+        # 布局
+        main_sizer.Add(range_sizer, 0, wx.EXPAND | wx.ALL, 10)
+        main_sizer.Add(mode_sizer, 0, wx.EXPAND | wx.ALL, 10)
+        main_sizer.Add(self.single_sizer, 0, wx.EXPAND | wx.ALL, 10)
+        main_sizer.Add(self.multi_sizer, 1, wx.EXPAND | wx.ALL, 10)
+        main_sizer.Add(btn_sizer, 0, wx.ALIGN_RIGHT | wx.ALL, 10)
+        
+        panel.SetSizer(main_sizer)
+        
+        # 绑定事件
+        self.single_mode_radio.Bind(wx.EVT_RADIOBUTTON, self.on_mode_change)
+        self.multi_mode_radio.Bind(wx.EVT_RADIOBUTTON, self.on_mode_change)
+        ok_btn.Bind(wx.EVT_BUTTON, self.on_ok)
+        
+        # 设置初始模式
+        is_multi_mode = self.settings.get('is_multi_speaker_mode', False)
+        if is_multi_mode:
+            self.multi_mode_radio.SetValue(True)
+        else:
+            self.single_mode_radio.SetValue(True)
+        self.update_mode_ui()
+    
+    def on_mode_change(self, event):
+        """模式切换事件"""
+        self.update_mode_ui()
+    
+    def update_mode_ui(self):
+        """更新模式UI状态"""
+        is_single_mode = self.single_mode_radio.GetValue()
+        
+        # 启用/禁用相应的控件
+        self.enable_sizer_controls(self.single_sizer, is_single_mode)
+        self.enable_sizer_controls(self.multi_sizer, not is_single_mode)
+        
+        # 更新外观
+        if is_single_mode:
+            self.single_box.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+            self.multi_box.SetForegroundColour(wx.Colour(ModernTheme.TEXT_DISABLED))
+        else:
+            self.single_box.SetForegroundColour(wx.Colour(ModernTheme.TEXT_DISABLED))
+            self.multi_box.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+        
+        self.Refresh()
+    
+    def enable_sizer_controls(self, sizer, enable):
+        """启用/禁用sizer中的所有控件"""
+        def enable_window(window):
+            if hasattr(window, 'Enable'):
+                window.Enable(enable)
+                if enable:
+                    window.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+                else:
+                    window.SetForegroundColour(wx.Colour(ModernTheme.TEXT_DISABLED))
+        
+        for item in sizer.GetChildren():
+            if item.IsWindow():
+                enable_window(item.GetWindow())
+            elif item.IsSizer():
+                for sub_item in item.GetSizer().GetChildren():
+                    if sub_item.IsWindow():
+                        enable_window(sub_item.GetWindow())
+    
+    def on_add_speaker(self, event):
+        """添加说话人"""
+        speaker_id = self.add_speaker_choice.GetSelection()
+        speaker_text = f"说话人 {speaker_id}"
+        
+        # 检查是否已存在
+        for i in range(self.speaker_listbox.GetCount()):
+            if self.speaker_listbox.GetString(i) == speaker_text:
+                wx.MessageBox(f"说话人 {speaker_id} 已存在", "提示", wx.OK | wx.ICON_INFORMATION)
+                return
+        
+        self.speaker_listbox.Append(speaker_text)
+        # 更新文本框
+        self.update_speaker_text_from_listbox()
+    
+    def on_remove_speaker(self, event):
+        """删除说话人"""
+        selection = self.speaker_listbox.GetSelection()
+        if selection != wx.NOT_FOUND:
+            self.speaker_listbox.Delete(selection)
+            # 更新文本框
+            self.update_speaker_text_from_listbox()
+    
+    def on_speaker_text_change(self, event):
+        """文本框内容变化事件"""
+        # 这里可以添加实时验证逻辑
+        pass
+    
+    def on_apply_text_edit(self, event):
+        """应用文本编辑"""
+        text_content = self.speaker_text_ctrl.GetValue().strip()
+        if not text_content:
+            # 清空列表
+            self.speaker_listbox.Clear()
+            return
+        
+        try:
+            # 解析文本内容
+            speaker_ids = []
+            for item in text_content.split(','):
+                item = item.strip()
+                if item:
+                    speaker_id = int(item)
+                    if 0 <= speaker_id <= 108:
+                        if speaker_id not in speaker_ids:  # 避免重复
+                            speaker_ids.append(speaker_id)
+                    else:
+                        wx.MessageBox(f"说话人ID {speaker_id} 超出范围 (0-108)", "错误", wx.OK | wx.ICON_ERROR)
+                        return
+            
+            # 更新列表框
+            self.speaker_listbox.Clear()
+            for speaker_id in sorted(speaker_ids):
+                self.speaker_listbox.Append(f"说话人 {speaker_id}")
+            
+            # 更新文本框显示（排序后的）
+            sorted_text = ','.join(str(sid) for sid in sorted(speaker_ids))
+            self.speaker_text_ctrl.SetValue(sorted_text)
+            
+            wx.MessageBox(f"成功应用 {len(speaker_ids)} 个说话人", "成功", wx.OK | wx.ICON_INFORMATION)
+            
+        except ValueError as e:
+            wx.MessageBox(f"文本格式错误: {str(e)}\n请使用逗号分隔的数字，如: 0,5,10,25", "错误", wx.OK | wx.ICON_ERROR)
+    
+    def update_speaker_text_from_listbox(self):
+        """从列表框更新文本框内容"""
+        speaker_ids = []
+        for i in range(self.speaker_listbox.GetCount()):
+            text = self.speaker_listbox.GetString(i)
+            speaker_id = int(text.split()[1])  # 提取 "说话人 X" 中的 X
+            speaker_ids.append(speaker_id)
+        
+        speaker_text = ','.join(str(sid) for sid in sorted(speaker_ids))
+        self.speaker_text_ctrl.SetValue(speaker_text)
+    
+    def on_generate_random_speakers(self, event):
+        """生成随机说话人"""
+        import random
+        
+        try:
+            count = self.random_count_ctrl.GetValue()
+            if count <= 0 or count > 109:
+                wx.MessageBox("说话人数量必须在1-109之间", "错误", wx.OK | wx.ICON_ERROR)
+                return
+            
+            # 生成随机说话人ID列表（不重复）
+            all_speaker_ids = list(range(109))  # 0-108
+            random_speakers = random.sample(all_speaker_ids, count)
+            random_speakers.sort()  # 排序以便显示
+            
+            # 清空现有列表
+            self.speaker_listbox.Clear()
+            
+            # 添加随机生成的说话人
+            for speaker_id in random_speakers:
+                self.speaker_listbox.Append(f"说话人 {speaker_id}")
+            
+            # 更新文本框
+            self.update_speaker_text_from_listbox()
+            
+            wx.MessageBox(f"成功生成 {count} 个随机说话人", "成功", wx.OK | wx.ICON_INFORMATION)
+            
+        except Exception as e:
+            wx.MessageBox(f"生成随机说话人失败: {str(e)}", "错误", wx.OK | wx.ICON_ERROR)
+    
+    def on_ok(self, event):
+        """确定按钮事件"""
+        # 保存设置
+        self.settings['is_multi_speaker_mode'] = self.multi_mode_radio.GetValue()
+        self.settings['single_speaker_id'] = self.single_speaker_choice.GetSelection()
+        
+        # 保存多说话人列表
+        multi_speakers = []
+        for i in range(self.speaker_listbox.GetCount()):
+            text = self.speaker_listbox.GetString(i)
+            speaker_id = int(text.split()[1])  # 提取 "说话人 X" 中的 X
+            multi_speakers.append(speaker_id)
+        self.settings['multi_speaker_ids'] = multi_speakers
+        
+        # 在主界面显示当前说话人设置
+        if self.main_frame:
+            if self.settings['is_multi_speaker_mode']:
+                if multi_speakers:
+                    speaker_list = ', '.join(str(sid) for sid in sorted(multi_speakers))
+                    self.main_frame.add_log('INFO', f"说话人设置已更新 - 多说话人模式: [{speaker_list}]")
+                else:
+                    self.main_frame.add_log('INFO', "说话人设置已更新 - 多说话人模式: 未选择说话人")
+            else:
+                single_id = self.settings['single_speaker_id']
+                self.main_frame.add_log('INFO', f"说话人设置已更新 - 单说话人模式: 说话人 {single_id}")
+        
+        self.EndModal(wx.ID_OK)
+
+
+class ModelSettingsDialog(wx.Dialog):
+    """模型设置对话框"""
+    
+    def __init__(self, parent, settings):
+        super().__init__(parent, title="模型设置", size=(500, 300))
+        self.settings = settings.copy()
+        self.create_ui()
+        self.Center()
+    
+    def create_ui(self):
+        """创建模型设置界面"""
+        panel = wx.Panel(self)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 模型路径设置
+        model_box = wx.StaticBox(panel, label="模型路径设置")
+        model_sizer = wx.StaticBoxSizer(model_box, wx.VERTICAL)
+        
+        model_path_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        model_path_sizer.Add(wx.StaticText(panel, label="模型路径:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        self.model_path = wx.TextCtrl(panel, value=self.settings.get('model_path', ''), size=(300, -1))
+        model_browse_btn = wx.Button(panel, label="浏览...")
+        model_browse_btn.Bind(wx.EVT_BUTTON, self.on_browse_model)
+        model_path_sizer.Add(self.model_path, 1, wx.EXPAND | wx.RIGHT, 5)
+        model_path_sizer.Add(model_browse_btn, 0)
+        model_sizer.Add(model_path_sizer, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # 按钮
+        btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        ok_btn = wx.Button(panel, wx.ID_OK, "确定")
+        cancel_btn = wx.Button(panel, wx.ID_CANCEL, "取消")
+        btn_sizer.Add(ok_btn, 0, wx.RIGHT, 5)
+        btn_sizer.Add(cancel_btn, 0)
+        
+        # 布局
+        sizer.Add(model_sizer, 1, wx.EXPAND | wx.ALL, 10)
+        sizer.Add(btn_sizer, 0, wx.ALIGN_RIGHT | wx.ALL, 10)
+        
+        panel.SetSizer(sizer)
+        
+        # 绑定事件
+        ok_btn.Bind(wx.EVT_BUTTON, self.on_ok)
+    
+    def on_browse_model(self, event):
+        """浏览模型文件"""
+        wildcard = "ONNX模型文件 (*.onnx)|*.onnx"
+        dlg = wx.FileDialog(self, "选择模型文件", wildcard=wildcard, style=wx.FD_OPEN)
+        if dlg.ShowModal() == wx.ID_OK:
+            self.model_path.SetValue(dlg.GetPath())
+        dlg.Destroy()
+    
+    def on_ok(self, event):
+        """确定按钮事件"""
+        self.settings['model_path'] = self.model_path.GetValue()
+        self.EndModal(wx.ID_OK)
+
+
+class AudioSettingsDialog(wx.Dialog):
+    """音频设置对话框"""
+    
+    def __init__(self, parent, settings):
+        super().__init__(parent, title="音频设置", size=(400, 250))
+        self.settings = settings.copy()
+        self.create_ui()
+        self.Center()
+    
+    def create_ui(self):
+        """创建音频设置界面"""
+        panel = wx.Panel(self)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 音频设置
+        audio_box = wx.StaticBox(panel, label="音频参数设置")
+        audio_sizer = wx.StaticBoxSizer(audio_box, wx.VERTICAL)
+        
+        # 采样率
+        sample_rate_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        sample_rate_sizer.Add(wx.StaticText(panel, label="采样率:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        self.sample_rate = wx.Choice(panel, choices=["16000", "22050", "44100", "48000"])
+        self.sample_rate.SetStringSelection(str(self.settings.get('sample_rate', 22050)))
+        sample_rate_sizer.Add(self.sample_rate, 0)
+        audio_sizer.Add(sample_rate_sizer, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # 按钮
+        btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        ok_btn = wx.Button(panel, wx.ID_OK, "确定")
+        cancel_btn = wx.Button(panel, wx.ID_CANCEL, "取消")
+        btn_sizer.Add(ok_btn, 0, wx.RIGHT, 5)
+        btn_sizer.Add(cancel_btn, 0)
+        
+        # 布局
+        sizer.Add(audio_sizer, 1, wx.EXPAND | wx.ALL, 10)
+        sizer.Add(btn_sizer, 0, wx.ALIGN_RIGHT | wx.ALL, 10)
+        
+        panel.SetSizer(sizer)
+        
+        # 绑定事件
+        ok_btn.Bind(wx.EVT_BUTTON, self.on_ok)
+    
+    def on_ok(self, event):
+        """确定按钮事件"""
+        self.settings['sample_rate'] = int(self.sample_rate.GetStringSelection())
+        self.EndModal(wx.ID_OK)
+
+
+class AugmentSettingsDialog(wx.Dialog):
+    """数据增强设置对话框"""
+    
+    def __init__(self, parent, settings):
+        super().__init__(parent, title="数据增强设置", size=(450, 350))
+        self.settings = settings.copy()
+        self.create_ui()
+        self.Center()
+    
+    def create_ui(self):
+        """创建数据增强设置界面"""
+        panel = wx.Panel(self)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 音频数据增强设置
+        augment_box = wx.StaticBox(panel, label="数据增强设置")
+        augment_sizer = wx.StaticBoxSizer(augment_box, wx.VERTICAL)
+        
+        self.enable_noise = wx.CheckBox(panel, label="启用噪声增强")
+        self.enable_noise.SetValue(self.settings.get('enable_noise', True))
+        augment_sizer.Add(self.enable_noise, 0, wx.ALL, 10)
+        
+        self.enable_reverb = wx.CheckBox(panel, label="启用混响增强")
+        self.enable_reverb.SetValue(self.settings.get('enable_reverb', True))
+        augment_sizer.Add(self.enable_reverb, 0, wx.ALL, 10)
+        
+        # 增强强度
+        intensity_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        intensity_sizer.Add(wx.StaticText(panel, label="增强强度:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        self.augment_intensity = wx.Slider(panel, value=int(self.settings.get('augment_intensity', 50)), 
+                                         minValue=0, maxValue=100, style=wx.SL_HORIZONTAL | wx.SL_LABELS)
+        intensity_sizer.Add(self.augment_intensity, 1, wx.EXPAND)
+        augment_sizer.Add(intensity_sizer, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # 按钮
+        btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        ok_btn = wx.Button(panel, wx.ID_OK, "确定")
+        cancel_btn = wx.Button(panel, wx.ID_CANCEL, "取消")
+        btn_sizer.Add(ok_btn, 0, wx.RIGHT, 5)
+        btn_sizer.Add(cancel_btn, 0)
+        
+        # 布局
+        sizer.Add(augment_sizer, 1, wx.EXPAND | wx.ALL, 10)
+        sizer.Add(btn_sizer, 0, wx.ALIGN_RIGHT | wx.ALL, 10)
+        
+        panel.SetSizer(sizer)
+        
+        # 绑定事件
+        ok_btn.Bind(wx.EVT_BUTTON, self.on_ok)
+    
+    def on_ok(self, event):
+        """确定按钮事件"""
+        self.settings['enable_noise'] = self.enable_noise.GetValue()
+        self.settings['enable_reverb'] = self.enable_reverb.GetValue()
+        self.settings['augment_intensity'] = self.augment_intensity.GetValue()
+        self.EndModal(wx.ID_OK)
+
+
+class AllSettingsDialog(wx.Dialog):
+    """所有设置对话框"""
+    
+    def __init__(self, parent, settings):
+        super().__init__(parent, title="所有设置", size=(600, 600))
+        self.settings = settings.copy()
+        self.create_ui()
+        self.Center()
+    
+    def create_ui(self):
+        """创建所有设置界面"""
+        panel = wx.Panel(self)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 创建笔记本控件
+        notebook = wx.Notebook(panel)
+        
+        # 说话人设置页面
+        speaker_panel = wx.Panel(notebook)
+        self.create_speaker_page(speaker_panel)
+        notebook.AddPage(speaker_panel, "说话人")
+        
+        # 模型设置页面
+        model_panel = wx.Panel(notebook)
+        self.create_model_page(model_panel)
+        notebook.AddPage(model_panel, "模型")
+        
+        # 音频设置页面
+        audio_panel = wx.Panel(notebook)
+        self.create_audio_page(audio_panel)
+        notebook.AddPage(audio_panel, "音频")
+        
+        # 数据增强设置页面
+        augment_panel = wx.Panel(notebook)
+        self.create_augment_page(augment_panel)
+        notebook.AddPage(augment_panel, "数据增强")
+        
+        # 按钮
+        btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        ok_btn = wx.Button(panel, wx.ID_OK, "确定")
+        cancel_btn = wx.Button(panel, wx.ID_CANCEL, "取消")
+        btn_sizer.Add(ok_btn, 0, wx.RIGHT, 5)
+        btn_sizer.Add(cancel_btn, 0)
+        
+        # 布局
+        sizer.Add(notebook, 1, wx.EXPAND | wx.ALL, 10)
+        sizer.Add(btn_sizer, 0, wx.ALIGN_RIGHT | wx.ALL, 10)
+        
+        panel.SetSizer(sizer)
+        
+        # 绑定事件
+        ok_btn.Bind(wx.EVT_BUTTON, self.on_ok)
+    
+    def create_speaker_page(self, parent):
+        """创建说话人设置页面"""
+        # 这里简化显示，实际可以嵌入完整的说话人设置
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        label = wx.StaticText(parent, label="说话人设置请使用专门的说话人设置对话框")
+        sizer.Add(label, 0, wx.ALL, 20)
+        parent.SetSizer(sizer)
+    
+    def create_model_page(self, parent):
+        """创建模型设置页面"""
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        model_path_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        model_path_sizer.Add(wx.StaticText(parent, label="模型路径:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        self.model_path = wx.TextCtrl(parent, value=self.settings.get('model_path', ''), size=(300, -1))
+        model_browse_btn = wx.Button(parent, label="浏览...")
+        model_browse_btn.Bind(wx.EVT_BUTTON, self.on_browse_model)
+        model_path_sizer.Add(self.model_path, 1, wx.EXPAND | wx.RIGHT, 5)
+        model_path_sizer.Add(model_browse_btn, 0)
+        
+        sizer.Add(model_path_sizer, 0, wx.EXPAND | wx.ALL, 20)
+        parent.SetSizer(sizer)
+    
+    def create_audio_page(self, parent):
+        """创建音频设置页面"""
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        sample_rate_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        sample_rate_sizer.Add(wx.StaticText(parent, label="采样率:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        self.sample_rate = wx.Choice(parent, choices=["16000", "22050", "44100", "48000"])
+        self.sample_rate.SetStringSelection(str(self.settings.get('sample_rate', 22050)))
+        sample_rate_sizer.Add(self.sample_rate, 0)
+        
+        sizer.Add(sample_rate_sizer, 0, wx.EXPAND | wx.ALL, 20)
+        parent.SetSizer(sizer)
+    
+    def create_augment_page(self, parent):
+        """创建数据增强设置页面"""
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        self.enable_noise = wx.CheckBox(parent, label="启用噪声增强")
+        self.enable_noise.SetValue(self.settings.get('enable_noise', True))
+        sizer.Add(self.enable_noise, 0, wx.ALL, 20)
+        
+        self.enable_reverb = wx.CheckBox(parent, label="启用混响增强")
+        self.enable_reverb.SetValue(self.settings.get('enable_reverb', True))
+        sizer.Add(self.enable_reverb, 0, wx.ALL, 20)
+        
+        intensity_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        intensity_sizer.Add(wx.StaticText(parent, label="增强强度:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        self.augment_intensity = wx.Slider(parent, value=int(self.settings.get('augment_intensity', 50)), 
+                                         minValue=0, maxValue=100, style=wx.SL_HORIZONTAL | wx.SL_LABELS)
+        intensity_sizer.Add(self.augment_intensity, 1, wx.EXPAND)
+        sizer.Add(intensity_sizer, 0, wx.EXPAND | wx.ALL, 20)
+        
+        parent.SetSizer(sizer)
+    
+    def on_browse_model(self, event):
+        """浏览模型文件"""
+        wildcard = "ONNX模型文件 (*.onnx)|*.onnx"
+        dlg = wx.FileDialog(self, "选择模型文件", wildcard=wildcard, style=wx.FD_OPEN)
+        if dlg.ShowModal() == wx.ID_OK:
+            self.model_path.SetValue(dlg.GetPath())
+        dlg.Destroy()
+    
+    def on_ok(self, event):
+        """确定按钮事件"""
+        self.settings['model_path'] = self.model_path.GetValue()
+        self.settings['sample_rate'] = int(self.sample_rate.GetStringSelection())
+        self.settings['enable_noise'] = self.enable_noise.GetValue()
+        self.settings['enable_reverb'] = self.enable_reverb.GetValue()
+        self.settings['augment_intensity'] = self.augment_intensity.GetValue()
+        self.EndModal(wx.ID_OK)
+
+
+class LogPanel(wx.Panel):
+    """日志输出面板"""
+    
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.create_ui()
+        
+    def create_ui(self):
+        """创建日志界面"""
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 标题和控制
+        header_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        title = wx.StaticText(self, label="输出日志")
+        title.SetFont(title.GetFont().Bold())
+        header_sizer.Add(title, 1, wx.ALIGN_CENTER_VERTICAL)
+        
+        # 日志级别选择
+        level_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        level_sizer.Add(wx.StaticText(self, label="级别:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        self.log_level = wx.Choice(self, choices=["DEBUG", "INFO", "WARNING", "ERROR"])
+        self.log_level.SetSelection(1)  # 默认INFO
+        self.log_level.Bind(wx.EVT_CHOICE, self.on_level_change)
+        level_sizer.Add(self.log_level, 0, wx.RIGHT, 10)
+        
+        # 清空按钮
+        clear_btn = wx.Button(self, label="清空", size=(60, 25))
+        clear_btn.Bind(wx.EVT_BUTTON, self.on_clear)
+        level_sizer.Add(clear_btn, 0)
+        
+        header_sizer.Add(level_sizer, 0, wx.ALIGN_CENTER_VERTICAL)
+        
+        # 日志文本框
+        self.log_text = wx.TextCtrl(self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
+        self.log_text.SetBackgroundColour(wx.Colour(248, 249, 250))
+        self.log_text.SetFont(wx.Font(9, wx.FONTFAMILY_TELETYPE, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL))
+        
+        # 布局
+        sizer.Add(header_sizer, 0, wx.EXPAND | wx.ALL, 5)
+        sizer.Add(self.log_text, 1, wx.EXPAND | wx.ALL, 5)
+        self.SetSizer(sizer)
+        
+        # 日志颜色
+        self.log_colors = {
+            'DEBUG': wx.Colour(108, 117, 125),
+            'INFO': wx.Colour(13, 110, 253),
+            'WARNING': wx.Colour(255, 193, 7),
+            'ERROR': wx.Colour(220, 53, 69)
+        }
+        
+        self.current_level = 'INFO'
+    
+    def add_log(self, level, message):
+        """添加日志消息"""
+        if self.should_show_level(level):
+            timestamp = datetime.now().strftime("%H:%M:%S")
+            log_line = f"[{timestamp}] {level}: {message}\n"
+            
+            # 设置颜色
+            self.log_text.SetDefaultStyle(wx.TextAttr(self.log_colors.get(level, wx.Colour(0, 0, 0))))
+            self.log_text.AppendText(log_line)
+            
+            # 滚动到底部
+            self.log_text.SetInsertionPointEnd()
+    
+    def should_show_level(self, level):
+        """判断是否应该显示该级别的日志"""
+        levels = ['DEBUG', 'INFO', 'WARNING', 'ERROR']
+        current_index = levels.index(self.current_level)
+        level_index = levels.index(level)
+        return level_index >= current_index
+    
+    def on_level_change(self, event):
+        """日志级别改变事件"""
+        self.current_level = self.log_level.GetStringSelection()
+    
+    def on_clear(self, event):
+        """清空日志"""
+        self.log_text.Clear()
+
+
+class ModernKWSFrame(wx.Frame):
+    """现代化关键词唤醒系统主窗口"""
+    
+    def __init__(self):
+        super().__init__(None, title="现代化关键词唤醒系统", size=(1400, 800))
+        
+        self.logger = get_logger("ModernKWS")
+        self.tts_engine = TTSEngine()
+        
+        # 设置图标和样式
+        self.SetBackgroundColour(wx.Colour(ModernTheme.BACKGROUND))
+        
+        # 初始化设置
+        self.settings = {
+            'model_path': str(Path(__file__).parent.parent / "model" / "piper-standard" / "en_GB-vctk-medium.onnx"),
+            'sample_rate': 22050,
+            'enable_noise': True,
+            'enable_reverb': True,
+            'augment_intensity': 50,
+            # 说话人设置
+            'is_multi_speaker_mode': False,
+            'single_speaker_id': 0,
+            'multi_speaker_ids': []
+        }
+        
+        # 创建菜单栏
+        self.create_menu_bar()
+        
+        # 创建界面
+        self.create_ui()
+        
+        # 居中显示
+        self.Center()
+        
+        # 初始化TTS引擎
+        wx.CallAfter(self.initialize_tts)
+        
+    def create_menu_bar(self):
+        """创建菜单栏"""
+        menubar = wx.MenuBar()
+        
+        # 设置菜单
+        settings_menu = wx.Menu()
+        
+        # 说话人设置
+        speaker_item = settings_menu.Append(wx.ID_ANY, "说话人设置\tCtrl+S", "配置说话人相关设置")
+        self.Bind(wx.EVT_MENU, self.on_speaker_settings, speaker_item)
+        
+        # 模型位置
+        model_item = settings_menu.Append(wx.ID_ANY, "模型设置\tCtrl+M", "配置TTS模型路径")
+        self.Bind(wx.EVT_MENU, self.on_model_settings, model_item)
+        
+        # 音频设置
+        audio_item = settings_menu.Append(wx.ID_ANY, "音频设置\tCtrl+A", "配置音频参数")
+        self.Bind(wx.EVT_MENU, self.on_audio_settings, audio_item)
+        
+        settings_menu.AppendSeparator()
+        
+        # 音频数据增强设置
+        augment_item = settings_menu.Append(wx.ID_ANY, "数据增强设置\tCtrl+D", "配置音频数据增强参数")
+        self.Bind(wx.EVT_MENU, self.on_augment_settings, augment_item)
+        
+        settings_menu.AppendSeparator()
+        
+        # 所有设置
+        all_settings_item = settings_menu.Append(wx.ID_ANY, "所有设置\tCtrl+P", "打开设置对话框")
+        self.Bind(wx.EVT_MENU, self.on_all_settings, all_settings_item)
+        
+        menubar.Append(settings_menu, "设置(&S)")
+        
+        # 帮助菜单
+        help_menu = wx.Menu()
+        about_item = help_menu.Append(wx.ID_ABOUT, "关于\tF1", "关于本程序")
+        self.Bind(wx.EVT_MENU, self.on_about, about_item)
+        menubar.Append(help_menu, "帮助(&H)")
+        
+        self.SetMenuBar(menubar)
+    
+    def create_ui(self):
+        """创建用户界面"""
+        # 创建主面板
+        main_panel = wx.Panel(self)
+        main_panel.SetBackgroundColour(wx.Colour(ModernTheme.BACKGROUND))
+        
+        # 创建主布局
+        main_sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 标题栏
+        self.create_header(main_panel, main_sizer)
+        
+        # 内容区域 - 使用水平分割
+        content_splitter = wx.SplitterWindow(main_panel, style=wx.SP_3D | wx.SP_LIVE_UPDATE)
+        content_splitter.SetMinimumPaneSize(300)
+        
+        # 左侧面板 - TTS功能
+        left_panel = wx.Panel(content_splitter)
+        left_panel.SetBackgroundColour(wx.Colour(ModernTheme.BACKGROUND))
+        left_sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # TTS功能面板
+        self.create_tts_panel(left_panel, left_sizer)
+        
+        left_panel.SetSizer(left_sizer)
+        
+        # 右侧面板 - 日志输出
+        self.log_panel = LogPanel(content_splitter)
+        
+        # 设置分割窗口
+        content_splitter.SplitVertically(left_panel, self.log_panel)
+        content_splitter.SetSashGravity(0.7)  # 左侧占70%
+        
+        main_sizer.Add(content_splitter, 1, wx.EXPAND | wx.ALL, 20)
+        
+        # 状态栏
+        self.create_status_bar(main_panel, main_sizer)
+        
+        main_panel.SetSizer(main_sizer)
+    
+    def create_header(self, parent, sizer):
+        """创建标题栏"""
+        header_panel = wx.Panel(parent)
+        header_panel.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE))
+        header_panel.SetMinSize((-1, 80))
+        
+        header_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        # 标题
+        title_label = wx.StaticText(header_panel, label="现代化关键词唤醒系统")
+        title_font = title_label.GetFont()
+        title_font.SetPointSize(18)
+        title_font.SetWeight(wx.FONTWEIGHT_BOLD)
+        title_label.SetFont(title_font)
+        title_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+        
+        # 副标题
+        subtitle_label = wx.StaticText(header_panel, label="基于Piper TTS的语音合成与关键词检测")
+        subtitle_font = subtitle_label.GetFont()
+        subtitle_font.SetPointSize(10)
+        subtitle_label.SetFont(subtitle_font)
+        subtitle_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        
+        # 标题布局
+        title_sizer = wx.BoxSizer(wx.VERTICAL)
+        title_sizer.Add(title_label, 0, wx.EXPAND)
+        title_sizer.Add(subtitle_label, 0, wx.EXPAND | wx.TOP, 5)
+        
+        header_sizer.Add(title_sizer, 1, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 20)
+        
+        header_panel.SetSizer(header_sizer)
+        sizer.Add(header_panel, 0, wx.EXPAND)
+    
+    def create_tts_panel(self, parent, sizer):
+        """创建TTS功能面板"""
+        tts_panel = wx.Panel(parent)
+        tts_panel.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE))
+        tts_panel.SetMinSize((500, -1))
+        
+        tts_sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 面板标题
+        title_label = wx.StaticText(tts_panel, label="TTS语音合成")
+        title_font = title_label.GetFont()
+        title_font.SetPointSize(14)
+        title_font.SetWeight(wx.FONTWEIGHT_BOLD)
+        title_label.SetFont(title_font)
+        title_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+        
+        tts_sizer.Add(title_label, 0, wx.ALL, 20)
+        
+        # 正向提示词区域
+        self.create_positive_section(tts_panel, tts_sizer)
+        
+        # 分隔线
+        line = wx.StaticLine(tts_panel)
+        line.SetBackgroundColour(wx.Colour(ModernTheme.BORDER))
+        tts_sizer.Add(line, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 20)
+        
+        # 逆向提示词区域
+        self.create_negative_section(tts_panel, tts_sizer)
+        
+        tts_panel.SetSizer(tts_sizer)
+        sizer.Add(tts_panel, 1, wx.EXPAND | wx.RIGHT, 10)
+    
+    def create_positive_section(self, parent, sizer):
+        """创建正向提示词区域"""
+        # 标题
+        pos_label = wx.StaticText(parent, label="正向提示词（唤醒词）")
+        pos_font = pos_label.GetFont()
+        pos_font.SetWeight(wx.FONTWEIGHT_MEDIUM)
+        pos_label.SetFont(pos_font)
+        pos_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+        
+        sizer.Add(pos_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 文本输入
+        self.positive_text = ModernTextCtrl(
+            parent, 
+            style=wx.TE_MULTILINE,
+            placeholder="输入唤醒词，每行一个\n例如：\nhey vibe\nhello assistant"
+        )
+        self.positive_text.SetMinSize((-1, 100))
+        
+        sizer.Add(self.positive_text, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 按钮
+        pos_btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        self.generate_positive_btn = ModernButton(parent, label="生成正向样本", primary=True)
+        self.generate_positive_btn.Bind(wx.EVT_BUTTON, self.on_generate_positive)
+        
+        self.play_positive_btn = ModernButton(parent, label="播放预览")
+        self.play_positive_btn.Bind(wx.EVT_BUTTON, self.on_play_positive)
+        self.play_positive_btn.Enable(False)
+        
+        pos_btn_sizer.Add(self.generate_positive_btn, 0, wx.RIGHT, 10)
+        pos_btn_sizer.Add(self.play_positive_btn, 0)
+        
+        sizer.Add(pos_btn_sizer, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
+    
+    def create_negative_section(self, parent, sizer):
+        """创建逆向提示词区域"""
+        # 标题
+        neg_label = wx.StaticText(parent, label="逆向提示词（干扰词）")
+        neg_font = neg_label.GetFont()
+        neg_font.SetWeight(wx.FONTWEIGHT_MEDIUM)
+        neg_label.SetFont(neg_font)
+        neg_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+        
+        sizer.Add(neg_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 文本输入
+        self.negative_text = ModernTextCtrl(
+            parent,
+            style=wx.TE_MULTILINE,
+            placeholder="输入干扰词，每行一个\n例如：\nhey wife\nhello system"
+        )
+        self.negative_text.SetMinSize((-1, 100))
+        
+        sizer.Add(self.negative_text, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 按钮
+        neg_btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        self.generate_negative_btn = ModernButton(parent, label="生成逆向样本", primary=True)
+        self.generate_negative_btn.Bind(wx.EVT_BUTTON, self.on_generate_negative)
+        
+        self.play_negative_btn = ModernButton(parent, label="播放预览")
+        self.play_negative_btn.Bind(wx.EVT_BUTTON, self.on_play_negative)
+        self.play_negative_btn.Enable(False)
+        
+        neg_btn_sizer.Add(self.generate_negative_btn, 0, wx.RIGHT, 10)
+        neg_btn_sizer.Add(self.play_negative_btn, 0)
+        
+        sizer.Add(neg_btn_sizer, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
+    
+    def create_speaker_section(self, parent, sizer):
+        """创建说话人设置区域"""
+        # 标题
+        speaker_label = wx.StaticText(parent, label="说话人设置")
+        speaker_font = speaker_label.GetFont()
+        speaker_font.SetWeight(wx.FONTWEIGHT_MEDIUM)
+        speaker_label.SetFont(speaker_font)
+        speaker_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+        
+        sizer.Add(speaker_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 说话人选择
+        speaker_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        speaker_id_label = wx.StaticText(parent, label="说话人ID:")
+        speaker_id_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        
+        self.speaker_id_ctrl = wx.SpinCtrl(parent, value="0", min=0, max=108)
+        self.speaker_id_ctrl.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE))
+        
+        speaker_sizer.Add(speaker_id_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        speaker_sizer.Add(self.speaker_id_ctrl, 0, wx.ALIGN_CENTER_VERTICAL)
+        
+        sizer.Add(speaker_sizer, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 多说话人模式（占位符）
+        multi_speaker_label = wx.StaticText(parent, label="多说话人模式（待实现）")
+        multi_speaker_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_DISABLED))
+        
+        self.multi_speaker_check = wx.CheckBox(parent, label="启用多说话人模式")
+        self.multi_speaker_check.SetForegroundColour(wx.Colour(ModernTheme.TEXT_DISABLED))
+        self.multi_speaker_check.Enable(False)
+        
+        sizer.Add(multi_speaker_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        sizer.Add(self.multi_speaker_check, 0, wx.LEFT | wx.RIGHT | wx.TOP, 10)
+    
+    def create_placeholder_panel(self, parent, sizer):
+        """创建功能占位符面板"""
+        placeholder_panel = wx.Panel(parent)
+        placeholder_panel.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE))
+        placeholder_panel.SetMinSize((-1, 200))
+        
+        placeholder_sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 面板标题
+        title_label = wx.StaticText(placeholder_panel, label="高级功能")
+        title_font = title_label.GetFont()
+        title_font.SetPointSize(14)
+        title_font.SetWeight(wx.FONTWEIGHT_BOLD)
+        title_label.SetFont(title_font)
+        title_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+        
+        placeholder_sizer.Add(title_label, 0, wx.ALL, 20)
+        
+        # 功能占位符
+        features = [
+            "数据增强处理",
+            "噪声添加",
+            "房间脉冲响应",
+            "批量处理"
+        ]
+        
+        for feature in features:
+            feature_panel = wx.Panel(placeholder_panel)
+            feature_panel.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE_VARIANT))
+            feature_panel.SetMinSize((-1, 40))
+            
+            feature_sizer = wx.BoxSizer(wx.HORIZONTAL)
+            
+            feature_label = wx.StaticText(feature_panel, label=feature)
+            feature_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+            
+            status_label = wx.StaticText(feature_panel, label="待实现")
+            status_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_DISABLED))
+            
+            feature_sizer.Add(feature_label, 1, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 15)
+            feature_sizer.Add(status_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 15)
+            
+            feature_panel.SetSizer(feature_sizer)
+            placeholder_sizer.Add(feature_panel, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
+        
+        placeholder_panel.SetSizer(placeholder_sizer)
+        sizer.Add(placeholder_panel, 0, wx.EXPAND | wx.ALL, 20)
+    
+    def create_status_bar(self, parent, sizer):
+        """创建状态栏"""
+        status_panel = wx.Panel(parent)
+        status_panel.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE))
+        status_panel.SetMinSize((-1, 40))
+        
+        status_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        self.status_text = wx.StaticText(status_panel, label="就绪")
+        self.status_text.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        
+        status_sizer.Add(self.status_text, 1, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 20)
+        
+        status_panel.SetSizer(status_sizer)
+        sizer.Add(status_panel, 0, wx.EXPAND)
+    
+    def initialize_tts(self):
+        """初始化TTS引擎"""
+        self.update_status("正在初始化TTS引擎...")
+        
+        def init_worker():
+            self.add_log("INFO", "正在初始化TTS引擎...")
+            success = self.tts_engine.initialize()
+            wx.CallAfter(self.on_tts_initialized, success)
+        
+        threading.Thread(target=init_worker, daemon=True).start()
+    
+    def on_tts_initialized(self, success):
+        """TTS引擎初始化完成回调"""
+        if success:
+            self.update_status("TTS引擎初始化成功，就绪")
+            self.add_log("INFO", "TTS引擎初始化成功")
+            self.generate_positive_btn.Enable(True)
+            self.generate_negative_btn.Enable(True)
+        else:
+            self.update_status("TTS引擎初始化失败")
+            self.add_log("ERROR", "TTS引擎初始化失败")
+            wx.MessageBox("TTS引擎初始化失败，请检查模型文件是否存在", "错误", wx.OK | wx.ICON_ERROR)
+    
+    def add_log(self, level, message):
+        """添加日志到右侧面板"""
+        if hasattr(self, 'log_panel'):
+            self.log_panel.add_log(level, message)
+        self.logger.info(f"[{level}] {message}")
+    
+    def update_status(self, message):
+        """更新状态栏"""
+        self.status_text.SetLabel(message)
+        self.logger.info(message)
+        # 同时添加到日志面板
+        if hasattr(self, 'log_panel'):
+            self.log_panel.add_log('INFO', message)
+    
+    def on_generate_positive(self, event):
+        """生成正向样本"""
+        text = self.positive_text.GetRealValue()
+        if not text.strip():
+            self.add_log("WARNING", "请输入正向提示词")
+            wx.MessageBox("请输入正向提示词", "提示", wx.OK | wx.ICON_WARNING)
+            return
+        
+        self.add_log("INFO", f"开始生成正向样本: {text}")
+        self.generate_samples(text, "positive")
+    
+    def on_generate_negative(self, event):
+        """生成负向样本"""
+        text = self.negative_text.GetRealValue()
+        if not text.strip():
+            self.add_log("WARNING", "请输入负向提示词")
+            wx.MessageBox("请输入负向提示词", "提示", wx.OK | wx.ICON_WARNING)
+            return
+        
+        self.add_log("INFO", f"开始生成负向样本: {text}")
+        self.generate_samples(text, "negative")
+    
+    def generate_samples(self, text, sample_type):
+        """生成样本"""
+        lines = [line.strip() for line in text.split('\n') if line.strip()]
+        if not lines:
+            wx.MessageBox("请输入有效的文本", "提示", wx.OK | wx.ICON_WARNING)
+            return
+        
+        # 获取说话人设置
+        if self.settings['is_multi_speaker_mode']:
+            speaker_ids = self.settings['multi_speaker_ids']
+            if not speaker_ids:
+                wx.MessageBox("请在设置中选择至少一个说话人", "提示", wx.OK | wx.ICON_WARNING)
+                return
+        else:
+            speaker_ids = [self.settings['single_speaker_id']]
+        
+        self.update_status(f"正在生成{sample_type}样本...")
+        
+        def generate_worker():
+            try:
+                success_count = 0
+                total_samples = len(lines) * len(speaker_ids)
+                current_sample = 0
+                
+                if self.settings['is_multi_speaker_mode']:
+                    self.add_log("DEBUG", f"使用多个说话人ID: {speaker_ids}")
+                else:
+                    self.add_log("DEBUG", f"使用单个说话人ID: {speaker_ids[0]}")
+                self.add_log("INFO", f"准备生成 {len(lines)} 个文本 × {len(speaker_ids)} 个说话人 = {total_samples} 个{sample_type}样本")
+                
+                # 创建输出目录
+                output_dir = project_root / "output" / sample_type
+                output_dir.mkdir(parents=True, exist_ok=True)
+                self.add_log("DEBUG", f"输出目录: {output_dir}")
+                
+                for speaker_id in speaker_ids:
+                    for i, line in enumerate(lines):
+                        current_sample += 1
+                        self.add_log("DEBUG", f"正在生成第 {current_sample}/{total_samples} 个样本: 说话人{speaker_id} - {line}")
+                        
+                        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                        filename = f"{sample_type}_{speaker_id:03d}_{timestamp}_{i:02d}.wav"
+                        output_file = output_dir / filename
+                        
+                        if self.tts_engine.synthesize(line, speaker_id, str(output_file)):
+                            success_count += 1
+                            self.add_log("DEBUG", f"成功生成: {filename}")
+                        else:
+                            self.add_log("ERROR", f"生成失败: 说话人{speaker_id} - {line}")
+                        
+                        # 更新进度
+                        progress = current_sample / total_samples * 100
+                        wx.CallAfter(self.update_status, f"生成{sample_type}样本进度: {progress:.1f}% ({current_sample}/{total_samples})")
+                
+                wx.CallAfter(self.on_generation_complete, sample_type, success_count, total_samples)
+                
+            except Exception as e:
+                self.add_log("ERROR", f"生成过程异常: {str(e)}")
+                wx.CallAfter(self.on_generation_error, str(e))
+        
+        # 禁用按钮
+        self.generate_positive_btn.Enable(False)
+        self.generate_negative_btn.Enable(False)
+        self.add_log("INFO", "开始语音合成...")
+        
+        threading.Thread(target=generate_worker, daemon=True).start()
+    
+    def on_generation_complete(self, sample_type, success_count, total_count):
+        """生成完成回调"""
+        # 重新启用按钮
+        self.generate_positive_btn.Enable(True)
+        self.generate_negative_btn.Enable(True)
+        
+        if success_count == total_count:
+            message = f"{sample_type}样本生成完成: {success_count}/{total_count}"
+            self.update_status(message)
+            self.add_log("INFO", message)
+            wx.MessageBox(f"{sample_type}样本生成完成！\n成功: {success_count}/{total_count}", "完成", wx.OK | wx.ICON_INFORMATION)
+            
+            # 启用播放按钮
+            if sample_type == "positive":
+                self.play_positive_btn.Enable(True)
+            else:
+                self.play_negative_btn.Enable(True)
+        else:
+            message = f"{sample_type}样本生成部分失败: {success_count}/{total_count}"
+            self.update_status(message)
+            self.add_log("WARNING", message)
+            wx.MessageBox(f"{sample_type}样本生成部分失败\n成功: {success_count}/{total_count}", "警告", wx.OK | wx.ICON_WARNING)
+    
+    def on_generation_error(self, error_msg):
+        """生成错误回调"""
+        # 重新启用按钮
+        self.generate_positive_btn.Enable(True)
+        self.generate_negative_btn.Enable(True)
+        
+        self.add_log("ERROR", f"生成失败: {error_msg}")
+        self.update_status("生成失败")
+        wx.MessageBox(f"生成失败: {error_msg}", "错误", wx.OK | wx.ICON_ERROR)
+    
+    def on_play_positive(self, event):
+        """播放正向样本预览"""
+        self.play_latest_sample("positive")
+    
+    def on_play_negative(self, event):
+        """播放逆向样本预览"""
+        self.play_latest_sample("negative")
+    
+    def play_latest_sample(self, sample_type):
+        """播放最新生成的样本"""
+        output_dir = project_root / "output"
+        if not output_dir.exists():
+            wx.MessageBox("未找到生成的音频文件", "提示", wx.OK | wx.ICON_WARNING)
+            return
+        
+        # 查找最新的样本文件
+        pattern = f"{sample_type}_*.wav"
+        files = list(output_dir.glob(pattern))
+        if not files:
+            wx.MessageBox(f"未找到{sample_type}样本文件", "提示", wx.OK | wx.ICON_WARNING)
+            return
+        
+        latest_file = max(files, key=lambda f: f.stat().st_mtime)
+        
+        # 播放音频（这里只是占位符，实际播放需要音频库）
+        self.update_status(f"播放: {latest_file.name}")
+        wx.MessageBox(f"播放音频文件: {latest_file.name}\n\n注意: 实际播放功能待实现", "播放", wx.OK | wx.ICON_INFORMATION)
+    
+    # 菜单事件处理
+    def on_speaker_settings(self, event):
+        """说话人设置"""
+        dlg = SpeakerSettingsDialog(self, self.settings, self)
+        if dlg.ShowModal() == wx.ID_OK:
+            self.settings.update(dlg.settings)
+            self.add_log("INFO", "说话人设置已更新")
+            self.update_status("说话人设置已更新")
+        dlg.Destroy()
+    
+    def on_model_settings(self, event):
+        """模型设置"""
+        dlg = ModelSettingsDialog(self, self.settings)
+        if dlg.ShowModal() == wx.ID_OK:
+            self.settings.update(dlg.settings)
+            self.add_log("INFO", "模型设置已更新")
+            self.update_status("模型设置已更新")
+        dlg.Destroy()
+    
+    def on_audio_settings(self, event):
+        """音频设置"""
+        dlg = AudioSettingsDialog(self, self.settings)
+        if dlg.ShowModal() == wx.ID_OK:
+            self.settings.update(dlg.settings)
+            self.add_log("INFO", "音频设置已更新")
+            self.update_status("音频设置已更新")
+        dlg.Destroy()
+    
+    def on_augment_settings(self, event):
+        """数据增强设置"""
+        dlg = AugmentSettingsDialog(self, self.settings)
+        if dlg.ShowModal() == wx.ID_OK:
+            self.settings.update(dlg.settings)
+            self.add_log("INFO", "数据增强设置已更新")
+            self.update_status("数据增强设置已更新")
+        dlg.Destroy()
+    
+    def on_all_settings(self, event):
+        """所有设置"""
+        dlg = AllSettingsDialog(self, self.settings)
+        if dlg.ShowModal() == wx.ID_OK:
+            self.settings.update(dlg.settings)
+            self.add_log("INFO", "所有设置已更新")
+            self.update_status("设置已更新")
+        dlg.Destroy()
+    
+    def on_about(self, event):
+        """关于对话框"""
+        info = wx.adv.AboutDialogInfo()
+        info.SetName("现代化关键词唤醒系统")
+        info.SetVersion("1.0.0")
+        info.SetDescription("基于Piper TTS的语音合成与关键词检测系统")
+        info.SetCopyright("(C) 2024")
+        info.SetWebSite("https://github.com/")
+        info.AddDeveloper("开发团队")
+        
+        wx.adv.AboutBox(info)
+
+
+class ModernKWSApp(wx.App):
+    """现代化关键词唤醒系统应用"""
+    
+    def OnInit(self):
+        frame = ModernKWSFrame()
+        frame.Show()
+        return True
+
+
+def main():
+    """主函数"""
+    app = ModernKWSApp()
+    app.MainLoop()
+
+
+if __name__ == "__main__":
+    main()

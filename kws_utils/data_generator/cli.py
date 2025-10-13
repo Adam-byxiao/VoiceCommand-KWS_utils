@@ -251,16 +251,23 @@ def create_tts_config(args) -> TTSConfig:
             config.piper.model_path = args.model_path
         else:
             # 使用默认配置中的模型路径
-            config.model_path = "d:\\work\\Repository\\VoiceCommand-KWS_utils\\model\\piper-standard\\en_GB-vctk-medium.onnx"
+            config.piper.model_path = "d:\\work\\Repository\\VoiceCommand-KWS_utils\\model\\piper-standard\\en_GB-vctk-medium.onnx"
             
         if args.config_path:
             config.piper.config_path = args.config_path
         else:
             # 使用默认配置中的配置路径
-            config.config_path = "d:\\work\\Repository\\VoiceCommand-KWS_utils\\model\\piper-standard\\en_GB-vctk-medium.onnx.json"
+            config.piper.config_path = "d:\\work\\Repository\\VoiceCommand-KWS_utils\\model\\piper-standard\\en_GB-vctk-medium.onnx.json"
             
+        # 设置说话人ID - 支持单说话人和多说话人模式
         if args.speaker is not None:
             config.piper.speaker_id = args.speaker
+        elif hasattr(args, 'multi_speaker') and args.multi_speaker and hasattr(args, 'speakers') and args.speakers:
+            # 多说话人模式下，从speakers列表中取第一个作为默认说话人ID
+            # 注意：这里只是为了兼容性，实际的多说话人处理在数据生成器中进行
+            speaker_list = parse_speaker_list(args.speakers)
+            if speaker_list:
+                config.piper.speaker_id = speaker_list[0]
     
     return config
 

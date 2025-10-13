@@ -58,6 +58,14 @@ class TTSConfig:
     device: str = "auto"
     
     def __post_init__(self):
+        # 将嵌套的dict自动转换为对应的配置对象，避免后续属性访问错误
+        if isinstance(self.coqui, dict):
+            self.coqui = CoquiConfig(**self.coqui)
+        if isinstance(self.piper, dict):
+            self.piper = PiperConfig(**self.piper)
+        if isinstance(self.system, dict):
+            self.system = SystemConfig(**self.system)
+        
         if self.coqui is None:
             self.coqui = CoquiConfig()
         if self.piper is None:

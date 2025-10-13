@@ -57,16 +57,16 @@ class AugmentationConfig:
     sample_rate: int = 16000
     normalize: bool = True
     
-    # 基本增强开关
-    enable_noise: bool = True
-    enable_rir: bool = True
+    # 基本增强开关 - 强制禁用噪声和RIR
+    enable_noise: bool = False  # 强制禁用噪声
+    enable_rir: bool = False    # 强制禁用RIR
     enable_speed_change: bool = True
     enable_pitch_shift: bool = True
     enable_compression: bool = True
     
-    # 增强概率
-    noise_prob: float = 0.8
-    rir_prob: float = 0.3
+    # 增强概率 - 强制设置为0
+    noise_prob: float = 0.0     # 强制禁用噪声概率
+    rir_prob: float = 0.0       # 强制禁用RIR概率
     distortion_prob: float = 0.2
     speed_change_prob: float = 0.3
     
@@ -78,24 +78,34 @@ class AugmentationConfig:
     # 高级音频效果配置（可选）
     advanced_effects: Optional[Dict] = None
     
-    # UI新增的RIR配置
+    # UI新增的RIR配置 - 强制禁用
     rir_types: List[str] = None  # ["real_rirs", "simulated_rirs"]
-    rir_probability: float = 0.3
+    rir_probability: float = 0.0  # 强制禁用RIR概率
     rir_wet_level: float = 0.5
     rir_room_size: str = "all"  # "all", "small", "medium", "large"
     
-    # UI新增的背景噪音配置
-    enable_background_noise: bool = False
-    noise_probability: float = 0.4
+    # UI新增的背景噪音配置 - 强制禁用
+    enable_background_noise: bool = False  # 强制禁用背景噪音
+    noise_probability: float = 0.0         # 强制禁用噪音概率
     noise_fade: bool = True
     
     # 组合效果配置
     effect_order: str = "RIR → 噪音"  # "RIR → 噪音" 或 "噪音 → RIR"
-    combined_probability: float = 0.2
+    combined_probability: float = 0.0  # 强制禁用组合效果
     
     @classmethod
     def from_dict(cls, config_dict: Dict) -> 'AugmentationConfig':
         """从字典创建配置对象"""
+        # 强制禁用噪声和RIR相关配置
+        config_dict = config_dict.copy()
+        config_dict['enable_noise'] = False
+        config_dict['enable_rir'] = False
+        config_dict['noise_prob'] = 0.0
+        config_dict['rir_prob'] = 0.0
+        config_dict['rir_probability'] = 0.0
+        config_dict['enable_background_noise'] = False
+        config_dict['noise_probability'] = 0.0
+        config_dict['combined_probability'] = 0.0
         return cls(**config_dict)
 
 
@@ -418,16 +428,18 @@ class NoiseAugmenter:
         applied_params = {}
         
         try:
-            # 添加噪声
-            if random.random() < self.config.noise_prob:
+            # 强制禁用噪声增强
+            # 添加噪声 - 已被强制禁用
+            if False:  # 强制禁用噪声
                 snr_db = augmentation_params.get('snr_db') if augmentation_params else None
                 noise_type = augmentation_params.get('noise_type') if augmentation_params else None
                 
                 augmented = self.add_noise(augmented, sr, snr_db, noise_type)
                 applied_params['noise'] = {'snr_db': snr_db, 'noise_type': noise_type}
             
-            # 应用RIR
-            if random.random() < self.config.rir_prob:
+            # 强制禁用RIR增强
+            # 应用RIR - 已被强制禁用
+            if False:  # 强制禁用RIR
                 augmented = self.apply_rir(augmented, sr)
                 applied_params['rir'] = True
             
@@ -439,8 +451,8 @@ class NoiseAugmenter:
             
             # 使用高级音频效果处理器进行额外增强
             if self.effects_processor and random.random() < self.config.distortion_prob:
-                # 应用混响效果
-                if random.random() < 0.4:
+                # 应用混响效果 - 禁用（可能与RIR相关）
+                if False:  # 强制禁用混响
                     augmented = self.effects_processor.add_reverb(augmented, sr)
                     applied_params['reverb_advanced'] = True
                 
@@ -449,8 +461,8 @@ class NoiseAugmenter:
                     augmented = self.effects_processor.add_echo(augmented, sr)
                     applied_params['echo'] = True
                 
-                # 应用高级噪音
-                if random.random() < 0.3:
+                # 应用高级噪音 - 禁用
+                if False:  # 强制禁用高级噪音
                     augmented = self.effects_processor.add_noise_advanced(augmented, sr)
                     applied_params['noise_advanced'] = True
             
@@ -482,57 +494,44 @@ class NoiseAugmenter:
         """
         branches = [
             {"name": "original", "params": {}, "description": "原始音频"},
-            {"name": "noise_low", "params": {"snr_db": 15.0, "noise_type": "noise"}, "description": "低噪声"},
-            {"name": "noise_high", "params": {"snr_db": 5.0, "noise_type": "noise"}, "description": "高噪声"},
-            {"name": "music_bg", "params": {"snr_db": 10.0, "noise_type": "music"}, "description": "音乐背景"},
-            {"name": "speech_bg", "params": {"snr_db": 8.0, "noise_type": "speech"}, "description": "语音背景"},
-            {"name": "rir_small", "params": {"apply_rir": True, "room_size": "small"}, "description": "小房间混响"},
-            {"name": "rir_large", "params": {"apply_rir": True, "room_size": "large"}, "description": "大房间混响"},
+            # 强制禁用所有噪声相关分支
+            # {"name": "noise_low", "params": {"snr_db": 15.0, "noise_type": "noise"}, "description": "低噪声"},
+            # {"name": "noise_high", "params": {"snr_db": 5.0, "noise_type": "noise"}, "description": "高噪声"},
+            # {"name": "music_bg", "params": {"snr_db": 10.0, "noise_type": "music"}, "description": "音乐背景"},
+            # {"name": "speech_bg", "params": {"snr_db": 8.0, "noise_type": "speech"}, "description": "语音背景"},
+            # 强制禁用所有RIR相关分支
+            # {"name": "rir_small", "params": {"apply_rir": True, "room_size": "small"}, "description": "小房间混响"},
+            # {"name": "rir_large", "params": {"apply_rir": True, "room_size": "large"}, "description": "大房间混响"},
             {"name": "speed_slow", "params": {"speed_factor": 0.9}, "description": "慢速"},
             {"name": "speed_fast", "params": {"speed_factor": 1.1}, "description": "快速"},
             {"name": "pitch_low", "params": {"pitch_shift": -1.0}, "description": "低音调"},
             {"name": "pitch_high", "params": {"pitch_shift": 1.0}, "description": "高音调"},
-            {"name": "combined_1", "params": {"snr_db": 12.0, "noise_type": "noise", "speed_factor": 0.95}, "description": "噪声+慢速"},
-            {"name": "combined_2", "params": {"snr_db": 8.0, "noise_type": "music", "pitch_shift": 0.5}, "description": "音乐+音调变化"}
+            # 强制禁用所有组合效果（包含噪声或RIR）
+            # {"name": "combined_1", "params": {"snr_db": 12.0, "noise_type": "noise", "speed_factor": 0.95}, "description": "噪声+慢速"},
+            # {"name": "combined_2", "params": {"snr_db": 8.0, "noise_type": "music", "pitch_shift": 0.5}, "description": "音乐+音调变化"}
         ]
         
-        # 检查噪声文件是否可用
-        has_noise_files = self.noise_files and any(self.noise_files.values())
+        # 强制禁用噪声文件检查
+        has_noise_files = False  # 强制设为False
         
         # 根据配置过滤可用的分支
         available_branches = []
         for branch in branches:
             if branch["name"] == "original":
                 available_branches.append(branch)
-            elif "noise" in branch["name"] and self.config.enable_noise and has_noise_files:
-                # 检查特定噪声类型是否可用
-                noise_type = branch["params"].get("noise_type")
-                if noise_type and noise_type in self.noise_files and self.noise_files[noise_type]:
-                    available_branches.append(branch)
-                elif not noise_type and has_noise_files:
-                    available_branches.append(branch)
-            elif "rir" in branch["name"] and self.config.enable_rir:
-                available_branches.append(branch)
+            elif "noise" in branch["name"]:
+                # 强制跳过所有噪声相关分支
+                continue
+            elif "rir" in branch["name"]:
+                # 强制跳过所有RIR相关分支
+                continue
             elif "speed" in branch["name"] and self.config.enable_speed_change:
                 available_branches.append(branch)
             elif "pitch" in branch["name"] and self.config.enable_pitch_shift:
                 available_branches.append(branch)
             elif "combined" in branch["name"]:
-                # 组合效果需要检查所有相关功能是否启用
-                params = branch["params"]
-                # 检查噪声相关参数
-                needs_noise = "snr_db" in params or "noise_type" in params
-                noise_available = not needs_noise or (self.config.enable_noise and has_noise_files)
-                if needs_noise and "noise_type" in params:
-                    noise_type = params["noise_type"]
-                    noise_available = (noise_type in self.noise_files and 
-                                     self.noise_files[noise_type] and 
-                                     self.config.enable_noise)
-                
-                if (noise_available and
-                    ("speed_factor" not in params or self.config.enable_speed_change) and
-                    ("pitch_shift" not in params or self.config.enable_pitch_shift)):
-                    available_branches.append(branch)
+                # 强制跳过所有组合效果（因为它们包含噪声或RIR）
+                continue
         
         return available_branches
     
@@ -541,7 +540,7 @@ class NoiseAugmenter:
                                   sr: int,
                                   branch_params: Dict) -> Tuple[np.ndarray, Dict]:
         """
-        应用特定的数据增强分支
+        应用特定的增强参数
         
         Args:
             audio: 输入音频
@@ -555,15 +554,17 @@ class NoiseAugmenter:
         applied_params = branch_params.copy()
         
         try:
-            # 应用噪声
+            # 强制禁用噪声应用
             if "snr_db" in branch_params:
-                snr_db = branch_params["snr_db"]
-                noise_type = branch_params.get("noise_type", "noise")
-                augmented = self.add_noise(augmented, sr, snr_db, noise_type)
+                # snr_db = branch_params["snr_db"]
+                # noise_type = branch_params.get("noise_type", "noise")
+                # augmented = self.add_noise(augmented, sr, snr_db, noise_type)
+                self.logger.info("噪声增强已被强制禁用")
             
-            # 应用RIR
+            # 强制禁用RIR应用
             if branch_params.get("apply_rir", False):
-                augmented = self.apply_rir(augmented, sr)
+                # augmented = self.apply_rir(augmented, sr)
+                self.logger.info("RIR增强已被强制禁用")
             
             # 应用变速
             if "speed_factor" in branch_params:

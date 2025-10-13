@@ -29,13 +29,14 @@ from kws_utils.data_generator.data_generator import DataGenerator, DataGeneratio
 from kws_utils.data_generator.tts_generator import TTSConfig, TTSGenerator
 from kws_utils.utils.logger import setup_logger
 
-# 页面配置
-st.set_page_config(
-    page_title="KWS数据生成工具",
-    page_icon="🎤",
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
+# 页面配置（仅作为主脚本运行时设置，避免与主入口重复调用）
+if __name__ == "__main__":
+    st.set_page_config(
+        page_title="KWS数据生成工具",
+        page_icon="🎤",
+        layout="wide",
+        initial_sidebar_state="expanded"
+    )
 
 # 自定义CSS样式
 st.markdown("""
@@ -177,7 +178,7 @@ class KWSDataGeneratorUI:
             if wake_word_input_type == "手动输入":
                 wake_words_text = st.text_area(
                     "唤醒词列表（每行一个）",
-                    value="你好小助手\n打开音乐\nhello computer",
+                    value="hey vibe\nhello vibe",
                     height=150,
                     key="wake_words_text"
                 )
@@ -213,7 +214,7 @@ class KWSDataGeneratorUI:
             if negative_input_type == "手动输入":
                 negative_text = st.text_area(
                     "负样本文本（每行一个）",
-                    value="关闭电脑\n播放视频\nstop music\nopen browser",
+                    value="hey wife\nhello wife\nvibe\nhey five",
                     height=150,
                     key="negative_text"
                 )
@@ -285,14 +286,16 @@ class KWSDataGeneratorUI:
                 help="避免对相同音频内容重复应用增强处理，提高生成效率"
             )
             
-            speakers_per_word = st.number_input(
-                "每词说话人数量",
-                min_value=1,
-                max_value=10,
-                value=2,
-                key="speakers_per_word",
-                help="每个唤醒词使用的说话人数量。设为较小值可加快生成速度。"
-            )
+            # 移除“每词说话人数量”控件，改为完全由TTS配置决定
+            # （保留占位注释，便于后续需要时恢复）
+            # speakers_per_word = st.number_input(
+            #     "每词说话人数量",
+            #     min_value=1,
+            #     max_value=10,
+            #     value=2,
+            #     key="speakers_per_word",
+            #     help="每个唤醒词使用的说话人数量。设为较小值可加快生成速度。"
+            # )
             
         with col3:
             output_format = st.selectbox(
@@ -344,9 +347,30 @@ class KWSDataGeneratorUI:
             if multi_speaker:
                 speaker_input_type = st.radio(
                     "说话人选择方式",
-                    ["预设列表", "自定义范围"],
+                    ["预设列表", "自定义范围", "下拉多选"],
                     key="speaker_input_type"
                 )
+                
+                # 读取Piper模型支持的说话人集合用于控件选项
+                valid_ids_for_ui = None
+                if st.session_state.get('tts_engine') == 'piper':
+                    model_json = None
+                    if st.session_state.get('config_path'):
+                        model_json = st.session_state['config_path']
+                    elif st.session_state.get('model_path') and os.path.exists(st.session_state['model_path'] + '.json'):
+                        model_json = st.session_state['model_path'] + '.json'
+                    if model_json and os.path.exists(model_json):
+                        try:
+                            with open(model_json, 'r', encoding='utf-8') as f:
+                                cfg = json.load(f)
+                            spk_map = cfg.get('speaker_id_map', {})
+                            num_speakers = cfg.get('num_speakers', None)
+                            if isinstance(spk_map, dict) and spk_map:
+                                valid_ids_for_ui = sorted({int(v) for v in spk_map.values() if isinstance(v, int)})
+                            elif isinstance(num_speakers, int) and num_speakers > 0:
+                                valid_ids_for_ui = list(range(0, num_speakers))
+                        except Exception:
+                            valid_ids_for_ui = None
                 
                 if speaker_input_type == "预设列表":
                     speaker_presets = {
@@ -364,8 +388,38 @@ class KWSDataGeneratorUI:
                     
                     st.session_state.speakers = speaker_presets[selected_preset]
                     st.info(f"已选择说话人ID: {st.session_state.speakers}")
-                    
-                else:
+                
+                elif speaker_input_type == "下拉多选":
+                    # 使用下拉多选选择有效的说话人ID
+                    if valid_ids_for_ui is not None:
+                        selected_multi = st.multiselect(
+                            "选择说话人ID（可多选）",
+                            options=valid_ids_for_ui,
+                            default=[],
+                            key="speakers_multiselect"
+                        )
+                        if not selected_multi:
+                            st.warning("请从下拉列表选择至少一个说话人ID")
+                        st.session_state.speakers = selected_multi if selected_multi else st.session_state.get('speakers', [])
+                    else:
+                        # 回退：文本输入逗号分隔ID，并即时校验
+                        raw_ids = st.text_input(
+                            "输入说话人ID（逗号分隔）",
+                            value="",
+                            placeholder="例如: 0, 5, 12",
+                            key="speakers_text"
+                        )
+                        parsed = [int(x.strip()) for x in raw_ids.split(",") if x.strip().isdigit()] if raw_ids else []
+                        if raw_ids and not parsed:
+                            st.error("未能解析任何有效ID，请按示例输入整数ID")
+                        # 如果能获取到模型支持范围，提示越界ID
+                        if parsed and valid_ids_for_ui is not None:
+                            invalids = [sid for sid in parsed if sid not in valid_ids_for_ui]
+                            if invalids:
+                                st.warning(f"以下ID不在模型支持范围内: {invalids}")
+                        st.session_state.speakers = parsed if parsed else st.session_state.get('speakers', [])
+                
+                elif speaker_input_type == "自定义范围":
                     speaker_range = st.slider(
                         "说话人ID范围",
                         min_value=0,
@@ -389,35 +443,68 @@ class KWSDataGeneratorUI:
                     st.info(f"生成的说话人ID: {st.session_state.speakers}")
                     
             else:
-                single_speaker = st.number_input(
-                    "说话人ID",
-                    min_value=0,
-                    max_value=200,
-                    value=0,
-                    key="single_speaker"
-                )
+                # 单说话人选择改为下拉框（如可用）
+                valid_ids_for_ui = None
+                if st.session_state.get('tts_engine') == 'piper':
+                    model_json = None
+                    if st.session_state.get('config_path'):
+                        model_json = st.session_state['config_path']
+                    elif st.session_state.get('model_path') and os.path.exists(st.session_state['model_path'] + '.json'):
+                        model_json = st.session_state['model_path'] + '.json'
+                    if model_json and os.path.exists(model_json):
+                        try:
+                            with open(model_json, 'r', encoding='utf-8') as f:
+                                cfg = json.load(f)
+                            spk_map = cfg.get('speaker_id_map', {})
+                            num_speakers = cfg.get('num_speakers', None)
+                            if isinstance(spk_map, dict) and spk_map:
+                                valid_ids_for_ui = sorted({int(v) for v in spk_map.values() if isinstance(v, int)})
+                            elif isinstance(num_speakers, int) and num_speakers > 0:
+                                valid_ids_for_ui = list(range(0, num_speakers))
+                        except Exception as e:
+                            valid_ids_for_ui = None
+                if valid_ids_for_ui is not None:
+                    single_speaker = st.selectbox(
+                        "说话人ID",
+                        options=valid_ids_for_ui,
+                        index=0,
+                        key="single_speaker_select"
+                    )
+                else:
+                    single_speaker = st.number_input(
+                        "说话人ID",
+                        min_value=0,
+                        max_value=200,
+                        value=0,
+                        key="single_speaker"
+                    )
                 st.session_state.speakers = [single_speaker]
                 
-        # Piper特定配置
-        if tts_engine == "piper":
-            st.markdown('<h3 class="section-header">🎤 Piper配置</h3>', unsafe_allow_html=True)
-            
-            col1, col2 = st.columns(2)
-            
-            with col1:
-                model_path = st.text_input(
-                    "模型路径",
-                    value="model/piper-standard/en_GB-vctk-medium.onnx",
-                    key="model_path"
-                )
+                # 新增：说话人元信息预览
+                enable_preview = st.checkbox("启用说话人元信息预览", value=st.session_state.get("enable_speaker_preview", False), key="enable_speaker_preview")
+                if enable_preview:
+                    self._render_speaker_metadata_preview()
                 
-            with col2:
-                config_path = st.text_input(
-                    "配置路径",
-                    value="model/piper-standard/en_GB-vctk-medium.onnx.json",
-                    key="config_path"
-                )
-                
+                # Piper特定配置
+                if tts_engine == "piper":
+                    st.markdown('<h3 class="section-header">🎤 Piper配置</h3>', unsafe_allow_html=True)
+                    
+                    col1, col2 = st.columns(2)
+                    
+                    with col1:
+                        model_path = st.text_input(
+                            "模型路径",
+                            value="model/piper-standard/en_GB-vctk-medium.onnx",
+                            key="model_path"
+                        )
+                        
+                    with col2:
+                        config_path = st.text_input(
+                            "配置路径",
+                            value="model/piper-standard/en_GB-vctk-medium.onnx.json",
+                            key="config_path"
+                        )
+                        
     def _render_audio_effects_config(self):
         """渲染音频效果配置页面"""
         st.markdown('<h2 class="section-header">🎛️ 音频效果配置</h2>', unsafe_allow_html=True)
@@ -594,6 +681,38 @@ class KWSDataGeneratorUI:
                     key="noise_fade",
                     help="在噪音开始和结束时应用淡入淡出效果"
                 )
+                
+                noise_types = st.multiselect(
+                    "噪音类型",
+                    ["pointsource_noises", "ambient", "technical", "music"],
+                    default=["pointsource_noises"],
+                    key="noise_types",
+                    help="选择要使用的噪音类型"
+                )
+                
+            with col2:
+                noise_probability = st.slider(
+                    "噪音应用概率",
+                    0.0, 1.0, 0.4,
+                    key="noise_probability",
+                    help="每个音频样本添加背景噪音的概率"
+                )
+                
+                snr_range = st.slider(
+                    "信噪比范围 (dB)",
+                    value=(5, 20),
+                    min_value=0,
+                    max_value=30,
+                    key="snr_range",
+                    help="信噪比范围，值越高噪音越小"
+                )
+                
+                noise_fade = st.checkbox(
+                    "噪音淡入淡出",
+                    value=True,
+                    key="noise_fade",
+                    help="在噪音开始和结束时应用淡入淡出效果"
+                )
         
         # 组合效果配置
         st.markdown("### 🎭 组合效果配置")
@@ -686,10 +805,11 @@ class KWSDataGeneratorUI:
             'variations': st.session_state.get('variations', 1),  # 默认值改为1
             'output_format': st.session_state.get('output_format', 'wav'),
             'output_dir': st.session_state.get('output_dir', 'output/ui_generation'),
+            'max_negative': st.session_state.get('max_negative', 100),
             
             # 新增优化参数
             'base_samples_per_word': st.session_state.get('variations', 1),  # 使用variations作为base_samples_per_word
-            'speakers_per_word': st.session_state.get('speakers_per_word', 2),
+            # 'speakers_per_word': st.session_state.get('speakers_per_word', 2),  # 已移除
             'enable_augmentation_optimization': st.session_state.get('enable_augmentation_optimization', True),
             'enable_noise': st.session_state.get('enable_noise', True),
             'enable_speed': st.session_state.get('enable_speed', True),
@@ -697,26 +817,6 @@ class KWSDataGeneratorUI:
             'enable_advanced': st.session_state.get('enable_advanced', False),
             'model_path': st.session_state.get('model_path'),
             'config_path': st.session_state.get('config_path'),
-            
-            # RIR配置
-            'enable_rir': st.session_state.get('enable_rir', False),
-            'rir_dir': st.session_state.get('rir_dir', 'data/rir'),
-            'rir_types': st.session_state.get('rir_types', ['simulated_rirs']),
-            'rir_probability': st.session_state.get('rir_probability', 0.3),
-            'rir_wet_level': st.session_state.get('rir_wet_level', 0.5),
-            'rir_room_size': st.session_state.get('rir_room_size', 'all'),
-            
-            # 背景噪音配置
-            'enable_background_noise': st.session_state.get('enable_background_noise', False),
-            'noise_dir': st.session_state.get('noise_dir', 'data/noise'),
-            'noise_types': st.session_state.get('noise_types', ['pointsource_noises']),
-            'noise_probability': st.session_state.get('noise_probability', 0.4),
-            'snr_range': st.session_state.get('snr_range', (5, 20)),
-            'noise_fade': st.session_state.get('noise_fade', True),
-            
-            # 组合效果配置
-            'effect_order': st.session_state.get('effect_order', 'RIR → 噪音'),
-            'combined_probability': st.session_state.get('combined_probability', 0.2)
         }
         
         return config
@@ -737,61 +837,114 @@ class KWSDataGeneratorUI:
                     tts_config.piper.model_path = config['model_path']
                 if config.get('config_path'):
                     tts_config.piper.config_path = config['config_path']
+                
+                # 关键修复：设置说话人配置
+                tts_config.piper.multi_speaker = config.get('multi_speaker', False)
+                if config.get('speakers'):
+                    # 设置默认说话人ID为第一个说话人
+                    default_speaker = config['speakers'][0] if isinstance(config['speakers'], list) else config['speakers']
+                    tts_config.piper.speaker_id = int(default_speaker)
+                    # 设置说话人列表
+                    if config.get('multi_speaker', False):
+                        tts_config.piper.speaker_list = [int(s) for s in config['speakers']]
             
-            # 创建数据生成配置
+            # 读取Piper模型支持的说话人范围，用于过滤
+            valid_id_set = None
+            if tts_config.engine == 'piper':
+                model_json = None
+                if getattr(tts_config.piper, 'config_path', None):
+                    model_json = tts_config.piper.config_path
+                elif getattr(tts_config.piper, 'model_path', None) and os.path.exists(tts_config.piper.model_path + '.json'):
+                    model_json = tts_config.piper.model_path + '.json'
+                if model_json and os.path.exists(model_json):
+                    try:
+                        with open(model_json, 'r', encoding='utf-8') as f:
+                            cfg = json.load(f)
+                        spk_map = cfg.get('speaker_id_map', {})
+                        num_speakers = cfg.get('num_speakers', None)
+                        if isinstance(spk_map, dict) and spk_map:
+                            # Piper的speaker_id_map键是如"p239"的字符串，值才是数值ID，需取values作为有效ID集合
+                            valid_id_set = {int(v) for v in spk_map.values() if isinstance(v, int)}
+                        elif isinstance(num_speakers, int) and num_speakers > 0:
+                            valid_id_set = set(range(0, num_speakers))
+                        # 如果speaker_id_map存在但解析为空，回退到num_speakers范围
+                        if (not valid_id_set) and isinstance(num_speakers, int) and num_speakers > 0:
+                            valid_id_set = set(range(0, num_speakers))
+                    except Exception as e:
+                        self.logger.warning(f"读取Piper模型配置失败，无法校验说话人范围: {e}")
+            
+            # 准备说话人列表 - 确保格式正确（以TTS页面选择为准）
+            speakers_list = None
+            if config['multi_speaker'] and config.get('speakers'):
+                # 确保说话人ID是字符串格式
+                speakers_list = [str(speaker) for speaker in config['speakers']]
+            else:
+                default_speaker = config.get('speakers', [0])[0] if config.get('speakers') else 0
+                speakers_list = [str(default_speaker)]
+            
+            # 过滤非法ID（仅Piper有效）
+            filtered_out = []
+            if valid_id_set is not None:
+                def str_to_int_safe(s):
+                    try:
+                        return int(s)
+                    except Exception:
+                        return None
+                valid_speakers = []
+                for s in speakers_list:
+                    sid = str_to_int_safe(s)
+                    if sid is not None and sid in valid_id_set:
+                        valid_speakers.append(s)
+                    else:
+                        filtered_out.append(s)
+                speakers_list = valid_speakers if valid_speakers else speakers_list
+                if filtered_out:
+                    st.warning(f"已过滤无效的说话人ID（不在模型支持范围内）: {filtered_out}")
+            
+            # 将每词说话人数量限制等同于TTS页面实际选择的说话人数
+            effective_speakers_per_word = len(speakers_list) if config['multi_speaker'] else 1
+            self.logger.info(f"最终使用的说话人列表: {speakers_list}")
+            
+            # 构建增强配置（修复未定义的temp_config与enable_augmentation）
             from kws_utils.data_generator.noise_augmenter import AugmentationConfig
-            
             augmentation_config = AugmentationConfig(
-                enable_noise=config['enable_noise'],
-                enable_speed_change=config['enable_speed'],
-                enable_pitch_shift=config['enable_pitch'],
-                noise_dir=config.get('noise_dir', 'data/noise'),
-                rir_dir=config.get('rir_dir', 'data/rir'),
-                
-                # RIR增强配置
+                noise_dir=st.session_state.get('noise_dir', 'data/noise'),
+                rir_dir=st.session_state.get('rir_dir', 'data/rir'),
+                sample_rate=config['sample_rate'],
+                enable_noise=config.get('enable_noise', True),
                 enable_rir=config.get('enable_rir', False),
-                rir_types=config.get('rir_types', ['simulated_rirs']),
-                rir_probability=config.get('rir_probability', 0.3),
-                rir_wet_level=config.get('rir_wet_level', 0.5),
-                rir_room_size=config.get('rir_room_size', 'all'),
-                
-                # 背景噪音配置
-                enable_background_noise=config.get('enable_background_noise', False),
-                noise_types=config.get('noise_types', ['pointsource_noises']),
-                noise_probability=config.get('noise_probability', 0.4),
-                snr_range=config.get('snr_range', (5, 20)),
-                noise_fade=config.get('noise_fade', True),
-                
-                # 组合效果配置
-                effect_order=config.get('effect_order', 'RIR → 噪音'),
-                combined_probability=config.get('combined_probability', 0.2)
+                enable_speed_change=config.get('enable_speed', True),
+                enable_pitch_shift=config.get('enable_pitch', True),
+                enable_compression=config.get('enable_advanced', False),
+                noise_prob=st.session_state.get('noise_prob', 0.5),
+                rir_prob=st.session_state.get('rir_prob', 0.3),
+                speed_change_prob=st.session_state.get('speed_change_prob', 0.3),
+                distortion_prob=st.session_state.get('distortion_prob', 0.3)
+            )
+            enable_augmentation = bool(
+                config.get('enable_noise', True) or
+                config.get('enable_rir', False) or
+                config.get('enable_speed', True) or
+                config.get('enable_pitch', True) or
+                config.get('enable_advanced', False)
             )
             
-            data_config = DataGenerationConfig(
+            # 使用优化的数据生成配置
+            from kws_utils.data_generator.optimized_data_generator import OptimizedDataGenerator, OptimizedDataGenerationConfig
+            optimized_config = OptimizedDataGenerationConfig(
                 output_dir=config['output_dir'],
+                base_samples_per_word=config.get('base_samples_per_word', 1),
+                speakers_per_word=effective_speakers_per_word,
+                max_negative_samples=config.get('max_negative', 100),
                 sample_rate=config['sample_rate'],
                 tts_config=tts_config,
                 augmentation_config=augmentation_config,
-                variations_per_wake_word=config['variations'],
-                # 新增优化参数
-                base_samples_per_word=config.get('base_samples_per_word', 1),
-                speakers_per_word=config.get('speakers_per_word', 2),
-                enable_augmentation_optimization=config.get('enable_augmentation_optimization', True)
+                enable_augmentation=enable_augmentation,
+                augmentation_strategy='all_branches'
             )
             
             # 创建数据生成器 - 使用OptimizedDataGenerator
-            from kws_utils.data_generator.optimized_data_generator import OptimizedDataGenerator
-            generator = OptimizedDataGenerator(data_config)
-            
-            # 准备说话人列表 - 确保格式正确
-            speakers_list = None
-            if config['multi_speaker'] and config.get('speakers'):
-                # 确保说话人ID是字符串格式（OptimizedDataGenerator期望的格式）
-                speakers_list = [str(speaker) for speaker in config['speakers']]
-            elif not config['multi_speaker']:
-                # 单说话人模式，使用第一个说话人或默认说话人
-                default_speaker = config.get('speakers', [0])[0] if config.get('speakers') else 0
-                speakers_list = [str(default_speaker)]
+            generator = OptimizedDataGenerator(optimized_config)
             
             # 执行生成
             result = generator.generate_dataset(
@@ -927,7 +1080,6 @@ class KWSDataGeneratorUI:
         """应用优化预设配置"""
         # 设置优化参数
         st.session_state.variations = 1
-        st.session_state.speakers_per_word = 2
         st.session_state.enable_augmentation_optimization = True
         
         # 设置推荐的TTS配置
@@ -1060,6 +1212,9 @@ class KWSDataGeneratorUI:
             from kws_utils.data_generator.noise_augmenter import AugmentationConfig, NoiseAugmenter
             
             temp_config = AugmentationConfig(
+                noise_dir=st.session_state.get('noise_dir', 'data/noise'),
+                rir_dir=st.session_state.get('rir_dir', 'data/rir'),
+                sample_rate=st.session_state.get('sample_rate', 16000),
                 enable_noise=st.session_state.get('enable_noise', True),
                 enable_rir=st.session_state.get('enable_rir', False),
                 enable_speed_change=st.session_state.get('enable_speed', True),
@@ -1084,11 +1239,15 @@ class KWSDataGeneratorUI:
                 st.metric("增强分支数量", len(branches))
                 
             with col2:
-                # 计算预期文件数量
+                # 计算预期文件数量（与生成逻辑保持一致）
                 wake_words_count = len(getattr(st.session_state, 'wake_words', []))
                 negative_words_count = len(getattr(st.session_state, 'negative_words', []))
-                speakers_count = len(getattr(st.session_state, 'speakers', [0]))
                 variations = st.session_state.get('variations', 1)
+                
+                # 说话人数量以TTS页面实际选择的说话人列表为准（不受speakers_per_word限制）
+                speakers_list = getattr(st.session_state, 'speakers', [0])
+                multi_speaker = st.session_state.get('multi_speaker', False)
+                speakers_count = len(speakers_list) if multi_speaker else 1
                 
                 total_base_samples = (wake_words_count + negative_words_count) * speakers_count * variations
                 total_final_files = total_base_samples * len(branches)
@@ -1103,10 +1262,304 @@ class KWSDataGeneratorUI:
         except Exception as e:
             st.warning(f"无法预览增强分支: {str(e)}")
 
-def main():
-    """主函数"""
-    ui = KWSDataGeneratorUI()
-    ui.run()
+    def _render_speaker_metadata_preview(self):
+        """渲染说话人元信息预览区，显示选中ID的标签并支持试听预览"""
+        try:
+            st.markdown('<h3 class="section-header">👤 说话人元信息预览</h3>', unsafe_allow_html=True)
+            selected_speakers = getattr(st.session_state, 'speakers', []) or []
+            if not selected_speakers:
+                st.info("当前未选择任何说话人ID，请在上方完成选择")
+                return
 
-if __name__ == "__main__":
-    main()
+            # 解析模型配置JSON，获取speaker_id_map
+            model_path = st.session_state.get('model_path')
+            config_path = st.session_state.get('config_path')
+            model_json = None
+            if config_path and os.path.exists(config_path):
+                model_json = config_path
+            elif model_path and os.path.exists(str(model_path) + '.json'):
+                model_json = str(model_path) + '.json'
+
+            inv_map = {}
+            if model_json and os.path.exists(model_json):
+                try:
+                    with open(model_json, 'r', encoding='utf-8') as f:
+                        cfg = json.load(f)
+                    spk_map = cfg.get('speaker_id_map', {})
+                    if isinstance(spk_map, dict) and spk_map:
+                        for k, v in spk_map.items():
+                            try:
+                                inv_map[int(v)] = str(k)
+                            except Exception:
+                                pass
+                except Exception as e:
+                    st.warning(f"读取模型配置失败，无法显示标签: {e}")
+
+            # 读取性别推荐列表（可选）
+            female_set, male_set = set(), set()
+            try:
+                import yaml
+                vctk_yaml = os.path.join('configs', 'vctk_config.yaml')
+                if os.path.exists(vctk_yaml):
+                    with open(vctk_yaml, 'r', encoding='utf-8') as f:
+                        vcfg = yaml.safe_load(f)
+                    rec = (vcfg.get('speakers') or {}).get('recommended') or {}
+                    female_list = rec.get('clear_female') or []
+                    male_list = rec.get('clear_male') or []
+                    female_set = {int(x) for x in female_list if isinstance(x, (int, str))}
+                    male_set = {int(x) for x in male_list if isinstance(x, (int, str))}
+            except Exception as e:
+                st.info(f"未能加载性别推荐列表：{e}")
+
+            # 构建预览数据
+            rows = []
+            for sid in selected_speakers:
+                try:
+                    sid_int = int(sid)
+                except Exception:
+                    sid_int = None
+                label = inv_map.get(sid_int, "未知") if sid_int is not None else "未知"
+                gender = "未知"
+                if sid_int is not None:
+                    if sid_int in female_set:
+                        gender = "女"
+                    elif sid_int in male_set:
+                        gender = "男"
+                rows.append({"说话人ID": sid, "标签": label, "性别": gender})
+
+            if rows:
+                df = pd.DataFrame(rows)
+                st.dataframe(df, use_container_width=True)
+            else:
+                st.info("无可展示的说话人信息")
+
+            # 试听预览
+            st.markdown("#### 🔊 试听预览")
+            preview_text = st.text_input("试听文本", value=st.session_state.get('speaker_preview_text', "Hello, this is a voice preview."), key="speaker_preview_text")
+            col_a, col_b = st.columns([1, 3])
+            with col_a:
+                do_preview = st.button("生成试听样本", key="generate_speaker_preview")
+            with col_b:
+                st.caption("提示：试听采用Piper模型直接合成，不应用数据增强，用于快速校验音色与说话人选择是否正确。")
+
+            if do_preview:
+                try:
+                    # 创建TTS配置与生成器
+                    from kws_utils.data_generator.tts_generator import TTSConfig, TTSGenerator
+                    tts_config = TTSConfig(
+                        engine=st.session_state.get('tts_engine', 'piper'),
+                        language=st.session_state.get('language', 'en_GB'),
+                        output_sample_rate=st.session_state.get('sample_rate', 22050)
+                    )
+                    if tts_config.engine != 'piper':
+                        st.error("当前仅支持Piper引擎的说话人试听预览")
+                        return
+                    if model_path:
+                        tts_config.piper.model_path = model_path
+                    if config_path:
+                        tts_config.piper.config_path = config_path
+
+                    tts_gen = TTSGenerator(tts_config)
+
+                    # 输出目录
+                    preview_dir = os.path.join('output', 'ui_preview')
+                    os.makedirs(preview_dir, exist_ok=True)
+
+                    # 为每个选中说话人生成试听音频
+                    for sid in selected_speakers:
+                        try:
+                            sid_str = str(sid)
+                            out_path = os.path.join(preview_dir, f"speaker_{sid_str}_preview.wav")
+                            success = tts_gen.synthesize(preview_text, out_path, sid_str)
+                            if success and os.path.exists(out_path):
+                                with open(out_path, 'rb') as f:
+                                    audio_bytes = f.read()
+                                st.audio(audio_bytes, format='audio/wav')
+                                st.caption(f"试听 - 说话人ID {sid_str}（标签: {inv_map.get(int(sid_str), '未知')}）")
+                            else:
+                                st.warning(f"试听生成失败：说话人ID {sid_str}")
+                        except Exception as e:
+                            st.warning(f"试听处理异常（ID {sid}）：{e}")
+                except Exception as e:
+                    st.error(f"初始化试听生成器失败：{e}")
+        except Exception as e:
+            st.error(f"渲染说话人预览失败：{e}")
+            
+    def _render_audio_effects_config(self):
+        """渲染音频效果配置页面"""
+        st.markdown('<h2 class="section-header">🎛️ 音频效果配置</h2>', unsafe_allow_html=True)
+        
+        # 增强分支数量预览
+        self._show_augmentation_branches_preview()
+        
+        # 基础增强
+        st.markdown("### 🔊 基础音频增强")
+        
+        col1, col2, col3 = st.columns(3)
+        
+        with col1:
+            enable_noise = st.checkbox("启用噪声增强", value=True, key="enable_noise")
+            if enable_noise:
+                noise_level_min = st.slider("噪声强度最小值", 0.0, 1.0, 0.1, key="noise_level_min")
+                noise_level_max = st.slider("噪声强度最大值", 0.0, 1.0, 0.3, key="noise_level_max")
+                
+        with col2:
+            enable_speed = st.checkbox("启用语速变化", value=True, key="enable_speed")
+            if enable_speed:
+                speed_min = st.slider("语速最小倍率", 0.5, 2.0, 0.8, key="speed_min")
+                speed_max = st.slider("语速最大倍率", 0.5, 2.0, 1.2, key="speed_max")
+                
+        with col3:
+            enable_pitch = st.checkbox("启用音调变化", value=True, key="enable_pitch")
+            if enable_pitch:
+                pitch_min = st.slider("音调最小偏移", -5, 5, -3, key="pitch_min")
+                pitch_max = st.slider("音调最大偏移", -5, 5, 3, key="pitch_max")
+                
+        # 高级效果
+        st.markdown("### 🎚️ 高级音频效果")
+        
+        enable_advanced = st.checkbox("启用高级音频效果", value=False, key="enable_advanced")
+        
+        if enable_advanced:
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                st.markdown("#### 🌊 混响效果")
+                enable_reverb = st.checkbox("启用混响", value=True, key="enable_reverb")
+                if enable_reverb:
+                    reverb_types = st.multiselect(
+                        "混响类型",
+                        ["room", "hall", "cathedral", "studio"],
+                        default=["room", "hall"],
+                        key="reverb_types"
+                    )
+                    wet_level = st.slider("湿声比例", 0.0, 1.0, 0.3, key="wet_level")
+                    
+                st.markdown("#### 🔄 回声效果")
+                enable_echo = st.checkbox("启用回声", value=True, key="enable_echo")
+                if enable_echo:
+                    echo_delay = st.slider("延迟时间(秒)", 0.1, 1.0, 0.25, key="echo_delay")
+                    echo_decay = st.slider("衰减系数", 0.1, 0.8, 0.4, key="echo_decay")
+                    
+            with col2:
+                st.markdown("#### 🎵 频谱增强")
+                enable_eq = st.checkbox("启用均衡器", value=True, key="enable_eq")
+                if enable_eq:
+                    eq_bands = st.slider("均衡器频段数", 3, 16, 8, key="eq_bands")
+                    boost_amount = st.slider("增强量(dB)", 0.0, 6.0, 2.0, key="boost_amount")
+                    
+                st.markdown("#### 🗜️ 动态范围")
+                enable_compression = st.checkbox("启用压缩", value=True, key="enable_compression")
+                if enable_compression:
+                    compression_ratio = st.slider("压缩比", 1.0, 10.0, 4.0, key="compression_ratio")
+                    attack_time = st.slider("启动时间(ms)", 1, 100, 10, key="attack_time")
+                    
+        # RIR和噪声配置
+        st.markdown("### 🏠 房间脉冲响应 (RIR) 配置")
+        
+        enable_rir = st.checkbox("启用RIR增强", value=False, key="enable_rir")
+        
+        if enable_rir:
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                rir_dir = st.text_input(
+                    "RIR文件目录",
+                    value="data/rir",
+                    key="rir_dir"
+                )
+                
+                # 检查RIR目录状态
+                if os.path.exists(rir_dir):
+                    rir_count = sum(1 for root, dirs, files in os.walk(rir_dir) 
+                                   for file in files if file.endswith('.wav'))
+                    st.success(f"✅ 找到 {rir_count} 个RIR文件")
+                else:
+                    st.error("❌ RIR目录不存在")
+                    
+                rir_types = st.multiselect(
+                    "RIR类型选择",
+                    ["real_rirs", "simulated_rirs"],
+                    default=["simulated_rirs"],
+                    key="rir_types",
+                    help="选择使用真实录制的RIR还是模拟生成的RIR"
+                )
+                
+            with col2:
+                rir_probability = st.slider(
+                    "RIR应用概率",
+                    0.0, 1.0, 0.3,
+                    key="rir_probability",
+                    help="每个音频样本应用RIR的概率"
+                )
+                
+                rir_wet_level = st.slider(
+                    "RIR湿声比例",
+                    0.0, 1.0, 0.5,
+                    key="rir_wet_level",
+                    help="混响效果的强度，0为无混响，1为完全混响"
+                )
+                
+                rir_room_size = st.selectbox(
+                    "房间大小偏好",
+                    ["all", "small", "medium", "large"],
+                    index=0,
+                    key="rir_room_size",
+                    help="选择特定大小的房间RIR"
+                )
+        
+        st.markdown("### 🌪️ 背景噪音配置")
+        
+        enable_background_noise = st.checkbox("启用背景噪音", value=False, key="enable_background_noise")
+        
+        if enable_background_noise:
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                noise_dir = st.text_input(
+                    "噪音文件目录",
+                    value="data/noise",
+                    key="noise_dir"
+                )
+                
+                # 检查噪音目录状态
+                if os.path.exists(noise_dir):
+                    noise_count = sum(
+                        1 for root, dirs, files in os.walk(noise_dir)
+                        for file in files if file.endswith('.wav')
+                    )
+                    st.success(f"✅ 找到 {noise_count} 个噪音文件")
+                else:
+                    st.error("❌ 噪音目录不存在")
+                
+                noise_types = st.multiselect(
+                    "噪音类型",
+                    ["pointsource_noises", "ambient", "technical", "music"],
+                    default=["pointsource_noises"],
+                    key="noise_types",
+                    help="选择要使用的噪音类型"
+                )
+            
+            with col2:
+                noise_probability = st.slider(
+                    "噪音应用概率",
+                    0.0, 1.0, 0.4,
+                    key="noise_probability",
+                    help="每个音频样本添加背景噪音的概率"
+                )
+                
+                snr_range = st.slider(
+                    "信噪比范围 (dB)",
+                    value=(5, 20),
+                    min_value=0,
+                    max_value=30,
+                    key="snr_range",
+                    help="信噪比范围，值越高噪音越小"
+                )
+                
+                noise_fade = st.checkbox(
+                    "噪音淡入淡出",
+                    value=True,
+                    key="noise_fade",
+                    help="在噪音开始和结束时应用淡入淡出效果"
+                )

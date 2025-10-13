@@ -60,6 +60,8 @@ class TTSGenerator:
         self.logger = logging.getLogger(__name__)
         self.piper_voice = None
         self.system_tts = None
+        # 新增：记录Piper模型支持的说话人ID集合
+        self.piper_speaker_valid_ids = None
         
         # 设置设备
         if self.config.device == "auto":
@@ -100,9 +102,57 @@ class TTSGenerator:
             # 检查模型路径
             if not model_path or not os.path.exists(model_path):
                 raise FileNotFoundError(f"Piper模型文件不存在: {model_path}")
-            
-            # 加载Piper语音模型
-            self.piper_voice = PiperVoice.load(model_path)
+            # 新增详细日志：模型与配置路径
+            self.logger.info(f"[Piper初始化] model_path={model_path}")
+            # 解析模型配置JSON路径（优先使用显式提供的config_path）
+            config_path = None
+            if hasattr(self.config, 'piper') and self.config.piper and hasattr(self.config.piper, 'config_path'):
+                config_path = self.config.piper.config_path
+            if not config_path and model_path and os.path.exists(model_path + ".json"):
+                config_path = model_path + ".json"
+            self.logger.info(f"[Piper初始化] config_path={config_path if config_path else 'None'}")
+            # 加载Piper语音模型（优先携带配置JSON以启用多说话人）
+            if config_path and os.path.exists(config_path):
+                self.piper_voice = PiperVoice.load(model_path, config_path)
+                self.logger.debug("[Piper初始化] 已携带JSON加载模型")
+            else:
+                self.logger.warning("未提供Piper配置JSON，speaker_id可能无法生效，尝试仅加载模型文件")
+                self.piper_voice = PiperVoice.load(model_path)
+                self.logger.debug("[Piper初始化] 仅加载onnx模型完成")
+            # 新增：解析模型配置JSON，获取有效说话人ID集合
+            if config_path and os.path.exists(config_path):
+                try:
+                    with open(config_path, 'r', encoding='utf-8') as f:
+                        cfg = json.load(f)
+                    spk_map = cfg.get('speaker_id_map', {})
+                    num_speakers = cfg.get('num_speakers', None)
+                    self.logger.info(f"[Piper初始化] speaker_id_map项数={len(spk_map)}")
+                    if isinstance(spk_map, dict) and spk_map:
+                        preview = dict(list(spk_map.items())[:5])
+                        self.logger.debug(f"[Piper初始化] speaker_id_map示例={preview}")
+                    if isinstance(num_speakers, int):
+                        self.logger.info(f"[Piper初始化] num_speakers={num_speakers}")
+                        # 正确使用映射的值（数值ID）作为有效ID集合
+                        valid_ids = set()
+                        for v in spk_map.values():
+                            try:
+                                valid_ids.add(int(v))
+                            except Exception:
+                                pass
+                        if valid_ids:
+                            self.piper_speaker_valid_ids = valid_ids
+                    # 兜底：使用num_speakers构建ID范围
+                    if self.piper_speaker_valid_ids is None and isinstance(num_speakers, int) and num_speakers > 0:
+                        self.piper_speaker_valid_ids = set(range(0, num_speakers))
+                    
+                    if self.piper_speaker_valid_ids:
+                        min_id = min(self.piper_speaker_valid_ids)
+                        max_id = max(self.piper_speaker_valid_ids)
+                        self.logger.info(f"Piper模型支持的说话人ID范围: {min_id}-{max_id} (总数 {len(self.piper_speaker_valid_ids)})")
+                except Exception as e:
+                    self.logger.warning(f"解析Piper配置JSON失败，无法获取说话人ID映射: {e}")
+            else:
+                self.logger.warning("未提供Piper配置JSON，无法验证说话人ID范围")
             
             self.logger.info(f"Piper TTS初始化成功，模型: {model_path}")
         except Exception as e:
@@ -168,64 +218,77 @@ class TTSGenerator:
         try:
             from piper.config import SynthesisConfig
             
-            # 确定说话人ID
-            speaker_id = None
-            if speaker is not None:
-                try:
-                    # 处理speaker可能是int或str的情况
-                    if isinstance(speaker, int):
-                        speaker_id = speaker
-                    elif isinstance(speaker, str) and speaker.isdigit():
-                        speaker_id = int(speaker)
-                    else:
-                        speaker_id = int(speaker)
-                except (ValueError, TypeError):
-                    self.logger.warning(f"无效的说话人ID: {speaker}")
-            elif hasattr(self.config, 'piper') and self.config.piper and hasattr(self.config.piper, 'speaker_id'):
-                speaker_id = self.config.piper.speaker_id
-            
-            # 创建合成配置
-            if speaker_id is not None:
-                syn_config = SynthesisConfig(speaker_id=speaker_id)
-                audio_chunks = self.piper_voice.synthesize(text, syn_config=syn_config)
-            else:
-                audio_chunks = self.piper_voice.synthesize(text)
-            
-            # 迭代获取音频块并合并
-            audio_data = b""
-            for audio_chunk in audio_chunks:
-                audio_data += audio_chunk.audio_int16_bytes
-            
-            # 验证音频数据
-            if not audio_data:
-                self.logger.error("Piper合成失败，没有生成音频数据")
+            # 入口日志
+            self.logger.debug(f"[piper] 合成开始: 输出='{output_path}', 原始speaker={speaker}")
+            try:
+                speaker_id = None
+                if speaker is not None:
+                    try:
+                        # 处理speaker可能是int或str的情况
+                        if isinstance(speaker, int):
+                            speaker_id = speaker
+                        elif isinstance(speaker, str) and speaker.isdigit():
+                            speaker_id = int(speaker)
+                        else:
+                            speaker_id = int(speaker)
+                    except (ValueError, TypeError):
+                        self.logger.warning(f"无效的说话人ID: {speaker}")
+                elif hasattr(self.config, 'piper') and self.config.piper and hasattr(self.config.piper, 'speaker_id'):
+                    speaker_id = self.config.piper.speaker_id
+                self.logger.debug(f"[piper] 解析speaker_id结果: {speaker_id}")
+                # 新增：校验说话人ID是否在模型支持范围内
+                if speaker_id is not None and self.piper_speaker_valid_ids is not None:
+                    if speaker_id not in self.piper_speaker_valid_ids:
+                        self.logger.warning(f"说话人ID {speaker_id} 不在模型支持范围内，回退为默认说话人")
+                        speaker_id = None
+                self.logger.debug(f"[piper] 有效ID集合是否可用: {self.piper_speaker_valid_ids is not None}")
+                # 日志：最终使用的说话人ID
+                if speaker_id is not None:
+                    self.logger.info(f"Piper使用说话人ID: {speaker_id}")
+                else:
+                    self.logger.info("Piper未指定有效的说话人ID，将使用默认模型设置")
+                # 创建合成配置
+                if speaker_id is not None:
+                    syn_config = SynthesisConfig(speaker_id=speaker_id)
+                    self.logger.debug(f"[piper] 调用合成（带speaker_id={speaker_id}）")
+                    audio_chunks = self.piper_voice.synthesize(text, syn_config=syn_config)
+                else:
+                    self.logger.debug("[piper] 调用合成（不带speaker_id）")
+                    audio_chunks = self.piper_voice.synthesize(text)
+                # 迭代获取音频块并合并
+                audio_data = b""
+                for audio_chunk in audio_chunks:
+                    audio_data += audio_chunk.audio_int16_bytes
+                self.logger.debug(f"[piper] 合成得到原始字节长度: {len(audio_data)}")
+                # 验证音频数据
+                if not audio_data:
+                    self.logger.error("Piper合成失败，没有生成音频数据")
+                    return False
+                # 将原始音频字节数据转换为numpy数组
+                audio_array = np.frombuffer(audio_data, dtype=np.int16)
+                # 获取采样率（从Piper配置或默认值）
+                sample_rate = 22050  # Piper模型的默认采样率
+                if hasattr(self.config, 'piper') and self.config.piper and hasattr(self.config.piper, 'sample_rate'):
+                    sample_rate = self.config.piper.sample_rate
+                elif hasattr(self.config, 'output_sample_rate'):
+                    sample_rate = self.config.output_sample_rate
+                self.logger.debug(f"[piper] 保存WAV采样率: {sample_rate}")
+                # 使用soundfile保存为WAV格式
+                sf.write(output_path, audio_array, sample_rate)
+                # 验证输出文件
+                if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
+                    self.logger.debug(f"Piper合成成功: {output_path} ({len(audio_data)} bytes)")
+                    return True
+                else:
+                    self.logger.error(f"Piper合成失败，文件为空: {output_path}")
+                    return False
+            except Exception as e:
+                import traceback
+                self.logger.error(f"Piper TTS合成失败: {e}")
+                self.logger.error(f"详细错误信息: {traceback.format_exc()}")
                 return False
-            
-            # 将原始音频字节数据转换为numpy数组
-            audio_array = np.frombuffer(audio_data, dtype=np.int16)
-            
-            # 获取采样率（从Piper配置或默认值）
-            sample_rate = 22050  # Piper模型的默认采样率
-            if hasattr(self.config, 'piper') and self.config.piper and hasattr(self.config.piper, 'sample_rate'):
-                sample_rate = self.config.piper.sample_rate
-            elif hasattr(self.config, 'output_sample_rate'):
-                sample_rate = self.config.output_sample_rate
-            
-            # 使用soundfile保存为WAV格式
-            sf.write(output_path, audio_array, sample_rate)
-            
-            # 验证输出文件
-            if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
-                self.logger.debug(f"Piper合成成功: {output_path} ({len(audio_data)} bytes)")
-                return True
-            else:
-                self.logger.error(f"Piper合成失败，文件为空: {output_path}")
-                return False
-            
         except Exception as e:
-            import traceback
-            self.logger.error(f"Piper TTS合成失败: {e}")
-            self.logger.error(f"详细错误信息: {traceback.format_exc()}")
+            self.logger.error(f"Piper TTS合成外层失败: {e}")
             return False
     
     def _synthesize_system(self, text: str, output_path: str) -> bool:
@@ -267,6 +330,10 @@ class TTSGenerator:
             List[Dict]: 合成结果列表，包含文件路径、成功状态等信息
         """
         results = []
+        
+        # 批量合成入口日志
+        self.logger.info(f"[batch_synthesize] 开始批量合成: 文本数={len(texts)}, 输出目录='{output_dir}', filename_prefix='{filename_prefix}'")
+        self.logger.debug(f"[batch_synthesize] 输入speakers={speakers}, languages={languages}")
         
         # 确保输出目录存在
         os.makedirs(output_dir, exist_ok=True)
@@ -332,18 +399,46 @@ class TTSGenerator:
         """获取可用的说话人列表"""
         if self.config.engine == "coqui" and self.tts_engine:
             if hasattr(self.tts_engine, 'speakers') and self.tts_engine.speakers:
-                return list(self.tts_engine.speakers)
+                speakers = list(self.tts_engine.speakers)
+                self.logger.info(f"[get_available_speakers] Coqui可用说话人: {speakers}")
+                return speakers
         elif self.config.engine == "piper":
-            # 对于Piper VCTK模型，返回一些默认的说话人ID
-            if hasattr(self.config, 'piper') and self.config.piper and self.config.piper.multi_speaker:
-                # 如果配置了说话人列表，使用配置的列表
-                if hasattr(self.config.piper, 'speaker_list') and self.config.piper.speaker_list:
-                    return [str(spk) for spk in self.config.piper.speaker_list]
-                # 否则返回VCTK模型的一些默认说话人ID
-                return ["0", "25", "50", "75", "100"]
-            else:
-                # 单说话人模型
-                return [str(self.config.piper.speaker_id if hasattr(self.config, 'piper') and self.config.piper else 0)]
+            # Piper 分支：根据模型配置与有效ID集合返回说话人列表
+            if hasattr(self.config, 'piper') and self.config.piper:
+                # 多说话人模式
+                if getattr(self.config.piper, 'multi_speaker', False):
+                    # 1) 如果配置指定了 speaker_list，优先使用
+                    if hasattr(self.config.piper, 'speaker_list') and self.config.piper.speaker_list:
+                        speakers = [str(spk) for spk in self.config.piper.speaker_list]
+                        self.logger.info(f"[get_available_speakers] Piper使用配置的speaker_list: {speakers}")
+                        return speakers
+                    # 2) 如果初始化阶段解析出了有效ID集合，使用该集合
+                    if getattr(self, 'piper_speaker_valid_ids', None):
+                        speakers = [str(spk) for spk in sorted(self.piper_speaker_valid_ids)]
+                        self.logger.info(f"[get_available_speakers] Piper使用模型有效ID集合，共{len(speakers)}个")
+                        self.logger.debug(f"[get_available_speakers] Piper有效ID列表: {speakers}")
+                        return speakers
+                    # 3) 回退：提供少量默认ID（避免空列表）
+                    fallback = ["0", "25", "50", "75", "100"]
+                    self.logger.warning(f"[get_available_speakers] Piper未能解析有效ID集合，回退默认列表: {fallback}")
+                    return fallback
+                else:
+                    # 单说话人模式：返回当前配置的speaker_id，如果可用则校验有效ID集合
+                    default_id = None
+                    if hasattr(self.config.piper, 'speaker_id'):
+                        default_id = self.config.piper.speaker_id
+                    # 若模型提供有效ID集合，且默认ID不在其中，则选用集合中的最小值作为回退
+                    if getattr(self, 'piper_speaker_valid_ids', None):
+                        valid_ids_sorted = sorted(self.piper_speaker_valid_ids)
+                        if default_id is None or default_id not in self.piper_speaker_valid_ids:
+                            self.logger.warning(f"[get_available_speakers] 默认speaker_id={default_id}不在有效集合内，回退为{valid_ids_sorted[0] if valid_ids_sorted else 0}")
+                            default_id = valid_ids_sorted[0] if valid_ids_sorted else 0
+                    else:
+                        if default_id is None:
+                            default_id = 0
+                    speakers = [str(default_id)]
+                    self.logger.info(f"[get_available_speakers] Piper单说话人返回: {speakers}")
+                    return speakers
         
         return []
     

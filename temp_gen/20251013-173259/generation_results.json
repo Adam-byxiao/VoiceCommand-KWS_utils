@@ -1,0 +1,41 @@
+{
+  "speaker_0": {
+    "dataset_path": "D:\\work\\Repository\\VoiceCommand-KWS_utils\\temp_gen\\20251013-173259\\speaker_000\\kws_dataset.json",
+    "wake_words": [
+      "hello computer",
+      "hey assistant"
+    ],
+    "negative_words": [],
+    "speakers": [
+      0,
+      25,
+      50
+    ]
+  },
+  "speaker_25": {
+    "dataset_path": "D:\\work\\Repository\\VoiceCommand-KWS_utils\\temp_gen\\20251013-173259\\speaker_025\\kws_dataset.json",
+    "wake_words": [
+      "hello computer",
+      "hey assistant"
+    ],
+    "negative_words": [],
+    "speakers": [
+      0,
+      25,
+      50
+    ]
+  },
+  "speaker_50": {
+    "dataset_path": "D:\\work\\Repository\\VoiceCommand-KWS_utils\\temp_gen\\20251013-173259\\speaker_050\\kws_dataset.json",
+    "wake_words": [
+      "hello computer",
+      "hey assistant"
+    ],
+    "negative_words": [],
+    "speakers": [
+      0,
+      25,
+      50
+    ]
+  }
+}

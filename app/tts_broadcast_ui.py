@@ -29,13 +29,14 @@ from kws_utils.utils.config_manager import ConfigManager
 from kws_utils.data_generator.tts_generator import TTSConfig, TTSGenerator
 from kws_utils.utils.logger import setup_logger
 
-# 页面配置
-st.set_page_config(
-    page_title="TTS播报工具",
-    page_icon="📢",
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
+# 页面配置（仅作为主脚本运行时设置，避免与主入口重复调用）
+if __name__ == "__main__":
+    st.set_page_config(
+        page_title="TTS播报工具",
+        page_icon="📢",
+        layout="wide",
+        initial_sidebar_state="expanded"
+    )
 
 # 自定义CSS样式
 st.markdown("""
