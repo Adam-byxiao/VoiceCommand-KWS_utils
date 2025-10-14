@@ -24,6 +24,82 @@ except ImportError:
     AUDIOMENTATIONS_AVAILABLE = False
     logging.warning("audiomentations库未安装，音频增强功能将被禁用")
 
+
+class AddSpecificNoise:
+    """添加指定的噪声文件"""
+    
+    def __init__(self, noise_file_path: str, min_snr_in_db: float = 5.0, 
+                 max_snr_in_db: float = 20.0, p: float = 1.0):
+        self.noise_file_path = noise_file_path
+        self.min_snr_in_db = min_snr_in_db
+        self.max_snr_in_db = max_snr_in_db
+        self.p = p
+        self.noise_samples = None
+        self.noise_sample_rate = None
+        self.last_snr_db = None  # 记录最后使用的信噪比
+        
+        # 加载噪声文件
+        try:
+            self.noise_samples, self.noise_sample_rate = librosa.load(noise_file_path, sr=None)
+            logging.info(f"成功加载噪声文件: {noise_file_path}")
+        except Exception as e:
+            logging.error(f"加载噪声文件失败: {noise_file_path}, 错误: {e}")
+            self.noise_samples = None
+    
+    def __call__(self, samples: np.ndarray, sample_rate: int) -> np.ndarray:
+        """使增强器可调用"""
+        if np.random.random() > self.p:
+            return samples
+        return self.apply(samples, sample_rate)
+    
+    def apply(self, samples: np.ndarray, sample_rate: int) -> np.ndarray:
+        if self.noise_samples is None:
+            return samples
+            
+        # 重采样噪声到目标采样率
+        if self.noise_sample_rate != sample_rate:
+            noise_resampled = librosa.resample(
+                self.noise_samples, 
+                orig_sr=self.noise_sample_rate, 
+                target_sr=sample_rate
+            )
+        else:
+            noise_resampled = self.noise_samples
+            
+        # 如果噪声比音频短，重复噪声
+        if len(noise_resampled) < len(samples):
+            repeat_times = int(np.ceil(len(samples) / len(noise_resampled)))
+            noise_resampled = np.tile(noise_resampled, repeat_times)
+        
+        # 截取与音频相同长度的噪声
+        noise_resampled = noise_resampled[:len(samples)]
+        
+        # 计算信噪比
+        snr_db = np.random.uniform(self.min_snr_in_db, self.max_snr_in_db)
+        self.last_snr_db = snr_db  # 记录使用的信噪比
+        
+        # 计算音频和噪声的RMS
+        signal_rms = np.sqrt(np.mean(samples ** 2))
+        noise_rms = np.sqrt(np.mean(noise_resampled ** 2))
+        
+        # 根据SNR调整噪声幅度
+        if noise_rms > 0:
+            snr_linear = 10 ** (snr_db / 20)
+            noise_amplitude = signal_rms / (snr_linear * noise_rms)
+            noise_scaled = noise_resampled * noise_amplitude
+        else:
+            noise_scaled = noise_resampled
+            
+        # 混合音频和噪声
+        mixed_samples = samples + noise_scaled
+        
+        # 防止溢出
+        max_val = np.max(np.abs(mixed_samples))
+        if max_val > 1.0:
+            mixed_samples = mixed_samples / max_val
+            
+        return mixed_samples.astype(samples.dtype)
+
 class ModernAudioAugmenter:
     """现代音频增强器，使用audiomentations库进行音频增强"""
     
@@ -39,7 +115,11 @@ class ModernAudioAugmenter:
                  min_pitch_shift: float = -3.0,
                  max_pitch_shift: float = 3.0,
                  min_speed_factor: float = 0.8,
-                 max_speed_factor: float = 1.2):
+                 max_speed_factor: float = 1.2,
+                 # 噪声相关参数
+                 noise_ids: List[str] = None,  # 选中的噪声ID列表
+                 min_noise_amplitude: float = 0.001,
+                 max_noise_amplitude: float = 0.015):
         """
         初始化现代音频增强器
         
@@ -56,7 +136,22 @@ class ModernAudioAugmenter:
             max_pitch_shift: 音调变换最大值（半音）
             min_speed_factor: 时间拉伸最小倍率
             max_speed_factor: 时间拉伸最大倍率
+            noise_ids: 选中的噪声ID列表
+            min_noise_amplitude: 最小噪声振幅
+            max_noise_amplitude: 最大噪声振幅
         """
+        
+        # 噪声ID映射表
+        self.NOISE_ID_MAPPING = {
+            "0001": "人声噪音",
+            "0010": "电话铃声噪音", 
+            "0019": "掌声",
+            "0040": "手机震动噪音",
+            "0042": "雨声"
+        }
+        
+        # 噪声文件基础路径
+        self.noise_base_path = Path(__file__).parent.parent.parent / "data" / "datasets" / "noise"
         self.sample_rate = sample_rate
         self.enable_noise = enable_noise and AUDIOMENTATIONS_AVAILABLE
         self.enable_rir = enable_rir and AUDIOMENTATIONS_AVAILABLE
@@ -72,26 +167,71 @@ class ModernAudioAugmenter:
         self.min_speed_factor = min_speed_factor
         self.max_speed_factor = max_speed_factor
         
+        # 噪声参数
+        self.noise_ids = noise_ids if noise_ids is not None else []
+        self.min_noise_amplitude = min_noise_amplitude
+        self.max_noise_amplitude = max_noise_amplitude
+        
         if not AUDIOMENTATIONS_AVAILABLE:
-            logging.warning("audiomentations库不可用，所有音频增强功能已禁用")
+            logging.error("audiomentations库未安装，无法使用音频增强功能")
             return
             
-        # 初始化增强器组件
         self._init_augmenters()
         
         logging.info(f"现代音频增强器初始化完成 - 采样率: {sample_rate}Hz")
         logging.info(f"启用功能: 噪声={enable_noise}, RIR={enable_rir}, "
                     f"失真={enable_distortion}, 压缩={enable_compression}, 滤波={enable_filtering}")
     
+    def _get_noise_file_path(self, noise_id: str) -> Optional[str]:
+        """
+        根据噪声ID获取对应的噪声文件路径
+        
+        Args:
+            noise_id: 噪声ID (如 "0001", "0010" 等)
+            
+        Returns:
+            str: 噪声文件路径，如果文件不存在则返回None
+        """
+        # 构建噪声文件路径：直接在data/noise目录下
+        noise_filename = f"noise-free-sound-{noise_id}.wav"
+        noise_file_path = self.noise_base_path / noise_filename
+        
+        if noise_file_path.exists():
+            return str(noise_file_path)
+        else:
+            logging.warning(f"噪声文件不存在: {noise_file_path}")
+            return None
+    
     def _init_augmenters(self):
         """初始化各种音频增强器"""
         self.augmenters = {}
         
         # 1. 噪声增强器
-        if self.enable_noise:
-            self.augmenters['noise'] = Compose([
-                AddGaussianNoise(min_amplitude=0.001, max_amplitude=0.015, p=1.0),
-            ])
+        if self.enable_noise and self.noise_ids:
+            # 为每个选中的噪声ID创建对应的增强器
+            self.augmenters['noise'] = {}
+            for noise_id in self.noise_ids:
+                if noise_id in self.NOISE_ID_MAPPING:
+                    noise_name = self.NOISE_ID_MAPPING[noise_id]
+                    noise_file_path = self._get_noise_file_path(noise_id)
+                    
+                    if noise_file_path:
+                        # 使用真实的噪声文件
+                        self.augmenters['noise'][noise_id] = AddSpecificNoise(
+                            noise_file_path=noise_file_path,
+                            min_snr_in_db=5.0,  # 最小信噪比
+                            max_snr_in_db=20.0,  # 最大信噪比
+                            p=1.0
+                        )
+                        logging.info(f"已添加真实噪声文件: {noise_id} - {noise_name} ({noise_file_path})")
+                    else:
+                        # 如果噪声文件不存在，回退到高斯噪声
+                        self.augmenters['noise'][noise_id] = AddGaussianNoise(
+                            min_amplitude=self.min_noise_amplitude, 
+                            max_amplitude=self.max_noise_amplitude, 
+                            p=1.0
+                        )
+                        logging.warning(f"噪声文件不存在，使用高斯噪声: {noise_id} - {noise_name}")
             
         # 2. 房间脉冲响应增强器（使用合成的脉冲响应）
         if self.enable_rir:
@@ -204,13 +344,14 @@ class ModernAudioAugmenter:
         
         return rir.astype(np.float32)
     
-    def apply_augmentation(self, audio: np.ndarray, augmentation_type: str = "random") -> Tuple[np.ndarray, Dict[str, Any]]:
+    def apply_augmentation(self, audio: np.ndarray, augmentation_type: str = "random", noise_id: str = None) -> Tuple[np.ndarray, Dict[str, Any]]:
         """
         对音频应用增强
         
         Args:
             audio: 输入音频数组
             augmentation_type: 增强类型 ("random", "noise", "rir", "distortion", "compression", "filtering", "temporal", "gain")
+            noise_id: 指定的噪声ID（仅在augmentation_type为"noise"时有效）
             
         Returns:
             Tuple[增强后的音频数组, 实际使用的参数字典]
@@ -244,7 +385,40 @@ class ModernAudioAugmenter:
                 time_stretcher = TimeStretch(min_rate=rate, max_rate=rate, p=1.0)
                 augmented_audio = time_stretcher(augmented_audio, sample_rate=self.sample_rate)
                 
-            elif augmentation_type in self.augmenters:
+            elif augmentation_type == "noise" and self.enable_noise:
+                # 应用噪声增强
+                if self.augmenters.get("noise"):
+                    noise_augmenters = self.augmenters["noise"]
+                    if noise_id and noise_id in noise_augmenters:
+                        # 使用指定的噪声ID
+                        noise_augmenter = noise_augmenters[noise_id]
+                        augmented_audio = noise_augmenter(augmented_audio, sample_rate=self.sample_rate)
+                        params['noise_type'] = 'real_noise'
+                        params['noise_id'] = noise_id
+                        # 获取信噪比信息
+                        if hasattr(noise_augmenter, 'last_snr_db'):
+                            params['snr_db'] = round(noise_augmenter.last_snr_db, 1)
+                    elif noise_augmenters:
+                        # 随机选择一个噪声增强器
+                        selected_noise_id = random.choice(list(noise_augmenters.keys()))
+                        noise_augmenter = noise_augmenters[selected_noise_id]
+                        augmented_audio = noise_augmenter(augmented_audio, sample_rate=self.sample_rate)
+                        params['noise_type'] = 'real_noise'
+                        params['noise_id'] = selected_noise_id
+                        # 获取信噪比信息
+                        if hasattr(noise_augmenter, 'last_snr_db'):
+                            params['snr_db'] = round(noise_augmenter.last_snr_db, 1)
+                    else:
+                        # 回退到高斯噪声
+                        gaussian_noise = AddGaussianNoise(
+                            min_amplitude=self.min_noise_amplitude,
+                            max_amplitude=self.max_noise_amplitude,
+                            p=1.0
+                        )
+                        augmented_audio = gaussian_noise(augmented_audio, sample_rate=self.sample_rate)
+                        params['noise_type'] = 'gaussian'
+                        
+            elif augmentation_type in self.augmenters and augmentation_type != "noise":
                 # 应用其他类型的增强
                 augmented_audio = self.augmenters[augmentation_type](augmented_audio, sample_rate=self.sample_rate)
                 

@@ -273,8 +273,18 @@ class TTSGenerator:
                 elif hasattr(self.config, 'output_sample_rate'):
                     sample_rate = self.config.output_sample_rate
                 self.logger.debug(f"[piper] 保存WAV采样率: {sample_rate}")
+                
+                # 在音频头尾各增加0.8秒空白
+                silence_duration = 0.8  # 秒
+                silence_samples = int(sample_rate * silence_duration)
+                silence_array = np.zeros(silence_samples, dtype=np.int16)
+                
+                # 拼接：空白 + 原音频 + 空白
+                final_audio_array = np.concatenate([silence_array, audio_array, silence_array])
+                self.logger.debug(f"[piper] 添加空白后音频长度: {len(final_audio_array)} samples ({len(final_audio_array)/sample_rate:.2f}s)")
+                
                 # 使用soundfile保存为WAV格式
-                sf.write(output_path, audio_array, sample_rate)
+                sf.write(output_path, final_audio_array, sample_rate)
                 # 验证输出文件
                 if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
                     self.logger.debug(f"Piper合成成功: {output_path} ({len(audio_data)} bytes)")

@@ -258,9 +258,20 @@ class TTSEngine:
                 self.logger.error("未生成音频数据")
                 return False
             
-            # 保存音频文件
+            # 保存音频文件（添加空白填充）
             audio_array = np.frombuffer(audio_data, dtype=np.int16)
-            sf.write(str(output_path), audio_array, self.sample_rate)
+            
+            # 在音频头尾各增加0.8秒空白（与核心数据生成器保持一致）
+            silence_duration = 0.8  # 秒
+            silence_samples = int(self.sample_rate * silence_duration)
+            silence_array = np.zeros(silence_samples, dtype=np.int16)
+            
+            # 拼接：空白 + 原音频 + 空白
+            final_audio_array = np.concatenate([silence_array, audio_array, silence_array])
+            
+            self.logger.debug(f"添加空白后音频长度: {len(final_audio_array)} samples ({len(final_audio_array)/self.sample_rate:.2f}s)")
+            
+            sf.write(str(output_path), final_audio_array, self.sample_rate)
             
             # 验证输出文件
             if output_path.exists():
@@ -974,10 +985,68 @@ class AugmentSettingsDialog(wx.Dialog):
         # 启用开关
         self.enable_noise = wx.CheckBox(self.current_panel, label="启用噪声增强")
         self.enable_noise.SetValue(self.settings.get('enable_noise', True))
+        self.enable_noise.Bind(wx.EVT_CHECKBOX, self.on_augmentation_toggle)
         sizer.Add(self.enable_noise, 0, wx.ALL, 10)
         
+        # 噪声类型选择（多选）
+        noise_type_box = wx.StaticBoxSizer(wx.VERTICAL, self.current_panel, "噪声类型选择")
+        
+        # 噪声ID对照表
+        self.noise_id_mapping = {
+            "0001": "人声噪音",
+            "0010": "电话铃声噪音", 
+            "0019": "掌声",
+            "0040": "手机震动噪音",
+            "0042": "雨声"
+        }
+        
+        # 创建复选框列表
+        self.noise_checkboxes = {}
+        current_noise_ids = self.settings.get('noise_ids', ["0001"])  # 默认选择人声噪音
+        
+        for noise_id, description in self.noise_id_mapping.items():
+            checkbox = wx.CheckBox(self.current_panel, label=f"{noise_id}: {description}")
+            checkbox.SetValue(noise_id in current_noise_ids)
+            self.noise_checkboxes[noise_id] = checkbox
+            noise_type_box.Add(checkbox, 0, wx.ALL, 3)
+        
+        sizer.Add(noise_type_box, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # 噪声强度设置
+        amplitude_box = wx.StaticBoxSizer(wx.VERTICAL, self.current_panel, "噪声强度范围")
+        
+        # 最小振幅
+        min_amp_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        min_amp_label = wx.StaticText(self.current_panel, label="最小振幅:")
+        min_amp_sizer.Add(min_amp_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        
+        self.min_noise_amplitude = wx.SpinCtrlDouble(self.current_panel, 
+                                                   value=str(self.settings.get('min_noise_amplitude', 0.001)),
+                                                   min=0.0001, max=0.1, inc=0.001)
+        self.min_noise_amplitude.SetDigits(4)
+        min_amp_sizer.Add(self.min_noise_amplitude, 1, wx.EXPAND)
+        amplitude_box.Add(min_amp_sizer, 0, wx.EXPAND | wx.ALL, 5)
+        
+        # 最大振幅
+        max_amp_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        max_amp_label = wx.StaticText(self.current_panel, label="最大振幅:")
+        max_amp_sizer.Add(max_amp_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        
+        self.max_noise_amplitude = wx.SpinCtrlDouble(self.current_panel,
+                                                   value=str(self.settings.get('max_noise_amplitude', 0.015)),
+                                                   min=0.0001, max=0.1, inc=0.001)
+        self.max_noise_amplitude.SetDigits(4)
+        max_amp_sizer.Add(self.max_noise_amplitude, 1, wx.EXPAND)
+        amplitude_box.Add(max_amp_sizer, 0, wx.EXPAND | wx.ALL, 5)
+        
+        sizer.Add(amplitude_box, 0, wx.EXPAND | wx.ALL, 10)
+        
         # 说明文本
-        info_text = wx.StaticText(self.current_panel, label="噪声增强功能暂时使用默认设置。")
+        info_text = wx.StaticText(self.current_panel, 
+                                label="• 振幅值越大，噪声越明显\n"
+                                      "• 可以同时选择多种噪声类型\n"
+                                      "• 每种选中的噪声类型都会生成对应的增强音频\n"
+                                      "• TTS音频已自动在头尾增加0.8秒空白以适配触发式噪音")
         info_text.SetForegroundColour(wx.Colour(100, 100, 100))
         sizer.Add(info_text, 0, wx.ALL, 10)
         
@@ -986,6 +1055,9 @@ class AugmentSettingsDialog(wx.Dialog):
         # 重新布局
         self.settings_sizer.Add(self.current_panel, 1, wx.EXPAND)
         self.settings_panel.Layout()
+        
+        # 更新控件状态
+        self.update_controls_state()
     
     def show_reverb_settings(self):
         """显示混响增强设置面板"""
@@ -1101,6 +1173,29 @@ class AugmentSettingsDialog(wx.Dialog):
         try:
             if hasattr(self, 'max_speed_factor') and self.max_speed_factor and not self.max_speed_factor.IsBeingDeleted():
                 self.settings['max_speed_factor'] = self.max_speed_factor.GetValue()
+        except (RuntimeError, AttributeError):
+            pass
+            
+        # 保存噪声参数
+        try:
+            if hasattr(self, 'noise_checkboxes') and self.noise_checkboxes:
+                selected_noise_ids = []
+                for noise_id, checkbox in self.noise_checkboxes.items():
+                    if not checkbox.IsBeingDeleted() and checkbox.GetValue():
+                        selected_noise_ids.append(noise_id)
+                self.settings['noise_ids'] = selected_noise_ids
+        except (RuntimeError, AttributeError):
+            pass
+            
+        try:
+            if hasattr(self, 'min_noise_amplitude') and self.min_noise_amplitude and not self.min_noise_amplitude.IsBeingDeleted():
+                self.settings['min_noise_amplitude'] = self.min_noise_amplitude.GetValue()
+        except (RuntimeError, AttributeError):
+            pass
+            
+        try:
+            if hasattr(self, 'max_noise_amplitude') and self.max_noise_amplitude and not self.max_noise_amplitude.IsBeingDeleted():
+                self.settings['max_noise_amplitude'] = self.max_noise_amplitude.GetValue()
         except (RuntimeError, AttributeError):
             pass
         
@@ -1726,7 +1821,10 @@ class ModernKWSFrame(wx.Frame):
                 min_pitch_shift=self.settings.get('min_pitch_shift', -3.0),
                 max_pitch_shift=self.settings.get('max_pitch_shift', 3.0),
                 min_speed_factor=self.settings.get('min_speed_factor', 0.8),
-                max_speed_factor=self.settings.get('max_speed_factor', 1.2)
+                max_speed_factor=self.settings.get('max_speed_factor', 1.2),
+                noise_ids=self.settings.get('noise_ids', ["0001"]),
+                min_noise_amplitude=self.settings.get('min_noise_amplitude', 0.001),
+                max_noise_amplitude=self.settings.get('max_noise_amplitude', 0.015)
             )
             
             # 记录详细的增强器配置
@@ -1805,7 +1903,9 @@ class ModernKWSFrame(wx.Frame):
                 augmentation_count = 0
                 if self.settings.get('enable_augmentation', False):
                     if self.settings.get('enable_noise', True):
-                        augmentation_count += 1
+                        # 噪声增强：每个选中的噪声ID生成一个文件
+                        selected_noise_ids = self.settings.get('noise_ids', ["0001"])
+                        augmentation_count += len(selected_noise_ids) if selected_noise_ids else 1
                     if self.settings.get('enable_reverb', True):
                         augmentation_count += 1
                     if self.settings.get('enable_pitch_shift', True):
@@ -1854,29 +1954,67 @@ class ModernKWSFrame(wx.Frame):
                                     
                                     # 定义增强类型列表
                                     augmentation_types = []
+                                    
+                                    # 处理噪声增强 - 为每个选中的噪声ID生成独立文件
                                     if self.settings.get('enable_noise', True):
-                                        augmentation_types.append('noise')
+                                        selected_noise_ids = self.settings.get('noise_ids', ["0001"])
+                                        if selected_noise_ids:
+                                            for noise_id in selected_noise_ids:
+                                                augmentation_types.append(('noise', noise_id))
+                                        else:
+                                            # 如果没有选择具体噪声ID，使用随机噪声
+                                            augmentation_types.append(('noise', 'random'))
+                                    
+                                    # 其他增强类型
                                     if self.settings.get('enable_reverb', True):
-                                        augmentation_types.append('reverb')
+                                        augmentation_types.append(('reverb', None))
                                     if self.settings.get('enable_pitch_shift', True):
-                                        augmentation_types.append('pitch_shift')
+                                        augmentation_types.append(('pitch_shift', None))
                                     if self.settings.get('enable_time_stretch', True):
-                                        augmentation_types.append('time_stretch')
+                                        augmentation_types.append(('time_stretch', None))
                                     
                                     # 为每种增强类型生成一个文件
-                                    for aug_type in augmentation_types:
+                                    for aug_info in augmentation_types:
                                         try:
+                                            if isinstance(aug_info, tuple):
+                                                aug_type, noise_id = aug_info
+                                            else:
+                                                aug_type = aug_info
+                                                noise_id = None
+                                            
                                             # 应用特定类型的增强
-                                            augmented_audio, params = self.audio_augmenter.apply_augmentation(
-                                                audio_data, 
-                                                augmentation_type=aug_type
-                                            )
+                                            if aug_type == 'noise' and noise_id:
+                                                # 为特定噪声ID应用增强
+                                                augmented_audio, params = self.audio_augmenter.apply_augmentation(
+                                                    audio_data, 
+                                                    augmentation_type=aug_type,
+                                                    noise_id=noise_id
+                                                )
+                                            else:
+                                                # 其他类型的增强
+                                                augmented_audio, params = self.audio_augmenter.apply_augmentation(
+                                                    audio_data, 
+                                                    augmentation_type=aug_type
+                                                )
                                             
                                             # 生成增强版本的文件名，包含具体参数
                                             base_name = output_file.stem
                                             param_suffix = ""
                                             
-                                            if aug_type == "pitch_shift" and "semitones" in params:
+                                            if aug_type == "noise" and noise_id:
+                                                # 获取噪声描述
+                                                noise_mapping = {
+                                                    "0001": "人声噪音",
+                                                    "0010": "电话铃声噪音", 
+                                                    "0019": "掌声",
+                                                    "0040": "手机震动噪音",
+                                                    "0042": "雨声"
+                                                }
+                                                noise_desc = noise_mapping.get(noise_id, noise_id)
+                                                param_suffix = f"_{noise_id}_{noise_desc}"
+                                                if "snr_db" in params:
+                                                    param_suffix += f"_SNR{params['snr_db']}dB"
+                                            elif aug_type == "pitch_shift" and "semitones" in params:
                                                 semitones = params["semitones"]
                                                 if semitones >= 0:
                                                     param_suffix = f"_+{semitones}st"
