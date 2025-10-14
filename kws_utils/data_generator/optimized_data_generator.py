@@ -13,6 +13,7 @@ import soundfile as sf
 
 from .tts_generator import TTSGenerator
 from .noise_augmenter import NoiseAugmenter
+from .modern_audio_augmenter import ModernAudioAugmenter
 from ..utils.logger import get_logger
 
 
@@ -52,10 +53,38 @@ class OptimizedDataGenerator:
         self.tts_generator = TTSGenerator(config.tts_config)
         
         # 初始化音频增强器
-        if config.enable_augmentation and config.augmentation_config:
-            self.noise_augmenter = NoiseAugmenter(config.augmentation_config)
+        if config.enable_augmentation:
+            # 优先使用现代音频增强器
+            try:
+                self.modern_augmenter = ModernAudioAugmenter(
+                    sample_rate=config.sample_rate,
+                    enable_noise=True,
+                    enable_rir=True,
+                    enable_distortion=True,
+                    enable_compression=True,
+                    enable_filtering=True,
+                    noise_prob=0.4,
+                    rir_prob=0.3,
+                    distortion_prob=0.2,
+                    compression_prob=0.25,
+                    filtering_prob=0.3
+                )
+                self.use_modern_augmenter = True
+                self.logger.info("使用现代音频增强器 (audiomentations)")
+            except Exception as e:
+                self.logger.warning(f"现代音频增强器初始化失败: {e}")
+                self.modern_augmenter = None
+                self.use_modern_augmenter = False
+            
+            # 备用传统增强器
+            if config.augmentation_config:
+                self.noise_augmenter = NoiseAugmenter(config.augmentation_config)
+            else:
+                self.noise_augmenter = None
         else:
+            self.modern_augmenter = None
             self.noise_augmenter = None
+            self.use_modern_augmenter = False
         
         self.logger.info("优化数据生成器初始化完成")
     
@@ -244,55 +273,123 @@ class OptimizedDataGenerator:
         augmented_dir = os.path.join(self.config.output_dir, "augmented")
         os.makedirs(augmented_dir, exist_ok=True)
         
-        # 获取增强分支
-        augmentation_branches = self.noise_augmenter.get_augmentation_branches()
-        self.logger.info(f"可用增强分支: {len(augmentation_branches)}")
-        
         final_samples = []
         
-        for sample_idx, base_sample in enumerate(base_samples):
-            try:
-                # 加载基础音频
-                audio, sr = sf.read(base_sample["output_path"])
-                
-                # 对每个增强分支进行处理
-                for branch_idx, branch in enumerate(augmentation_branches):
+        if self.use_modern_augmenter and self.modern_augmenter:
+            # 使用现代音频增强器
+            self.logger.info("使用现代音频增强器进行增强")
+            
+            # 定义增强类型
+            augmentation_types = [
+                ("original", "原始音频"),
+                ("noise", "噪声增强"),
+                ("rir", "房间脉冲响应增强"),
+                ("distortion", "失真增强"),
+                ("compression", "压缩增强"),
+                ("filtering", "滤波增强"),
+                ("random", "随机混合增强")
+            ]
+            
+            for sample_idx, base_sample in enumerate(base_samples):
+                try:
+                    # 加载基础音频
+                    audio, sr = sf.read(base_sample["output_path"])
                     
-                    # 应用增强
-                    if branch["name"] == "original":
-                        augmented_audio = audio.copy()
-                        aug_params = {}
-                    else:
-                        augmented_audio, aug_params = self.noise_augmenter.apply_specific_augmentation(
-                            audio, sr, branch["params"]
-                        )
+                    # 对每种增强类型进行处理
+                    for aug_idx, (aug_type, aug_desc) in enumerate(augmentation_types):
+                        
+                        # 应用增强
+                        if aug_type == "original":
+                            augmented_audio = audio.copy()
+                            aug_params = {"type": "original"}
+                        else:
+                            augmented_audio = self.modern_augmenter.apply_augmentation(audio, aug_type)
+                            aug_params = {"type": aug_type, "description": aug_desc}
+                        
+                        # 生成增强样本文件名
+                        base_name = os.path.splitext(base_sample["filename"])[0]
+                        aug_filename = f"{base_name}_{aug_type}.wav"
+                        aug_path = os.path.join(augmented_dir, aug_filename)
+                        
+                        # 保存增强音频
+                        sf.write(aug_path, augmented_audio, sr)
+                        
+                        # 创建增强样本信息
+                        aug_sample = base_sample.copy()
+                        aug_sample.update({
+                            "output_path": aug_path,
+                            "filename": aug_filename,
+                            "base_sample_index": sample_idx,
+                            "augmentation_branch": aug_type,
+                            "augmentation_index": aug_idx,
+                            "augmentation_params": aug_params,
+                            "augmentation_description": aug_desc,
+                            "is_augmented": aug_type != "original",
+                            "is_base_sample": False,
+                            "augmenter_type": "modern"
+                        })
+                        
+                        final_samples.append(aug_sample)
+                        
+                except Exception as e:
+                    self.logger.error(f"现代增强器处理失败 {base_sample['filename']}: {e}")
                     
-                    # 生成增强样本文件名
-                    base_name = os.path.splitext(base_sample["filename"])[0]
-                    aug_filename = f"{base_name}_{branch['name']}.wav"
-                    aug_path = os.path.join(augmented_dir, aug_filename)
+        elif self.noise_augmenter:
+            # 使用传统音频增强器
+            self.logger.info("使用传统音频增强器进行增强")
+            
+            # 获取增强分支
+            augmentation_branches = self.noise_augmenter.get_augmentation_branches()
+            self.logger.info(f"可用增强分支: {len(augmentation_branches)}")
+            
+            for sample_idx, base_sample in enumerate(base_samples):
+                try:
+                    # 加载基础音频
+                    audio, sr = sf.read(base_sample["output_path"])
                     
-                    # 保存增强音频
-                    sf.write(aug_path, augmented_audio, sr)
-                    
-                    # 创建增强样本信息
-                    aug_sample = base_sample.copy()
-                    aug_sample.update({
-                        "output_path": aug_path,
-                        "filename": aug_filename,
-                        "base_sample_index": sample_idx,
-                        "augmentation_branch": branch["name"],
-                        "augmentation_index": branch_idx,
-                        "augmentation_params": aug_params,
-                        "augmentation_description": branch["description"],
-                        "is_augmented": branch["name"] != "original",
-                        "is_base_sample": False
-                    })
-                    
-                    final_samples.append(aug_sample)
-                    
-            except Exception as e:
-                self.logger.error(f"增强处理失败 {base_sample['filename']}: {e}")
+                    # 对每个增强分支进行处理
+                    for branch_idx, branch in enumerate(augmentation_branches):
+                        
+                        # 应用增强
+                        if branch["name"] == "original":
+                            augmented_audio = audio.copy()
+                            aug_params = {}
+                        else:
+                            augmented_audio, aug_params = self.noise_augmenter.apply_specific_augmentation(
+                                audio, sr, branch["params"]
+                            )
+                        
+                        # 生成增强样本文件名
+                        base_name = os.path.splitext(base_sample["filename"])[0]
+                        aug_filename = f"{base_name}_{branch['name']}.wav"
+                        aug_path = os.path.join(augmented_dir, aug_filename)
+                        
+                        # 保存增强音频
+                        sf.write(aug_path, augmented_audio, sr)
+                        
+                        # 创建增强样本信息
+                        aug_sample = base_sample.copy()
+                        aug_sample.update({
+                            "output_path": aug_path,
+                            "filename": aug_filename,
+                            "base_sample_index": sample_idx,
+                            "augmentation_branch": branch["name"],
+                            "augmentation_index": branch_idx,
+                            "augmentation_params": aug_params,
+                            "augmentation_description": branch["description"],
+                            "is_augmented": branch["name"] != "original",
+                            "is_base_sample": False,
+                            "augmenter_type": "traditional"
+                        })
+                        
+                        final_samples.append(aug_sample)
+                        
+                except Exception as e:
+                    self.logger.error(f"传统增强器处理失败 {base_sample['filename']}: {e}")
+        else:
+            # 没有增强器可用，直接复制基础样本
+            self.logger.warning("没有可用的音频增强器，直接复制基础样本")
+            final_samples = self._copy_base_samples_to_final(base_samples)
         
         self.logger.info(f"音频增强完成: {len(base_samples)} → {len(final_samples)} 个样本")
         return final_samples

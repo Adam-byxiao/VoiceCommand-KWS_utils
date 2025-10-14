@@ -25,6 +25,8 @@ project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
 from kws_utils.utils.logger import get_logger
+from kws_utils.data_generator.modern_audio_augmenter import ModernAudioAugmenter
+from kws_utils.data_generator.noise_augmenter import AugmentationConfig
 
 # 现代化颜色主题
 class ModernTheme:
@@ -712,60 +714,399 @@ class AudioSettingsDialog(wx.Dialog):
 
 
 class AugmentSettingsDialog(wx.Dialog):
-    """数据增强设置对话框"""
+    """数据增强设置对话框 - 带侧面选项栏"""
     
     def __init__(self, parent, settings):
-        super().__init__(parent, title="数据增强设置", size=(450, 350))
+        super().__init__(parent, title="音频增强设置", size=(700, 500))
         self.settings = settings.copy()
+        self.current_panel = None
         self.create_ui()
         self.Center()
     
     def create_ui(self):
         """创建数据增强设置界面"""
         panel = wx.Panel(self)
-        sizer = wx.BoxSizer(wx.VERTICAL)
+        main_sizer = wx.BoxSizer(wx.HORIZONTAL)
         
-        # 音频数据增强设置
-        augment_box = wx.StaticBox(panel, label="数据增强设置")
-        augment_sizer = wx.StaticBoxSizer(augment_box, wx.VERTICAL)
+        # 左侧选项栏
+        self.create_sidebar(panel, main_sizer)
         
-        self.enable_noise = wx.CheckBox(panel, label="启用噪声增强")
-        self.enable_noise.SetValue(self.settings.get('enable_noise', True))
-        augment_sizer.Add(self.enable_noise, 0, wx.ALL, 10)
+        # 右侧设置面板区域
+        self.settings_panel = wx.Panel(panel)
+        self.settings_panel.SetBackgroundColour(wx.Colour(248, 250, 252))
+        self.settings_sizer = wx.BoxSizer(wx.VERTICAL)
+        self.settings_panel.SetSizer(self.settings_sizer)
+        main_sizer.Add(self.settings_panel, 1, wx.EXPAND | wx.ALL, 5)
         
-        self.enable_reverb = wx.CheckBox(panel, label="启用混响增强")
-        self.enable_reverb.SetValue(self.settings.get('enable_reverb', True))
-        augment_sizer.Add(self.enable_reverb, 0, wx.ALL, 10)
-        
-        # 增强强度
-        intensity_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        intensity_sizer.Add(wx.StaticText(panel, label="增强强度:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
-        self.augment_intensity = wx.Slider(panel, value=int(self.settings.get('augment_intensity', 50)), 
-                                         minValue=0, maxValue=100, style=wx.SL_HORIZONTAL | wx.SL_LABELS)
-        intensity_sizer.Add(self.augment_intensity, 1, wx.EXPAND)
-        augment_sizer.Add(intensity_sizer, 0, wx.EXPAND | wx.ALL, 10)
-        
-        # 按钮
+        # 底部按钮
+        btn_panel = wx.Panel(panel)
         btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        ok_btn = wx.Button(panel, wx.ID_OK, "确定")
-        cancel_btn = wx.Button(panel, wx.ID_CANCEL, "取消")
+        ok_btn = wx.Button(btn_panel, wx.ID_OK, "确定")
+        cancel_btn = wx.Button(btn_panel, wx.ID_CANCEL, "取消")
+        btn_sizer.AddStretchSpacer()
         btn_sizer.Add(ok_btn, 0, wx.RIGHT, 5)
         btn_sizer.Add(cancel_btn, 0)
+        btn_panel.SetSizer(btn_sizer)
         
-        # 布局
-        sizer.Add(augment_sizer, 1, wx.EXPAND | wx.ALL, 10)
-        sizer.Add(btn_sizer, 0, wx.ALIGN_RIGHT | wx.ALL, 10)
+        # 主布局
+        outer_sizer = wx.BoxSizer(wx.VERTICAL)
+        outer_sizer.Add(main_sizer, 1, wx.EXPAND)
+        outer_sizer.Add(btn_panel, 0, wx.EXPAND | wx.ALL, 10)
         
-        panel.SetSizer(sizer)
+        panel.SetSizer(outer_sizer)
         
         # 绑定事件
         ok_btn.Bind(wx.EVT_BUTTON, self.on_ok)
+        
+        # 默认显示音调设置
+        self.show_pitch_settings()
+    
+    def create_sidebar(self, parent, main_sizer):
+        """创建左侧选项栏"""
+        sidebar = wx.Panel(parent)
+        sidebar.SetBackgroundColour(wx.Colour(241, 245, 249))
+        sidebar_sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 标题
+        title = wx.StaticText(sidebar, label="增强功能")
+        title_font = title.GetFont()
+        title_font.SetPointSize(12)
+        title_font.SetWeight(wx.FONTWEIGHT_BOLD)
+        title.SetFont(title_font)
+        sidebar_sizer.Add(title, 0, wx.ALL, 10)
+        
+        # 总开关
+        self.enable_augmentation = wx.CheckBox(sidebar, label="启用音频增强")
+        self.enable_augmentation.SetValue(self.settings.get('enable_augmentation', False))
+        sidebar_sizer.Add(self.enable_augmentation, 0, wx.ALL, 10)
+        
+        sidebar_sizer.Add(wx.StaticLine(sidebar), 0, wx.EXPAND | wx.ALL, 5)
+        
+        # 功能选项按钮
+        self.pitch_btn = wx.Button(sidebar, label="音调升降", size=(120, 35))
+        self.time_btn = wx.Button(sidebar, label="时间伸缩", size=(120, 35))
+        self.noise_btn = wx.Button(sidebar, label="噪声增强", size=(120, 35))
+        self.reverb_btn = wx.Button(sidebar, label="混响增强", size=(120, 35))
+        
+        sidebar_sizer.Add(self.pitch_btn, 0, wx.ALL, 5)
+        sidebar_sizer.Add(self.time_btn, 0, wx.ALL, 5)
+        sidebar_sizer.Add(self.noise_btn, 0, wx.ALL, 5)
+        sidebar_sizer.Add(self.reverb_btn, 0, wx.ALL, 5)
+        
+        # 绑定事件
+        self.pitch_btn.Bind(wx.EVT_BUTTON, self.on_pitch_settings)
+        self.time_btn.Bind(wx.EVT_BUTTON, self.on_time_settings)
+        self.noise_btn.Bind(wx.EVT_BUTTON, self.on_noise_settings)
+        self.reverb_btn.Bind(wx.EVT_BUTTON, self.on_reverb_settings)
+        self.enable_augmentation.Bind(wx.EVT_CHECKBOX, self.on_augmentation_toggle)
+        
+        sidebar.SetSizer(sidebar_sizer)
+        main_sizer.Add(sidebar, 0, wx.EXPAND | wx.ALL, 5)
+        
+        # 初始状态更新
+        self.update_controls_state()
+    
+    def on_pitch_settings(self, event):
+        """显示音调设置"""
+        self.show_pitch_settings()
+        self.update_button_states(self.pitch_btn)
+    
+    def on_time_settings(self, event):
+        """显示时间伸缩设置"""
+        self.show_time_settings()
+        self.update_button_states(self.time_btn)
+    
+    def on_noise_settings(self, event):
+        """显示噪声设置"""
+        self.show_noise_settings()
+        self.update_button_states(self.noise_btn)
+    
+    def on_reverb_settings(self, event):
+        """显示混响设置"""
+        self.show_reverb_settings()
+        self.update_button_states(self.reverb_btn)
+    
+    def update_button_states(self, active_btn):
+        """更新按钮状态"""
+        buttons = [self.pitch_btn, self.time_btn, self.noise_btn, self.reverb_btn]
+        for btn in buttons:
+            if btn == active_btn:
+                btn.SetBackgroundColour(wx.Colour(59, 130, 246))
+                btn.SetForegroundColour(wx.Colour(255, 255, 255))
+            else:
+                btn.SetBackgroundColour(wx.NullColour)
+                btn.SetForegroundColour(wx.NullColour)
+        self.Refresh()
+    
+    def clear_settings_panel(self):
+        """清空设置面板"""
+        if self.current_panel:
+            self.current_panel.Destroy()
+            self.current_panel = None
+    
+    def show_pitch_settings(self):
+        """显示音调升降设置面板"""
+        self.clear_settings_panel()
+        
+        self.current_panel = wx.Panel(self.settings_panel)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 标题
+        title = wx.StaticText(self.current_panel, label="音调升降设置")
+        title_font = title.GetFont()
+        title_font.SetPointSize(14)
+        title_font.SetWeight(wx.FONTWEIGHT_BOLD)
+        title.SetFont(title_font)
+        sizer.Add(title, 0, wx.ALL, 15)
+        
+        # 启用开关
+        self.enable_pitch_shift = wx.CheckBox(self.current_panel, label="启用音调变换")
+        self.enable_pitch_shift.SetValue(self.settings.get('enable_pitch_shift', True))
+        sizer.Add(self.enable_pitch_shift, 0, wx.ALL, 10)
+        
+        # 音调范围设置
+        pitch_box = wx.StaticBox(self.current_panel, label="音调变换范围")
+        pitch_sizer = wx.StaticBoxSizer(pitch_box, wx.VERTICAL)
+        
+        # 最小音调偏移
+        min_pitch_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        min_pitch_sizer.Add(wx.StaticText(self.current_panel, label="最小偏移 (半音):"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        self.min_pitch_shift = wx.SpinCtrlDouble(self.current_panel, min=-12.0, max=12.0, inc=0.5)
+        self.min_pitch_shift.SetValue(self.settings.get('min_pitch_shift', -2.0))
+        min_pitch_sizer.Add(self.min_pitch_shift, 0)
+        pitch_sizer.Add(min_pitch_sizer, 0, wx.ALL, 5)
+        
+        # 最大音调偏移
+        max_pitch_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        max_pitch_sizer.Add(wx.StaticText(self.current_panel, label="最大偏移 (半音):"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        self.max_pitch_shift = wx.SpinCtrlDouble(self.current_panel, min=-12.0, max=12.0, inc=0.5)
+        self.max_pitch_shift.SetValue(self.settings.get('max_pitch_shift', 2.0))
+        max_pitch_sizer.Add(self.max_pitch_shift, 0)
+        pitch_sizer.Add(max_pitch_sizer, 0, wx.ALL, 5)
+        
+
+        
+        sizer.Add(pitch_sizer, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # 说明文本
+        info_text = wx.StaticText(self.current_panel, 
+                                 label="音调变换会改变音频的音高，但保持时长不变。\n正值表示升调，负值表示降调。")
+        info_text.SetForegroundColour(wx.Colour(100, 100, 100))
+        sizer.Add(info_text, 0, wx.ALL, 10)
+        
+        self.current_panel.SetSizer(sizer)
+        
+        # 重新布局
+        self.settings_sizer.Add(self.current_panel, 1, wx.EXPAND)
+        self.settings_panel.Layout()
+    
+    def show_time_settings(self):
+        """显示时间伸缩设置面板"""
+        self.clear_settings_panel()
+        
+        self.current_panel = wx.Panel(self.settings_panel)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 标题
+        title = wx.StaticText(self.current_panel, label="时间伸缩设置")
+        title_font = title.GetFont()
+        title_font.SetPointSize(14)
+        title_font.SetWeight(wx.FONTWEIGHT_BOLD)
+        title.SetFont(title_font)
+        sizer.Add(title, 0, wx.ALL, 15)
+        
+        # 启用开关
+        self.enable_time_stretch = wx.CheckBox(self.current_panel, label="启用时间拉伸")
+        self.enable_time_stretch.SetValue(self.settings.get('enable_time_stretch', True))
+        sizer.Add(self.enable_time_stretch, 0, wx.ALL, 10)
+        
+        # 时间伸缩范围设置
+        time_box = wx.StaticBox(self.current_panel, label="时间伸缩范围")
+        time_sizer = wx.StaticBoxSizer(time_box, wx.VERTICAL)
+        
+        # 最小速度倍率
+        min_speed_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        min_speed_sizer.Add(wx.StaticText(self.current_panel, label="最小速度倍率:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        self.min_speed_factor = wx.SpinCtrlDouble(self.current_panel, min=0.5, max=2.0, inc=0.1)
+        self.min_speed_factor.SetValue(self.settings.get('min_speed_factor', 0.8))
+        min_speed_sizer.Add(self.min_speed_factor, 0)
+        time_sizer.Add(min_speed_sizer, 0, wx.ALL, 5)
+        
+        # 最大速度倍率
+        max_speed_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        max_speed_sizer.Add(wx.StaticText(self.current_panel, label="最大速度倍率:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        self.max_speed_factor = wx.SpinCtrlDouble(self.current_panel, min=0.5, max=2.0, inc=0.1)
+        self.max_speed_factor.SetValue(self.settings.get('max_speed_factor', 1.2))
+        max_speed_sizer.Add(self.max_speed_factor, 0)
+        time_sizer.Add(max_speed_sizer, 0, wx.ALL, 5)
+        
+
+        
+        sizer.Add(time_sizer, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # 说明文本
+        info_text = wx.StaticText(self.current_panel, 
+                                 label="时间伸缩会改变音频的播放速度，但保持音高不变。\n小于1.0表示减慢，大于1.0表示加快。")
+        info_text.SetForegroundColour(wx.Colour(100, 100, 100))
+        sizer.Add(info_text, 0, wx.ALL, 10)
+        
+        self.current_panel.SetSizer(sizer)
+        
+        # 重新布局
+        self.settings_sizer.Add(self.current_panel, 1, wx.EXPAND)
+        self.settings_panel.Layout()
+    
+    def show_noise_settings(self):
+        """显示噪声增强设置面板"""
+        self.clear_settings_panel()
+        
+        self.current_panel = wx.Panel(self.settings_panel)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 标题
+        title = wx.StaticText(self.current_panel, label="噪声增强设置")
+        title_font = title.GetFont()
+        title_font.SetPointSize(14)
+        title_font.SetWeight(wx.FONTWEIGHT_BOLD)
+        title.SetFont(title_font)
+        sizer.Add(title, 0, wx.ALL, 15)
+        
+        # 启用开关
+        self.enable_noise = wx.CheckBox(self.current_panel, label="启用噪声增强")
+        self.enable_noise.SetValue(self.settings.get('enable_noise', True))
+        sizer.Add(self.enable_noise, 0, wx.ALL, 10)
+        
+        # 说明文本
+        info_text = wx.StaticText(self.current_panel, label="噪声增强功能暂时使用默认设置。")
+        info_text.SetForegroundColour(wx.Colour(100, 100, 100))
+        sizer.Add(info_text, 0, wx.ALL, 10)
+        
+        self.current_panel.SetSizer(sizer)
+        
+        # 重新布局
+        self.settings_sizer.Add(self.current_panel, 1, wx.EXPAND)
+        self.settings_panel.Layout()
+    
+    def show_reverb_settings(self):
+        """显示混响增强设置面板"""
+        self.clear_settings_panel()
+        
+        self.current_panel = wx.Panel(self.settings_panel)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 标题
+        title = wx.StaticText(self.current_panel, label="混响增强设置")
+        title_font = title.GetFont()
+        title_font.SetPointSize(14)
+        title_font.SetWeight(wx.FONTWEIGHT_BOLD)
+        title.SetFont(title_font)
+        sizer.Add(title, 0, wx.ALL, 15)
+        
+        # 启用开关
+        self.enable_reverb = wx.CheckBox(self.current_panel, label="启用混响增强 (RIR)")
+        self.enable_reverb.SetValue(self.settings.get('enable_reverb', True))
+        sizer.Add(self.enable_reverb, 0, wx.ALL, 10)
+        
+        # 说明文本
+        info_text = wx.StaticText(self.current_panel, label="混响增强功能暂时使用默认设置。")
+        info_text.SetForegroundColour(wx.Colour(100, 100, 100))
+        sizer.Add(info_text, 0, wx.ALL, 10)
+        
+        self.current_panel.SetSizer(sizer)
+        
+        # 重新布局
+        self.settings_sizer.Add(self.current_panel, 1, wx.EXPAND)
+        self.settings_panel.Layout()
+    
+    def on_augmentation_toggle(self, event):
+        """音频增强总开关切换事件"""
+        self.update_controls_state()
+    
+    def update_controls_state(self):
+        """更新控件状态"""
+        enabled = self.enable_augmentation.GetValue()
+        self.pitch_btn.Enable(enabled)
+        self.time_btn.Enable(enabled)
+        self.noise_btn.Enable(enabled)
+        self.reverb_btn.Enable(enabled)
+        
+        # 更新当前面板的控件状态，但不影响各增强类型的复选框
+        if self.current_panel:
+            for child in self.current_panel.GetChildren():
+                # 只禁用参数控件（SpinCtrlDouble），不禁用增强类型的复选框
+                if isinstance(child, (wx.SpinCtrlDouble, wx.Slider)) and child != self.enable_augmentation:
+                    child.Enable(enabled)
+                # 对于复选框，只有在总开关关闭时才禁用，但保持其选中状态
+                elif isinstance(child, wx.CheckBox) and child != self.enable_augmentation:
+                    # 增强类型的复选框应该独立于总开关，只在总开关关闭时禁用界面交互
+                    child.Enable(enabled)
     
     def on_ok(self, event):
         """确定按钮事件"""
-        self.settings['enable_noise'] = self.enable_noise.GetValue()
-        self.settings['enable_reverb'] = self.enable_reverb.GetValue()
-        self.settings['augment_intensity'] = self.augment_intensity.GetValue()
+        # 保存总开关到根级别
+        try:
+            self.settings['enable_augmentation'] = self.enable_augmentation.GetValue()
+        except RuntimeError:
+            self.settings['enable_augmentation'] = False
+        
+        # 只保存当前存在且有效的控件状态，不覆盖其他设置
+        # 保存音调设置到根级别
+        try:
+            if hasattr(self, 'enable_pitch_shift') and self.enable_pitch_shift and not self.enable_pitch_shift.IsBeingDeleted():
+                self.settings['enable_pitch_shift'] = self.enable_pitch_shift.GetValue()
+        except (RuntimeError, AttributeError):
+            pass  # 不覆盖现有设置
+        
+        # 保存时间伸缩设置到根级别
+        try:
+            if hasattr(self, 'enable_time_stretch') and self.enable_time_stretch and not self.enable_time_stretch.IsBeingDeleted():
+                self.settings['enable_time_stretch'] = self.enable_time_stretch.GetValue()
+        except (RuntimeError, AttributeError):
+            pass  # 不覆盖现有设置
+        
+        # 保存噪声设置到根级别
+        try:
+            if hasattr(self, 'enable_noise') and self.enable_noise and not self.enable_noise.IsBeingDeleted():
+                self.settings['enable_noise'] = self.enable_noise.GetValue()
+        except (RuntimeError, AttributeError):
+            pass  # 不覆盖现有设置
+            
+        # 保存混响设置到根级别
+        try:
+            if hasattr(self, 'enable_reverb') and self.enable_reverb and not self.enable_reverb.IsBeingDeleted():
+                self.settings['enable_reverb'] = self.enable_reverb.GetValue()
+        except (RuntimeError, AttributeError):
+            pass  # 不覆盖现有设置
+        
+        # 保存其他参数控件的值（如果存在）
+        # 保存音调变换参数
+        try:
+            if hasattr(self, 'min_pitch_shift') and self.min_pitch_shift and not self.min_pitch_shift.IsBeingDeleted():
+                self.settings['min_pitch_shift'] = self.min_pitch_shift.GetValue()
+        except (RuntimeError, AttributeError):
+            pass
+            
+        try:
+            if hasattr(self, 'max_pitch_shift') and self.max_pitch_shift and not self.max_pitch_shift.IsBeingDeleted():
+                self.settings['max_pitch_shift'] = self.max_pitch_shift.GetValue()
+        except (RuntimeError, AttributeError):
+            pass
+            
+        try:
+            if hasattr(self, 'min_speed_factor') and self.min_speed_factor and not self.min_speed_factor.IsBeingDeleted():
+                self.settings['min_speed_factor'] = self.min_speed_factor.GetValue()
+        except (RuntimeError, AttributeError):
+            pass
+            
+        try:
+            if hasattr(self, 'max_speed_factor') and self.max_speed_factor and not self.max_speed_factor.IsBeingDeleted():
+                self.settings['max_speed_factor'] = self.max_speed_factor.GetValue()
+        except (RuntimeError, AttributeError):
+            pass
+        
+        # 保存其他默认设置到根级别
+        self.settings['enable_filtering'] = True
+        
         self.EndModal(wx.ID_OK)
 
 
@@ -986,6 +1327,11 @@ class ModernKWSFrame(wx.Frame):
         
         self.logger = get_logger("ModernKWS")
         self.tts_engine = TTSEngine()
+        self.latest_positive_file = None
+        self.latest_negative_file = None
+        
+        # 音频增强器
+        self.audio_augmenter = None
         
         # 设置图标和样式
         self.SetBackgroundColour(wx.Colour(ModernTheme.BACKGROUND))
@@ -994,9 +1340,15 @@ class ModernKWSFrame(wx.Frame):
         self.settings = {
             'model_path': str(Path(__file__).parent.parent / "model" / "piper-standard" / "en_GB-vctk-medium.onnx"),
             'sample_rate': 22050,
+            
+            # 数据增强设置
+            'enable_augmentation': True,
             'enable_noise': True,
             'enable_reverb': True,
+            'enable_pitch_shift': True,
+            'enable_time_stretch': True,
             'augment_intensity': 50,
+            
             # 说话人设置
             'is_multi_speaker_mode': False,
             'single_speaker_id': 0,
@@ -1012,8 +1364,9 @@ class ModernKWSFrame(wx.Frame):
         # 居中显示
         self.Center()
         
-        # 初始化TTS引擎
+        # 初始化TTS引擎和音频增强器
         wx.CallAfter(self.initialize_tts)
+        wx.CallAfter(self.initialize_audio_augmenter)
         
     def create_menu_bar(self):
         """创建菜单栏"""
@@ -1354,7 +1707,40 @@ class ModernKWSFrame(wx.Frame):
         else:
             self.update_status("TTS引擎初始化失败")
             self.add_log("ERROR", "TTS引擎初始化失败")
-            wx.MessageBox("TTS引擎初始化失败，请检查模型文件是否存在", "错误", wx.OK | wx.ICON_ERROR)
+    
+    def initialize_audio_augmenter(self):
+        """初始化音频增强器"""
+        try:
+            self.add_log("INFO", "正在初始化音频增强器...")
+            
+            # 直接从设置中获取音频增强参数（修复配置传递问题）
+            self.audio_augmenter = ModernAudioAugmenter(
+                sample_rate=self.settings.get('sample_rate', 22050),
+                enable_noise=self.settings.get('enable_noise', True),
+                enable_rir=self.settings.get('enable_reverb', True),
+                enable_distortion=self.settings.get('enable_distortion', True),
+                enable_compression=self.settings.get('enable_compression', True),
+                enable_filtering=self.settings.get('enable_filtering', True),
+                enable_pitch_shift=self.settings.get('enable_pitch_shift', True),
+                enable_time_stretch=self.settings.get('enable_time_stretch', True),
+                min_pitch_shift=self.settings.get('min_pitch_shift', -3.0),
+                max_pitch_shift=self.settings.get('max_pitch_shift', 3.0),
+                min_speed_factor=self.settings.get('min_speed_factor', 0.8),
+                max_speed_factor=self.settings.get('max_speed_factor', 1.2)
+            )
+            
+            # 记录详细的增强器配置
+            info = self.audio_augmenter.get_augmentation_info()
+            self.add_log("INFO", f"音频增强器初始化成功 - 采样率: {info['sample_rate']}Hz")
+            enabled_features = [k for k, v in info['enabled_features'].items() if v]
+            if enabled_features:
+                self.add_log("INFO", f"启用的增强功能: {', '.join(enabled_features)}")
+            else:
+                self.add_log("INFO", "所有增强功能已禁用")
+            
+        except Exception as e:
+            self.add_log("ERROR", f"音频增强器初始化失败: {e}")
+            self.audio_augmenter = None
     
     def add_log(self, level, message):
         """添加日志到右侧面板"""
@@ -1413,14 +1799,32 @@ class ModernKWSFrame(wx.Frame):
         def generate_worker():
             try:
                 success_count = 0
-                total_samples = len(lines) * len(speaker_ids)
+                base_samples = len(lines) * len(speaker_ids)
+                
+                # 计算增强版本数量
+                augmentation_count = 0
+                if self.settings.get('enable_augmentation', False):
+                    if self.settings.get('enable_noise', True):
+                        augmentation_count += 1
+                    if self.settings.get('enable_reverb', True):
+                        augmentation_count += 1
+                    if self.settings.get('enable_pitch_shift', True):
+                        augmentation_count += 1
+                    if self.settings.get('enable_time_stretch', True):
+                        augmentation_count += 1
+                
+                total_samples = base_samples * (1 + augmentation_count)
                 current_sample = 0
                 
                 if self.settings['is_multi_speaker_mode']:
                     self.add_log("DEBUG", f"使用多个说话人ID: {speaker_ids}")
                 else:
                     self.add_log("DEBUG", f"使用单个说话人ID: {speaker_ids[0]}")
-                self.add_log("INFO", f"准备生成 {len(lines)} 个文本 × {len(speaker_ids)} 个说话人 = {total_samples} 个{sample_type}样本")
+                
+                if augmentation_count > 0:
+                    self.add_log("INFO", f"准备生成 {len(lines)} 个文本 × {len(speaker_ids)} 个说话人 × {1 + augmentation_count} 个版本(含增强) = {total_samples} 个{sample_type}样本")
+                else:
+                    self.add_log("INFO", f"准备生成 {len(lines)} 个文本 × {len(speaker_ids)} 个说话人 = {total_samples} 个{sample_type}样本")
                 
                 # 创建输出目录
                 output_dir = project_root / "output" / sample_type
@@ -1438,7 +1842,63 @@ class ModernKWSFrame(wx.Frame):
                         
                         if self.tts_engine.synthesize(line, speaker_id, str(output_file)):
                             success_count += 1
-                            self.add_log("DEBUG", f"成功生成: {filename}")
+                            self.add_log("DEBUG", f"成功生成基础音频: {filename}")
+                            
+                            # 应用音频增强 - 生成多个增强版本
+                            if self.settings.get('enable_augmentation', False) and self.audio_augmenter is not None:
+                                try:
+                                    self.add_log("DEBUG", f"正在为 {filename} 生成增强版本...")
+                                    
+                                    # 读取原始音频
+                                    audio_data, sample_rate = sf.read(str(output_file))
+                                    
+                                    # 定义增强类型列表
+                                    augmentation_types = []
+                                    if self.settings.get('enable_noise', True):
+                                        augmentation_types.append('noise')
+                                    if self.settings.get('enable_reverb', True):
+                                        augmentation_types.append('reverb')
+                                    if self.settings.get('enable_pitch_shift', True):
+                                        augmentation_types.append('pitch_shift')
+                                    if self.settings.get('enable_time_stretch', True):
+                                        augmentation_types.append('time_stretch')
+                                    
+                                    # 为每种增强类型生成一个文件
+                                    for aug_type in augmentation_types:
+                                        try:
+                                            # 应用特定类型的增强
+                                            augmented_audio, params = self.audio_augmenter.apply_augmentation(
+                                                audio_data, 
+                                                augmentation_type=aug_type
+                                            )
+                                            
+                                            # 生成增强版本的文件名，包含具体参数
+                                            base_name = output_file.stem
+                                            param_suffix = ""
+                                            
+                                            if aug_type == "pitch_shift" and "semitones" in params:
+                                                semitones = params["semitones"]
+                                                if semitones >= 0:
+                                                    param_suffix = f"_+{semitones}st"
+                                                else:
+                                                    param_suffix = f"_{semitones}st"
+                                            elif aug_type == "time_stretch" and "rate" in params:
+                                                rate = params["rate"]
+                                                param_suffix = f"_{rate}x"
+                                            
+                                            aug_filename = f"{base_name}_{aug_type}{param_suffix}.wav"
+                                            aug_output_file = output_dir / aug_filename
+                                            
+                                            # 保存增强后的音频
+                                            sf.write(str(aug_output_file), augmented_audio, sample_rate)
+                                            success_count += 1
+                                            self.add_log("DEBUG", f"成功生成增强音频: {aug_filename}")
+                                            
+                                        except Exception as e:
+                                            self.add_log("WARNING", f"生成 {aug_type} 增强失败 {filename}: {e}")
+                                    
+                                except Exception as e:
+                                    self.add_log("WARNING", f"音频增强处理失败 {filename}: {e}")
                         else:
                             self.add_log("ERROR", f"生成失败: 说话人{speaker_id} - {line}")
                         
@@ -1555,6 +2015,13 @@ class ModernKWSFrame(wx.Frame):
             self.settings.update(dlg.settings)
             self.add_log("INFO", "数据增强设置已更新")
             self.update_status("数据增强设置已更新")
+            
+            # 重新初始化音频增强器以应用新设置
+            if self.settings.get('enable_augmentation', False):
+                self.initialize_audio_augmenter()
+            else:
+                self.audio_augmenter = None
+                self.add_log("INFO", "音频增强已禁用")
         dlg.Destroy()
     
     def on_all_settings(self, event):
