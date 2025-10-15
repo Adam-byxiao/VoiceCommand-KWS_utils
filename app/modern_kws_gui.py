@@ -2648,7 +2648,11 @@ class ModernKWSFrame(wx.Frame):
             # 按文件名排序，确保一致的拼接顺序
             all_audio_files.sort(key=lambda x: x['filename'])
             
-            self.add_log("INFO", f"找到 {len(all_audio_files)} 个音频文件，开始混合拼接...")
+            # 随机打乱音频文件顺序，实现negative和positive样本的随机混合
+            import random
+            random.shuffle(all_audio_files)
+            
+            self.add_log("INFO", f"找到 {len(all_audio_files)} 个音频文件，已随机排列，开始混合拼接...")
             
             # 统一采样率
             target_sr = int(self.settings.get('sample_rate', 22050))
@@ -2674,15 +2678,46 @@ class ModernKWSFrame(wx.Frame):
                     filename = audio_info['filename']
                     
                     # 从文件名解析说话人ID和文本信息
+                    # 新格式: "positive_066_hello_vibe_01_time_stretch_1.03x.wav"
+                    # 格式: {sample_type}_{speaker_id}_{text}_{index}_{augmentation_info}.wav
                     parts = filename.replace('.wav', '').split('_')
                     speaker_id = 'unknown'
                     text = ''
                     
-                    if len(parts) >= 3:
+                    if len(parts) >= 4:
                         try:
+                            # 说话人ID在第二个位置
                             speaker_id = int(parts[1])
-                        except:
+                            
+                            # 文本内容在说话人ID之后，需要找到增强类型之前的部分
+                            # 增强类型包括: noise, reverb, pitch, time, rir等
+                            augmentation_keywords = ['noise', 'reverb', 'pitch', 'time', 'rir']
+                            
+                            # 从第3个部分开始查找文本内容（跳过sample_type和speaker_id）
+                            text_parts = []
+                            for i in range(2, len(parts)):
+                                part = parts[i]
+                                # 检查是否是增强类型关键词或数字索引
+                                if any(keyword in part.lower() for keyword in augmentation_keywords):
+                                    break
+                                # 检查是否是纯数字（可能是索引）
+                                if part.isdigit() and len(part) <= 2:
+                                    break
+                                text_parts.append(part)
+                            
+                            # 如果没有找到文本部分，使用默认逻辑
+                            if text_parts:
+                                text = '_'.join(text_parts)
+                            else:
+                                # 备用逻辑：取第3和第4个部分作为文本
+                                if len(parts) >= 4:
+                                    text = f"{parts[2]}_{parts[3]}" if len(parts) > 3 else parts[2]
+                                    
+                        except Exception as e:
                             speaker_id = 'unknown'
+                            # 如果解析失败，尝试简单提取
+                            if len(parts) >= 3:
+                                text = parts[2]
                     
                     # 从文件名解析音频类型
                     audio_type = "origin"  # 默认类型
