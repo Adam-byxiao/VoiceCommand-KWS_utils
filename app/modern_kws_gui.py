@@ -10,6 +10,8 @@ import sys
 import json
 import threading
 import time
+import random
+import tempfile
 from pathlib import Path
 from datetime import datetime
 from typing import Optional, List, Dict, Any
@@ -19,6 +21,7 @@ import wx.lib.scrolledpanel as scrolled
 import wx.lib.agw.aui as aui
 import numpy as np
 import soundfile as sf
+import pygame
 
 # 添加项目根目录到Python路径
 project_root = Path(__file__).parent.parent
@@ -1566,6 +1569,8 @@ class ModernKWSFrame(wx.Frame):
         # 音频增强器
         self.audio_augmenter = None
         
+        # 实时播放器将直接从UI文本框获取正负样本
+        
         # 设置图标和样式
         self.SetBackgroundColour(wx.Colour(ModernTheme.BACKGROUND))
         
@@ -1658,8 +1663,8 @@ class ModernKWSFrame(wx.Frame):
         content_splitter = wx.SplitterWindow(main_panel, style=wx.SP_3D | wx.SP_LIVE_UPDATE)
         content_splitter.SetMinimumPaneSize(300)
         
-        # 左侧面板 - TTS功能
-        left_panel = wx.Panel(content_splitter)
+        # 左侧面板 - TTS功能（使用滚动面板）
+        left_panel = scrolled.ScrolledPanel(content_splitter)
         left_panel.SetBackgroundColour(wx.Colour(ModernTheme.BACKGROUND))
         left_sizer = wx.BoxSizer(wx.VERTICAL)
         
@@ -1667,6 +1672,7 @@ class ModernKWSFrame(wx.Frame):
         self.create_tts_panel(left_panel, left_sizer)
         
         left_panel.SetSizer(left_sizer)
+        left_panel.SetupScrolling(scroll_x=False, scroll_y=True)  # 只允许垂直滚动
         
         # 右侧面板 - 日志输出
         self.log_panel = LogPanel(content_splitter)
@@ -1752,6 +1758,14 @@ class ModernKWSFrame(wx.Frame):
         all_btn_sizer.Add(self.generate_all_btn, 0)
         tts_sizer.Add(all_btn_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 20)
         
+        # 分隔线
+        line2 = wx.StaticLine(tts_panel)
+        line2.SetBackgroundColour(wx.Colour(ModernTheme.BORDER))
+        tts_sizer.Add(line2, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 实时播放器区域
+        self.create_realtime_player_section(tts_panel, tts_sizer)
+        
         tts_panel.SetSizer(tts_sizer)
         sizer.Add(tts_panel, 1, wx.EXPAND | wx.RIGHT, 10)
     
@@ -1826,6 +1840,74 @@ class ModernKWSFrame(wx.Frame):
         neg_btn_sizer.Add(self.play_negative_btn, 0)
         
         sizer.Add(neg_btn_sizer, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
+    
+    def create_realtime_player_section(self, parent, sizer):
+        """创建实时播放器区域"""
+        # 标题
+        realtime_label = wx.StaticText(parent, label="实时TTS播放器")
+        realtime_font = realtime_label.GetFont()
+        realtime_font.SetWeight(wx.FONTWEIGHT_MEDIUM)
+        realtime_label.SetFont(realtime_font)
+        realtime_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+        
+        sizer.Add(realtime_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 控制面板
+        control_panel = wx.Panel(parent)
+        control_panel.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE_VARIANT))
+        control_sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 第一行：开关和概率设置
+        first_row_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        # 开关按钮
+        self.realtime_toggle_btn = ModernButton(control_panel, label="开始实时播放", primary=True)
+        self.realtime_toggle_btn.Bind(wx.EVT_BUTTON, self.on_realtime_toggle)
+        first_row_sizer.Add(self.realtime_toggle_btn, 0, wx.RIGHT, 10)
+        
+        # 正样本概率设置
+        prob_label = wx.StaticText(control_panel, label="正样本概率:")
+        prob_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        first_row_sizer.Add(prob_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        
+        self.positive_prob_ctrl = wx.SpinCtrlDouble(control_panel, value="0.3", min=0.0, max=1.0, inc=0.1)
+        self.positive_prob_ctrl.SetDigits(1)
+        self.positive_prob_ctrl.SetMinSize((80, -1))
+        first_row_sizer.Add(self.positive_prob_ctrl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        
+        # 间隔时间设置
+        interval_label = wx.StaticText(control_panel, label="间隔(秒):")
+        interval_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        first_row_sizer.Add(interval_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        
+        self.interval_ctrl = wx.SpinCtrl(control_panel, value="2", min=1, max=10)
+        self.interval_ctrl.SetMinSize((60, -1))
+        first_row_sizer.Add(self.interval_ctrl, 0, wx.ALIGN_CENTER_VERTICAL)
+        
+        control_sizer.Add(first_row_sizer, 0, wx.ALL, 10)
+        
+        # 第二行：状态显示
+        status_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        status_label = wx.StaticText(control_panel, label="状态:")
+        status_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        status_sizer.Add(status_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        
+        self.realtime_status_text = wx.TextCtrl(control_panel, style=wx.TE_READONLY)
+        self.realtime_status_text.SetValue("未启动")
+        self.realtime_status_text.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE))
+        status_sizer.Add(self.realtime_status_text, 1, wx.EXPAND)
+        
+        control_sizer.Add(status_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
+        
+        control_panel.SetSizer(control_sizer)
+        sizer.Add(control_panel, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 初始化实时播放器相关变量
+        self.realtime_running = False
+        self.realtime_timer = None
+        self.realtime_count = 0
+        self.realtime_filenames = []
     
     def create_speaker_section(self, parent, sizer):
         """创建说话人设置区域"""
@@ -2912,6 +2994,232 @@ class ModernKWSFrame(wx.Frame):
         # 播放音频（这里只是占位符，实际播放需要音频库）
         self.update_status(f"播放: {latest_file.name}")
         wx.MessageBox(f"播放音频文件: {latest_file.name}\n\n注意: 实际播放功能待实现", "播放", wx.OK | wx.ICON_INFORMATION)
+    
+    # 实时播放器相关方法
+    def on_realtime_toggle(self, event):
+        """实时播放器开关事件"""
+        if not self.realtime_running:
+            self.start_realtime_player()
+        else:
+            self.stop_realtime_player()
+    
+    def start_realtime_player(self):
+        """启动实时播放器"""
+        if not self.tts_engine or not self.tts_engine.voice:
+            wx.MessageBox("TTS引擎未初始化，请等待初始化完成", "错误", wx.OK | wx.ICON_ERROR)
+            return
+        
+        # 初始化pygame音频
+        try:
+            pygame.mixer.init()
+        except Exception as e:
+            wx.MessageBox(f"音频系统初始化失败: {str(e)}", "错误", wx.OK | wx.ICON_ERROR)
+            return
+        
+        self.realtime_running = True
+        self.realtime_count = 0
+        self.realtime_filenames = []
+        
+        # 更新UI
+        self.realtime_toggle_btn.SetLabel("停止实时播放")
+        self.realtime_toggle_btn.SetBackgroundColour(wx.Colour(239, 68, 68))  # 红色
+        self.realtime_toggle_btn.Refresh()
+        
+        # 获取设置
+        try:
+            self.positive_prob = float(self.positive_prob_ctrl.GetValue())
+        except:
+            self.positive_prob = 0.3
+        
+        try:
+            self.interval_seconds = float(self.interval_ctrl.GetValue())
+        except:
+            self.interval_seconds = 2.0
+        
+        # 启动定时器
+        self.realtime_timer = wx.Timer(self)
+        self.Bind(wx.EVT_TIMER, self.on_realtime_timer, self.realtime_timer)
+        self.realtime_timer.Start(int(self.interval_seconds * 1000))  # 转换为毫秒
+        
+        self.add_log("INFO", "实时播放器已启动")
+        self.update_status("实时播放器运行中...")
+        
+        # 立即生成第一个音频
+        wx.CallAfter(self.generate_and_play_realtime_audio)
+    
+    def stop_realtime_player(self):
+        """停止实时播放器"""
+        self.realtime_running = False
+        
+        if hasattr(self, 'realtime_timer') and self.realtime_timer:
+            self.realtime_timer.Stop()
+            self.realtime_timer = None
+        
+        # 更新UI
+        self.realtime_toggle_btn.SetLabel("开始实时播放")
+        self.realtime_toggle_btn.SetBackgroundColour(wx.Colour(37, 99, 235))  # 蓝色
+        self.realtime_toggle_btn.Refresh()
+        
+        # 保存结果
+        self.save_realtime_results()
+        
+        # 清理pygame
+        try:
+            pygame.mixer.quit()
+        except:
+            pass
+        
+        self.add_log("INFO", f"实时播放器已停止，共生成 {self.realtime_count} 个音频")
+        self.update_status("实时播放器已停止")
+    
+    def on_realtime_timer(self, event):
+        """定时器事件，生成并播放音频"""
+        if self.realtime_running:
+            self.generate_and_play_realtime_audio()
+    
+    def generate_and_play_realtime_audio(self):
+        """生成并播放实时音频"""
+        if not self.realtime_running:
+            return
+        
+        try:
+            # 随机选择说话人（0-108）
+            speaker_id = random.randint(0, 108)
+            
+            # 根据概率选择正负样本
+            is_positive = random.random() < self.positive_prob
+            
+            if is_positive:
+                # 从正样本文本框获取文本
+                positive_text_content = self.positive_text.GetRealValue().strip()
+                if not positive_text_content:
+                    self.add_log("WARNING", "正样本文本框为空，跳过本次生成")
+                    return
+                
+                positive_texts = [line.strip() for line in positive_text_content.split('\n') if line.strip()]
+                if not positive_texts:
+                    self.add_log("WARNING", "没有有效的正样本文本，跳过本次生成")
+                    return
+                
+                text = random.choice(positive_texts)
+                sample_type = "positive"
+            else:
+                # 从负样本文本框获取文本
+                negative_text_content = self.negative_text.GetRealValue().strip()
+                if not negative_text_content:
+                    self.add_log("WARNING", "负样本文本框为空，跳过本次生成")
+                    return
+                
+                negative_texts = [line.strip() for line in negative_text_content.split('\n') if line.strip()]
+                if not negative_texts:
+                    self.add_log("WARNING", "没有有效的负样本文本，跳过本次生成")
+                    return
+                
+                text = random.choice(negative_texts)
+                sample_type = "negative"
+            
+            # 生成临时文件名
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
+            clean_text = self._clean_text_for_filename(text)
+            filename = f"{sample_type}_{speaker_id:03d}_{clean_text}_{timestamp}.wav"
+            
+            # 创建临时目录
+            temp_dir = Path(tempfile.gettempdir()) / "realtime_tts"
+            temp_dir.mkdir(exist_ok=True)
+            output_file = temp_dir / filename
+            
+            # 生成TTS音频
+            success = self.tts_engine.synthesize(text, speaker_id, str(output_file))
+            
+            if success and output_file.exists():
+                # 播放音频
+                self.play_audio_file(str(output_file))
+                
+                # 记录文件名
+                self.realtime_filenames.append(filename)
+                self.realtime_count += 1
+                
+                # 更新状态显示
+                status_text = f"次数: {self.realtime_count} | 说话人: {speaker_id:03d} | 类型: {sample_type} | 文本: {text}"
+                self.realtime_status_text.SetValue(status_text)
+                
+                # 输出到主日志
+                self.add_log("INFO", f"实时播放 #{self.realtime_count}: {sample_type}_{speaker_id:03d} - {text}")
+                
+            else:
+                self.add_log("ERROR", f"TTS生成失败: {text}")
+                
+        except Exception as e:
+            self.add_log("ERROR", f"实时播放生成错误: {str(e)}")
+    
+    def play_audio_file(self, file_path):
+        """播放音频文件"""
+        try:
+            pygame.mixer.music.load(file_path)
+            pygame.mixer.music.play()
+        except Exception as e:
+            self.add_log("ERROR", f"音频播放失败: {str(e)}")
+    
+    def save_realtime_results(self):
+        """保存实时播放结果到文件"""
+        if not self.realtime_filenames:
+            return
+        
+        try:
+            # 创建输出目录
+            output_dir = Path("output") / "realtime_results"
+            output_dir.mkdir(parents=True, exist_ok=True)
+            
+            # 保存文件名列表
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            filenames_file = output_dir / f"realtime_filenames_{timestamp}.txt"
+            
+            with open(filenames_file, 'w', encoding='utf-8') as f:
+                for filename in self.realtime_filenames:
+                    f.write(filename + '\n')
+            
+            # 解析文件名并保存为JSON
+            parsed_data = []
+            for filename in self.realtime_filenames:
+                try:
+                    # 解析文件名格式: sample_type_speakerid_text_timestamp.wav
+                    name_without_ext = filename.replace('.wav', '')
+                    parts = name_without_ext.split('_')
+                    
+                    if len(parts) >= 4:
+                        sample_type = parts[0]  # positive 或 negative
+                        speaker_id = parts[1]   # 说话人ID
+                        
+                        # 提取文本部分（去除时间戳）
+                        # 时间戳格式: YYYYMMDD_HHMMSS_fff (3个部分)
+                        # 从后往前找，移除最后3个时间戳部分
+                        if len(parts) >= 6:  # 至少有sample_type, speaker_id, text, date, time, milliseconds
+                            text_parts = parts[2:-3]  # 排除sample_type, speaker_id和最后3个时间戳部分
+                        else:
+                            text_parts = parts[2:-1]  # 兼容旧格式
+                        text = '_'.join(text_parts)
+                        
+                        parsed_data.append({
+                            "filename": filename,
+                            "sample_type": sample_type,
+                            "speaker_id": speaker_id,
+                            "text": text,
+                            "audio_type": "original"  # 实时播放器只生成原始音频
+                        })
+                except Exception as e:
+                    self.add_log("WARNING", f"解析文件名失败: {filename} - {str(e)}")
+            
+            # 保存JSON文件
+            json_file = output_dir / f"realtime_parse_info_{timestamp}.json"
+            with open(json_file, 'w', encoding='utf-8') as f:
+                json.dump(parsed_data, f, ensure_ascii=False, indent=2)
+            
+            self.add_log("INFO", f"实时播放结果已保存:")
+            self.add_log("INFO", f"  文件名列表: {filenames_file}")
+            self.add_log("INFO", f"  解析信息: {json_file}")
+            
+        except Exception as e:
+            self.add_log("ERROR", f"保存实时播放结果失败: {str(e)}")
     
     # 菜单事件处理
     def on_speaker_settings(self, event):
