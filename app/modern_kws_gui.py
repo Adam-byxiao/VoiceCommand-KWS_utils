@@ -27,6 +27,7 @@ sys.path.insert(0, str(project_root))
 from kws_utils.utils.logger import get_logger
 from kws_utils.data_generator.modern_audio_augmenter import ModernAudioAugmenter
 from kws_utils.data_generator.noise_augmenter import AugmentationConfig
+from kws_utils.data_generator.rir_processor import RIRProcessor, RIRConfig
 
 # 现代化颜色主题
 class ModernTheme:
@@ -1063,11 +1064,14 @@ class AugmentSettingsDialog(wx.Dialog):
         """显示混响增强设置面板"""
         self.clear_settings_panel()
         
-        self.current_panel = wx.Panel(self.settings_panel)
+        # 使用ScrolledPanel替代普通Panel，添加滚动功能
+        self.current_panel = scrolled.ScrolledPanel(self.settings_panel)
+        self.current_panel.SetupScrolling(scroll_x=False, scroll_y=True)
+        self.current_panel.SetScrollRate(5, 20)
         sizer = wx.BoxSizer(wx.VERTICAL)
         
         # 标题
-        title = wx.StaticText(self.current_panel, label="混响增强设置")
+        title = wx.StaticText(self.current_panel, label="RIR混响增强设置")
         title_font = title.GetFont()
         title_font.SetPointSize(14)
         title_font.SetWeight(wx.FONTWEIGHT_BOLD)
@@ -1075,20 +1079,168 @@ class AugmentSettingsDialog(wx.Dialog):
         sizer.Add(title, 0, wx.ALL, 15)
         
         # 启用开关
-        self.enable_reverb = wx.CheckBox(self.current_panel, label="启用混响增强 (RIR)")
+        self.enable_reverb = wx.CheckBox(self.current_panel, label="启用RIR混响增强")
         self.enable_reverb.SetValue(self.settings.get('enable_reverb', True))
+        self.enable_reverb.Bind(wx.EVT_CHECKBOX, self.on_reverb_toggle)
         sizer.Add(self.enable_reverb, 0, wx.ALL, 10)
         
-        # 说明文本
-        info_text = wx.StaticText(self.current_panel, label="混响增强功能暂时使用默认设置。")
-        info_text.SetForegroundColour(wx.Colour(100, 100, 100))
-        sizer.Add(info_text, 0, wx.ALL, 10)
+        # RIR目录设置
+        rir_dir_box = wx.StaticBoxSizer(wx.VERTICAL, self.current_panel, "RIR数据目录")
+        
+        rir_dir_panel = wx.Panel(self.current_panel)
+        rir_dir_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        self.rir_dir_text = wx.TextCtrl(rir_dir_panel, value=self.settings.get('rir_dir', '../data/rir'), size=(300, -1))
+        rir_dir_sizer.Add(self.rir_dir_text, 1, wx.EXPAND | wx.RIGHT, 5)
+        
+        browse_btn = wx.Button(rir_dir_panel, label="浏览")
+        browse_btn.Bind(wx.EVT_BUTTON, self.on_browse_rir_dir)
+        rir_dir_sizer.Add(browse_btn, 0, wx.EXPAND)
+        
+        rir_dir_panel.SetSizer(rir_dir_sizer)
+        rir_dir_box.Add(rir_dir_panel, 0, wx.EXPAND | wx.ALL, 5)
+        sizer.Add(rir_dir_box, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # 房间大小选择
+        room_size_box = wx.StaticBoxSizer(wx.VERTICAL, self.current_panel, "房间大小")
+        
+        self.room_size_choice = wx.Choice(self.current_panel, choices=["all", "small", "medium", "large"])
+        self.room_size_choice.SetSelection(0)  # 默认选择"all"
+        current_room_size = self.settings.get('room_size', 'all')
+        if current_room_size in ["all", "small", "medium", "large"]:
+            self.room_size_choice.SetStringSelection(current_room_size)
+        
+        room_size_box.Add(self.room_size_choice, 0, wx.EXPAND | wx.ALL, 5)
+        sizer.Add(room_size_box, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # 混响强度设置
+        wet_level_box = wx.StaticBoxSizer(wx.VERTICAL, self.current_panel, "混响强度")
+        
+        wet_level_panel = wx.Panel(self.current_panel)
+        wet_level_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        self.wet_level_slider = wx.Slider(wet_level_panel, value=int(self.settings.get('wet_level', 0.5) * 100), 
+                                         minValue=0, maxValue=100, style=wx.SL_HORIZONTAL | wx.SL_LABELS)
+        wet_level_sizer.Add(self.wet_level_slider, 1, wx.EXPAND | wx.RIGHT, 10)
+        
+        self.wet_level_text = wx.StaticText(wet_level_panel, label=f"{self.settings.get('wet_level', 0.5):.2f}")
+        wet_level_sizer.Add(self.wet_level_text, 0, wx.ALIGN_CENTER_VERTICAL)
+        
+        self.wet_level_slider.Bind(wx.EVT_SLIDER, self.on_wet_level_change)
+        
+        wet_level_panel.SetSizer(wet_level_sizer)
+        wet_level_box.Add(wet_level_panel, 0, wx.EXPAND | wx.ALL, 5)
+        sizer.Add(wet_level_box, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # 合成RIR选项
+        synthetic_box = wx.StaticBoxSizer(wx.VERTICAL, self.current_panel, "合成RIR选项")
+        
+        self.enable_synthetic = wx.CheckBox(self.current_panel, label="启用合成RIR（当真实RIR文件不可用时）")
+        self.enable_synthetic.SetValue(self.settings.get('enable_synthetic_rir', True))
+        synthetic_box.Add(self.enable_synthetic, 0, wx.ALL, 5)
+        
+        sizer.Add(synthetic_box, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # 状态信息
+        self.rir_status_text = wx.StaticText(self.current_panel, label="状态: 未初始化")
+        self.rir_status_text.SetForegroundColour(wx.Colour(100, 100, 100))
+        sizer.Add(self.rir_status_text, 0, wx.ALL, 10)
+        
+        # 测试按钮
+        test_btn = wx.Button(self.current_panel, label="测试RIR效果")
+        test_btn.Bind(wx.EVT_BUTTON, self.on_test_rir)
+        sizer.Add(test_btn, 0, wx.ALL, 10)
         
         self.current_panel.SetSizer(sizer)
         
         # 重新布局
         self.settings_sizer.Add(self.current_panel, 1, wx.EXPAND)
         self.settings_panel.Layout()
+        
+        # 更新控件状态
+        self.update_reverb_controls()
+    
+    def on_reverb_toggle(self, event):
+        """混响开关切换事件"""
+        self.update_reverb_controls()
+    
+    def update_reverb_controls(self):
+        """更新混响控件状态"""
+        enabled = self.enable_reverb.GetValue()
+        if hasattr(self, 'rir_dir_text'):
+            self.rir_dir_text.Enable(enabled)
+        if hasattr(self, 'room_size_choice'):
+            self.room_size_choice.Enable(enabled)
+        if hasattr(self, 'wet_level_slider'):
+            self.wet_level_slider.Enable(enabled)
+        if hasattr(self, 'enable_synthetic'):
+            self.enable_synthetic.Enable(enabled)
+    
+    def on_browse_rir_dir(self, event):
+        """浏览RIR目录"""
+        dlg = wx.DirDialog(self, "选择RIR数据目录")
+        if dlg.ShowModal() == wx.ID_OK:
+            self.rir_dir_text.SetValue(dlg.GetPath())
+        dlg.Destroy()
+    
+    def on_wet_level_change(self, event):
+        """混响强度滑块变化事件"""
+        value = self.wet_level_slider.GetValue() / 100.0
+        self.wet_level_text.SetLabel(f"{value:.2f}")
+    
+    def on_test_rir(self, event):
+        """测试RIR效果"""
+        try:
+            # 创建RIR配置
+            rir_config = RIRConfig(
+                rir_dir=self.rir_dir_text.GetValue(),
+                enable_synthetic_rir=self.enable_synthetic.GetValue(),
+                wet_level=self.wet_level_slider.GetValue() / 100.0
+            )
+            
+            # 创建RIR处理器
+            rir_processor = RIRProcessor(rir_config)
+            
+            # 更新状态
+            summary = rir_processor.get_room_info_summary()
+            room_size = self.room_size_choice.GetStringSelection()
+            rir_count = summary["rir_counts"].get(room_size, 0)
+            
+            self.rir_status_text.SetLabel(f"状态: 已就绪 - {room_size}房间RIR数量: {rir_count}")
+            self.rir_status_text.SetForegroundColour(wx.Colour(0, 150, 0))
+            
+            # 生成测试音频
+            import numpy as np
+            duration = 1.0
+            sample_rate = 16000
+            frequency = 440
+            
+            t = np.linspace(0, duration, int(sample_rate * duration), False)
+            test_audio = 0.5 * np.sin(2 * np.pi * frequency * t)
+            
+            # 应用RIR
+            reverb_audio = rir_processor.apply_rir(
+                test_audio, 
+                room_size=room_size,
+                wet_level=rir_config.wet_level
+            )
+            
+            # 保存测试文件
+            import os
+            output_dir = "test_output"
+            os.makedirs(output_dir, exist_ok=True)
+            
+            import soundfile as sf
+            test_file = os.path.join(output_dir, f"rir_test_{room_size}.wav")
+            sf.write(test_file, reverb_audio, sample_rate)
+            
+            wx.MessageBox(f"RIR测试完成！\n房间大小: {room_size}\n混响强度: {rir_config.wet_level:.2f}\n测试文件: {test_file}", 
+                         "测试成功", wx.OK | wx.ICON_INFORMATION)
+            
+        except Exception as e:
+            self.rir_status_text.SetLabel(f"状态: 错误 - {str(e)}")
+            self.rir_status_text.SetForegroundColour(wx.Colour(200, 0, 0))
+            wx.MessageBox(f"RIR测试失败:\n{str(e)}", "测试失败", wx.OK | wx.ICON_ERROR)
     
     def on_augmentation_toggle(self, event):
         """音频增强总开关切换事件"""
@@ -1196,6 +1348,31 @@ class AugmentSettingsDialog(wx.Dialog):
         try:
             if hasattr(self, 'max_noise_amplitude') and self.max_noise_amplitude and not self.max_noise_amplitude.IsBeingDeleted():
                 self.settings['max_noise_amplitude'] = self.max_noise_amplitude.GetValue()
+        except (RuntimeError, AttributeError):
+            pass
+            
+        # 保存RIR设置
+        try:
+            if hasattr(self, 'rir_dir_text') and self.rir_dir_text and not self.rir_dir_text.IsBeingDeleted():
+                self.settings['rir_dir'] = self.rir_dir_text.GetValue()
+        except (RuntimeError, AttributeError):
+            pass
+            
+        try:
+            if hasattr(self, 'room_size_choice') and self.room_size_choice and not self.room_size_choice.IsBeingDeleted():
+                self.settings['room_size'] = self.room_size_choice.GetStringSelection()
+        except (RuntimeError, AttributeError):
+            pass
+            
+        try:
+            if hasattr(self, 'wet_level_slider') and self.wet_level_slider and not self.wet_level_slider.IsBeingDeleted():
+                self.settings['wet_level'] = self.wet_level_slider.GetValue() / 100.0
+        except (RuntimeError, AttributeError):
+            pass
+            
+        try:
+            if hasattr(self, 'enable_synthetic') and self.enable_synthetic and not self.enable_synthetic.IsBeingDeleted():
+                self.settings['enable_synthetic_rir'] = self.enable_synthetic.GetValue()
         except (RuntimeError, AttributeError):
             pass
         
@@ -1824,7 +2001,12 @@ class ModernKWSFrame(wx.Frame):
                 max_speed_factor=self.settings.get('max_speed_factor', 1.2),
                 noise_ids=self.settings.get('noise_ids', ["0001"]),
                 min_noise_amplitude=self.settings.get('min_noise_amplitude', 0.001),
-                max_noise_amplitude=self.settings.get('max_noise_amplitude', 0.015)
+                max_noise_amplitude=self.settings.get('max_noise_amplitude', 0.015),
+                # RIR相关参数
+                rir_dir=self.settings.get('rir_dir', '../data/rir'),
+                room_size=self.settings.get('room_size', 'all'),
+                wet_level=self.settings.get('wet_level', 0.5),
+                enable_synthetic_rir=self.settings.get('enable_synthetic_rir', True)
             )
             
             # 记录详细的增强器配置
@@ -1967,7 +2149,7 @@ class ModernKWSFrame(wx.Frame):
                                     
                                     # 其他增强类型
                                     if self.settings.get('enable_reverb', True):
-                                        augmentation_types.append(('reverb', None))
+                                        augmentation_types.append(('rir', None))
                                     if self.settings.get('enable_pitch_shift', True):
                                         augmentation_types.append(('pitch_shift', None))
                                     if self.settings.get('enable_time_stretch', True):
@@ -2023,8 +2205,17 @@ class ModernKWSFrame(wx.Frame):
                                             elif aug_type == "time_stretch" and "rate" in params:
                                                 rate = params["rate"]
                                                 param_suffix = f"_{rate}x"
+                                            elif aug_type == "rir":
+                                                # RIR增强使用更友好的文件名
+                                                param_suffix = ""
+                                                if "room_size" in params:
+                                                    param_suffix += f"_{params['room_size']}"
+                                                if "wet_level" in params:
+                                                    param_suffix += f"_wet{params['wet_level']:.1f}"
                                             
-                                            aug_filename = f"{base_name}_{aug_type}{param_suffix}.wav"
+                                            # 为RIR使用更友好的文件名
+                                            display_aug_type = "reverb" if aug_type == "rir" else aug_type
+                                            aug_filename = f"{base_name}_{display_aug_type}{param_suffix}.wav"
                                             aug_output_file = output_dir / aug_filename
                                             
                                             # 保存增强后的音频

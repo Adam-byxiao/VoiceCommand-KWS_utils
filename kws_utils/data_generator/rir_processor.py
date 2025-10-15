@@ -45,6 +45,10 @@ class RIRConfig:
             self.room_sizes = ["small", "medium", "large"]
         if self.rir_types is None:
             self.rir_types = ["simulated_rirs"]
+        
+        # 将相对路径转换为绝对路径
+        if self.rir_dir is not None:
+            self.rir_dir = os.path.abspath(self.rir_dir)
 
 
 class RIRProcessor:
@@ -80,7 +84,7 @@ class RIRProcessor:
     def _load_rir_files(self):
         """加载RIR文件"""
         if not self.config.rir_dir or not os.path.exists(self.config.rir_dir):
-            self.logger.warning("RIR目录不存在，将仅使用合成RIR")
+            self.logger.warning(f"RIR目录不存在: {self.config.rir_dir}")
             return
         
         try:
@@ -93,52 +97,98 @@ class RIRProcessor:
             
             # 统计总数
             total_rirs = sum(len(files) for files in self.rir_files.values() if isinstance(files, list))
-            self.logger.info(f"加载RIR文件总数: {total_rirs}")
+            self.logger.info(f"总共加载真实RIR文件: {total_rirs}")
+            
+            if total_rirs == 0:
+                self.logger.warning("未找到任何真实RIR文件，将仅使用合成RIR")
             
         except Exception as e:
             self.logger.error(f"加载RIR文件失败: {e}")
     
     def _load_room_rirs(self, room_dir: str, room_size: str):
         """加载特定房间大小的RIR文件"""
-        rir_list_file = os.path.join(room_dir, "rir_list")
-        
-        if os.path.exists(rir_list_file):
-            # 从rir_list文件加载
-            self._load_from_rir_list(rir_list_file, room_size)
-        else:
-            # 直接扫描目录
-            self._scan_directory_for_rirs(room_dir, room_size)
+        try:
+            rir_list_file = os.path.join(room_dir, "rir_list")
+            
+            if os.path.exists(rir_list_file):
+                # 从rir_list文件加载
+                loaded_count = self._load_from_rir_list(rir_list_file, room_size)
+                self.logger.info(f"从rir_list加载{room_size}房间RIR: {loaded_count}个")
+            else:
+                # 直接扫描目录
+                loaded_count = self._scan_directory_for_rirs(room_dir, room_size)
+                self.logger.info(f"从目录扫描加载{room_size}房间RIR: {loaded_count}个")
+        except Exception as e:
+            self.logger.error(f"加载{room_size}房间RIR时出错: {e}")
     
-    def _load_from_rir_list(self, rir_list_file: str, room_size: str):
-        """从rir_list文件加载RIR路径"""
+    def _load_from_rir_list(self, rir_list_file: str, room_size: str) -> int:
+        """从rir_list文件加载RIR路径，返回加载的文件数量"""
+        loaded_count = 0
         try:
             with open(rir_list_file, 'r', encoding='utf-8') as f:
-                for line in f:
-                    line = line.strip()
-                    if line and not line.startswith('#'):
-                        # 解析rir_list格式
-                        parts = line.split()
-                        if len(parts) >= 6:  # --rir-id xxx --room-id xxx path
-                            rir_path = parts[-1]  # 最后一部分是路径
-                            
-                            # 尝试不同的路径组合
-                            possible_paths = [
-                                rir_path,  # 原始路径
-                                os.path.join(self.config.rir_dir, rir_path),  # 相对于rir_dir
-                                os.path.join(os.path.dirname(rir_list_file), 
-                                           os.path.basename(rir_path))  # 同目录下
-                            ]
-                            
-                            for path in possible_paths:
-                                if os.path.exists(path):
-                                    self.rir_files[room_size].append(path)
-                                    self.rir_files["all"].append(path)
-                                    break
+                lines = f.readlines()
             
-            self.logger.info(f"从rir_list加载{room_size}房间RIR: {len(self.rir_files[room_size])}")
+            rir_dir = os.path.dirname(rir_list_file)
             
+            for line in lines:
+                line = line.strip()
+                if not line or line.startswith('#'):
+                    continue
+                
+                # 解析rir_list行格式: --rir-id ID --room-id ROOM_ID PATH
+                # 提取实际的文件路径（最后一个部分）
+                parts = line.split()
+                if len(parts) < 3:
+                    continue
+                
+                # 找到文件路径（通常是最后一个不以--开头的部分）
+                file_path = None
+                for part in reversed(parts):
+                    if not part.startswith('--') and (part.endswith('.wav') or part.endswith('.flac')):
+                        file_path = part
+                        break
+                
+                if not file_path:
+                    continue
+                
+                if room_size not in self.rir_files:
+                    self.rir_files[room_size] = []
+                
+                # 处理RIRS_NOISES路径前缀，映射到实际结构
+                if file_path.startswith('RIRS_NOISES/'):
+                    # 解析路径: RIRS_NOISES/simulated_rirs/largeroom/Room001/Room001-00001.wav
+                    # 映射到实际结构: largeroom/Room001/Room001-00001.wav
+                    path_parts = file_path.split('/')
+                    if len(path_parts) >= 4 and path_parts[1] == 'simulated_rirs':
+                        # 提取房间类型、房间名和文件名
+                        room_type = path_parts[2]  # smallroom, mediumroom, largeroom
+                        room_name = path_parts[3]  # Room001, Room002, etc.
+                        file_name = path_parts[4]  # Room001-00001.wav
+                        
+                        # 映射到实际目录结构
+                        mapped_path = os.path.join(self.config.rir_dir, room_type, room_name, file_name)
+                        # 规范化路径分隔符
+                        mapped_path = os.path.normpath(mapped_path)
+                        self.rir_files[room_size].append(mapped_path)
+                        loaded_count += 1
+                    else:
+                        # 其他RIRS_NOISES路径，直接映射
+                        relative_path = file_path.replace('RIRS_NOISES/', '')
+                        mapped_path = os.path.join(self.config.rir_dir, relative_path)
+                        mapped_path = os.path.normpath(mapped_path)
+                        self.rir_files[room_size].append(mapped_path)
+                        loaded_count += 1
+                else:
+                    # 直接使用原始路径
+                    full_path = os.path.join(self.config.rir_dir, file_path)
+                    full_path = os.path.normpath(full_path)
+                    self.rir_files[room_size].append(full_path)
+                    loaded_count += 1
+                    
         except Exception as e:
-            self.logger.error(f"从rir_list加载失败: {e}")
+            self.logger.error(f"读取rir_list文件失败: {e}")
+        
+        return loaded_count
     
     def _scan_directory_for_rirs(self, room_dir: str, room_size: str):
         """扫描目录查找RIR文件"""
@@ -275,15 +325,23 @@ class RIRProcessor:
         # 收集可用的RIR
         available_rirs = []
         
-        # 添加真实RIR文件
-        if room_size in self.rir_files and self.rir_files[room_size]:
-            available_rirs.extend([("file", path) for path in self.rir_files[room_size]])
+        # 确定要搜索的房间大小
+        if room_size == "all":
+            search_sizes = self.get_available_room_sizes()
+        else:
+            search_sizes = [room_size]
         
-        # 添加合成RIR
-        if (self.config.enable_synthetic_rir and 
-            room_size in self.synthetic_rirs and 
-            self.synthetic_rirs[room_size]):
-            available_rirs.extend([("synthetic", rir) for rir in self.synthetic_rirs[room_size]])
+        # 从指定的房间大小中收集RIR
+        for size in search_sizes:
+            # 添加真实RIR文件
+            if size in self.rir_files and self.rir_files[size]:
+                available_rirs.extend([("file", path) for path in self.rir_files[size]])
+            
+            # 添加合成RIR
+            if (self.config.enable_synthetic_rir and 
+                size in self.synthetic_rirs and 
+                self.synthetic_rirs[size]):
+                available_rirs.extend([("synthetic", rir) for rir in self.synthetic_rirs[size]])
         
         if not available_rirs:
             self.logger.warning(f"没有可用的{room_size}房间RIR")
@@ -379,6 +437,25 @@ class RIRProcessor:
             summary["rir_counts"][size] = self.get_rir_count(size)
         
         return summary
+    
+    def get_summary(self) -> str:
+        """获取RIR处理器摘要信息"""
+        total_real_rirs = sum(len(rirs) for size, rirs in self.rir_files.items() if size != "all")
+        total_synthetic_rirs = sum(len(rirs) for rirs in self.synthetic_rirs.values())
+        
+        summary_lines = [
+            f"RIR处理器摘要:",
+            f"  真实RIR文件: {total_real_rirs}",
+            f"  合成RIR: {total_synthetic_rirs}",
+            f"  房间大小分布:"
+        ]
+        
+        for size in ["small", "medium", "large"]:
+            real_count = len(self.rir_files.get(size, []))
+            synthetic_count = len(self.synthetic_rirs.get(size, []))
+            summary_lines.append(f"    {size}: 真实={real_count}, 合成={synthetic_count}")
+        
+        return "\n".join(summary_lines)
 
 
 def main():

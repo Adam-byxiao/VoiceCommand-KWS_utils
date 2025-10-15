@@ -24,6 +24,14 @@ except ImportError:
     AUDIOMENTATIONS_AVAILABLE = False
     logging.warning("audiomentations库未安装，音频增强功能将被禁用")
 
+# 导入RIR处理器
+try:
+    from .rir_processor import RIRProcessor, RIRConfig
+    RIR_PROCESSOR_AVAILABLE = True
+except ImportError:
+    RIR_PROCESSOR_AVAILABLE = False
+    logging.warning("RIR处理器不可用")
+
 
 class AddSpecificNoise:
     """添加指定的噪声文件"""
@@ -119,7 +127,12 @@ class ModernAudioAugmenter:
                  # 噪声相关参数
                  noise_ids: List[str] = None,  # 选中的噪声ID列表
                  min_noise_amplitude: float = 0.001,
-                 max_noise_amplitude: float = 0.015):
+                 max_noise_amplitude: float = 0.015,
+                 # RIR相关参数
+                 rir_dir: str = "../data/rir",
+                 room_size: str = "all",
+                 wet_level: float = 0.5,
+                 enable_synthetic_rir: bool = True):
         """
         初始化现代音频增强器
         
@@ -139,6 +152,10 @@ class ModernAudioAugmenter:
             noise_ids: 选中的噪声ID列表
             min_noise_amplitude: 最小噪声振幅
             max_noise_amplitude: 最大噪声振幅
+            rir_dir: RIR数据目录路径
+            room_size: 房间大小选择 ("all", "small", "medium", "large")
+            wet_level: 混响强度 (0.0-1.0)
+            enable_synthetic_rir: 是否启用合成RIR
         """
         
         # 噪声ID映射表
@@ -171,6 +188,27 @@ class ModernAudioAugmenter:
         self.noise_ids = noise_ids if noise_ids is not None else []
         self.min_noise_amplitude = min_noise_amplitude
         self.max_noise_amplitude = max_noise_amplitude
+        
+        # RIR参数
+        self.rir_dir = rir_dir
+        self.room_size = room_size
+        self.wet_level = wet_level
+        self.enable_synthetic_rir = enable_synthetic_rir
+        
+        # 初始化RIR处理器
+        self.rir_processor = None
+        if self.enable_rir and RIR_PROCESSOR_AVAILABLE:
+            try:
+                rir_config = RIRConfig(
+                    rir_dir=rir_dir,
+                    enable_synthetic_rir=enable_synthetic_rir,
+                    wet_level=wet_level
+                )
+                self.rir_processor = RIRProcessor(rir_config)
+                logging.info(f"RIR处理器初始化成功 - 目录: {rir_dir}")
+            except Exception as e:
+                logging.warning(f"RIR处理器初始化失败: {e}")
+                self.enable_rir = False
         
         if not AUDIOMENTATIONS_AVAILABLE:
             logging.error("audiomentations库未安装，无法使用音频增强功能")
@@ -422,11 +460,19 @@ class ModernAudioAugmenter:
                 # 应用其他类型的增强
                 augmented_audio = self.augmenters[augmentation_type](augmented_audio, sample_rate=self.sample_rate)
                 
-            elif augmentation_type == "rir" and self.enable_rir and hasattr(self, 'synthetic_rirs'):
+            elif augmentation_type == "rir" and self.enable_rir:
                 # 应用RIR增强
-                rir = random.choice(self.synthetic_rirs)
-                augmented_audio = self._apply_rir(augmented_audio, rir)
-                params['rir_type'] = 'synthetic'
+                if self.rir_processor:
+                    # 使用新的RIR处理器
+                    augmented_audio = self.rir_processor.apply_rir(augmented_audio, self.room_size)
+                    params['rir_type'] = 'processed'
+                    params['room_size'] = self.room_size
+                    params['wet_level'] = self.wet_level
+                elif hasattr(self, 'synthetic_rirs'):
+                    # 回退到旧的合成RIR
+                    rir = random.choice(self.synthetic_rirs)
+                    augmented_audio = self._apply_rir(augmented_audio, rir)
+                    params['rir_type'] = 'synthetic'
             
             # 确保输出在合理范围内
             if np.max(np.abs(augmented_audio)) > 1.0:

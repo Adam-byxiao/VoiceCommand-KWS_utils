@@ -585,7 +585,7 @@ class KWSDataGeneratorUI:
             with col1:
                 rir_dir = st.text_input(
                     "RIR文件目录",
-                    value="data/rir",
+                    value="../data/rir",
                     key="rir_dir"
                 )
                 
@@ -909,7 +909,7 @@ class KWSDataGeneratorUI:
             from kws_utils.data_generator.noise_augmenter import AugmentationConfig
             augmentation_config = AugmentationConfig(
                 noise_dir=st.session_state.get('noise_dir', 'data/noise'),
-                rir_dir=st.session_state.get('rir_dir', 'data/rir'),
+                rir_dir=st.session_state.get('rir_dir', '../data/rir'),
                 sample_rate=config['sample_rate'],
                 enable_noise=config.get('enable_noise', True),
                 enable_rir=config.get('enable_rir', False),
@@ -1213,7 +1213,7 @@ class KWSDataGeneratorUI:
             
             temp_config = AugmentationConfig(
                 noise_dir=st.session_state.get('noise_dir', 'data/noise'),
-                rir_dir=st.session_state.get('rir_dir', 'data/rir'),
+                rir_dir=st.session_state.get('rir_dir', '../data/rir'),
                 sample_rate=st.session_state.get('sample_rate', 16000),
                 enable_noise=st.session_state.get('enable_noise', True),
                 enable_rir=st.session_state.get('enable_rir', False),
@@ -1465,7 +1465,7 @@ class KWSDataGeneratorUI:
             with col1:
                 rir_dir = st.text_input(
                     "RIR文件目录",
-                    value="data/rir",
+                    value="../data/rir",
                     key="rir_dir"
                 )
                 
