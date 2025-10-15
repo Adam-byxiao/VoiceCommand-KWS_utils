@@ -2151,7 +2151,7 @@ class ModernKWSFrame(wx.Frame):
                                         "filename": filename,
                                         "duration": duration,
                                         "sample_rate": sample_rate,
-                                        "timestamp": timestamp,
+                                        "text_content": text_for_filename,
                                         "sample_type": sample_type
                                     }
                                     self.audio_sequence_map.setdefault(sample_type, []).append(sequence_info)
@@ -2274,7 +2274,7 @@ class ModernKWSFrame(wx.Frame):
                                                         "filename": aug_filename,
                                                         "duration": aug_duration,
                                                         "sample_rate": sample_rate,
-                                                        "timestamp": timestamp,
+                                                        "text_content": text_for_filename,
                                                         "sample_type": sample_type,
                                                         "augmentation_type": display_aug_type,
                                                         "augmentation_params": params
