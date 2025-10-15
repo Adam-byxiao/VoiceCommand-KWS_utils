@@ -16,6 +16,8 @@
 - **音频增强**: 重采样、归一化、静音去除
 - **特征提取**: MFCC、梅尔频谱等特征
 - **质量分析**: 音频统计和质量评估
+- **音频拼接**: 自动拼接TTS样本，生成完整测试音频
+- **序列文档**: 生成详细的播放顺序和时间轴信息
 
 ### 🧪 测试控制
 - **音频播放**: 精确的播放控制和时间戳记录
@@ -297,6 +299,59 @@ test_case = TestCase(
 # 运行测试
 result = controller.run_single_test(test_case)
 print(f"测试结果: {result.actual_result}, 置信度: {result.confidence}")
+```
+
+### 4. 音频拼接功能
+
+新增的音频拼接功能可以将所有TTS生成的唤醒词样本拼接成完整的测试音频文件，并生成详细的播放顺序文档。
+
+#### 功能特点
+- **自动拼接**: 将正向和负向样本分别拼接成 `all_positive.wav` 和 `all_negative.wav`
+- **总拼接文件**: 生成包含所有样本的 `all_prompts.wav` 文件
+- **序列文档**: 生成JSON格式的播放顺序文档，包含时间轴和内容信息
+- **智能处理**: 自动重采样、单声道转换、添加静音间隔
+
+#### 输出文件结构
+```
+output/
+├── 时间戳目录/
+│   ├── positive/
+│   │   ├── all_positive.wav           # 正向拼接音频
+│   │   └── all_positive_sequence.json # 正向序列文档
+│   ├── negative/
+│   │   ├── all_negative.wav           # 负向拼接音频
+│   │   └── all_negative_sequence.json # 负向序列文档
+│   ├── all_prompts.wav                # 总拼接音频
+│   └── all_prompts_sequence.json      # 总序列文档
+```
+
+#### 序列文档格式
+```json
+{
+  "audio_file": "all_prompts.wav",
+  "total_duration": 45.6,
+  "sample_rate": 22050,
+  "segments": [
+    {
+      "index": 1,
+      "start_time": 0.0,
+      "end_time": 1.2,
+      "duration": 1.2,
+      "text": "Hey Vibe",
+      "speaker_id": 0,
+      "sample_type": "positive"
+    }
+  ]
+}
+```
+
+#### 使用方法
+1. 在GUI界面中输入正向和负向文本
+2. 点击"开始生成"按钮进行批量生成
+3. 系统自动生成拼接音频和序列文档
+4. 使用 `all_prompts.wav` 进行快速测试播放
+
+详细使用说明请参考：[音频拼接功能使用指南.md](音频拼接功能使用指南.md)
 ```
 
 ## 📖 详细使用指南

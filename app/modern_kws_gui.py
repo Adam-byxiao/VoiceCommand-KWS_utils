@@ -1556,6 +1556,12 @@ class ModernKWSFrame(wx.Frame):
         self.tts_engine = TTSEngine()
         self.latest_positive_file = None
         self.latest_negative_file = None
+        # 拼接大音频缓冲区与锁
+        self.concat_audio_map = {"positive": [], "negative": []}  # 每项为(audio_array, sample_rate)
+        self.concat_lock = threading.Lock()
+        
+        # 音频序列记录缓冲区，用于生成序列文档
+        self.audio_sequence_map = {"positive": [], "negative": []}  # 每项为序列信息字典
         
         # 音频增强器
         self.audio_augmenter = None
@@ -1737,6 +1743,14 @@ class ModernKWSFrame(wx.Frame):
         
         # 逆向提示词区域
         self.create_negative_section(tts_panel, tts_sizer)
+
+        # 底部批量生成按钮
+        all_btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        self.generate_all_btn = ModernButton(tts_panel, label="开始生成", primary=True)
+        self.generate_all_btn.Bind(wx.EVT_BUTTON, self.on_generate_all)
+        all_btn_sizer.AddStretchSpacer()
+        all_btn_sizer.Add(self.generate_all_btn, 0)
+        tts_sizer.Add(all_btn_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 20)
         
         tts_panel.SetSizer(tts_sizer)
         sizer.Add(tts_panel, 1, wx.EXPAND | wx.RIGHT, 10)
@@ -2012,6 +2026,39 @@ class ModernKWSFrame(wx.Frame):
         
         self.add_log("INFO", f"开始生成负向样本: {text}")
         self.generate_samples(text, "negative")
+
+    def on_generate_all(self, event):
+        """批量生成正向与负向样本，并输出到时间戳目录"""
+        pos_text = self.positive_text.GetRealValue().strip()
+        neg_text = self.negative_text.GetRealValue().strip()
+        if not pos_text and not neg_text:
+            self.add_log("WARNING", "请输入至少一个正向或逆向提示词")
+            wx.MessageBox("请输入至少一个正向或逆向提示词", "提示", wx.OK | wx.ICON_WARNING)
+            return
+
+        # 设置时间戳输出根目录
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.current_output_root = project_root / "output" / timestamp
+        self.add_log("INFO", f"批量生成输出目录: {self.current_output_root}")
+
+        # 标记批量模式并禁用按钮
+        self.batch_generation_active = True
+        self.batch_pending_types = set()
+        if pos_text:
+            self.batch_pending_types.add("positive")
+        if neg_text:
+            self.batch_pending_types.add("negative")
+
+        self.generate_all_btn.Enable(False)
+        self.generate_positive_btn.Enable(False)
+        self.generate_negative_btn.Enable(False)
+        self.update_status("开始批量生成（正向+逆向）...")
+
+        # 分别启动生成任务，共享同一输出根目录
+        if pos_text:
+            self.generate_samples(pos_text, "positive")
+        if neg_text:
+            self.generate_samples(neg_text, "negative")
     
     def generate_samples(self, text, sample_type):
         """生成样本"""
@@ -2063,8 +2110,11 @@ class ModernKWSFrame(wx.Frame):
                 else:
                     self.add_log("INFO", f"准备生成 {len(lines)} 个文本 × {len(speaker_ids)} 个说话人 = {total_samples} 个{sample_type}样本")
                 
-                # 创建输出目录
-                output_dir = project_root / "output" / sample_type
+                # 创建输出目录（支持批量模式的时间戳根目录）
+                base_output_root = getattr(self, 'current_output_root', None)
+                if base_output_root is None:
+                    base_output_root = project_root / "output"
+                output_dir = base_output_root / sample_type
                 output_dir.mkdir(parents=True, exist_ok=True)
                 self.add_log("DEBUG", f"输出目录: {output_dir}")
                 
@@ -2073,21 +2123,47 @@ class ModernKWSFrame(wx.Frame):
                         current_sample += 1
                         self.add_log("DEBUG", f"正在生成第 {current_sample}/{total_samples} 个样本: 说话人{speaker_id} - {line}")
                         
-                        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                        filename = f"{sample_type}_{speaker_id:03d}_{timestamp}_{i:02d}.wav"
+                        # 清理文本内容用于文件名
+                        text_for_filename = self._clean_text_for_filename(line)
+                        filename = f"{sample_type}_{speaker_id:03d}_{text_for_filename}_{i:02d}.wav"
                         output_file = output_dir / filename
                         
                         if self.tts_engine.synthesize(line, speaker_id, str(output_file)):
                             success_count += 1
                             self.add_log("DEBUG", f"成功生成基础音频: {filename}")
+                            # 读取原始音频并追加到拼接缓冲区（无论是否启用增强）
+                            try:
+                                audio_data, sample_rate = sf.read(str(output_file))
+                                if isinstance(audio_data, np.ndarray) and audio_data.ndim > 1:
+                                    audio_data = audio_data.mean(axis=1)
+                                
+                                # 计算音频时长
+                                duration = len(audio_data) / sample_rate
+                                
+                                with self.concat_lock:
+                                    self.concat_audio_map.setdefault(sample_type, []).append((audio_data, sample_rate))
+                                    
+                                    # 记录序列信息
+                                    sequence_info = {
+                                        "index": len(self.audio_sequence_map[sample_type]),
+                                        "text": line,
+                                        "speaker_id": speaker_id,
+                                        "filename": filename,
+                                        "duration": duration,
+                                        "sample_rate": sample_rate,
+                                        "timestamp": timestamp,
+                                        "sample_type": sample_type
+                                    }
+                                    self.audio_sequence_map.setdefault(sample_type, []).append(sequence_info)
+                                    
+                            except Exception as e:
+                                self.add_log("WARNING", f"拼接缓冲追加失败 {filename}: {e}")
                             
                             # 应用音频增强 - 生成多个增强版本
                             if self.settings.get('enable_augmentation', False) and self.audio_augmenter is not None:
                                 try:
                                     self.add_log("DEBUG", f"正在为 {filename} 生成增强版本...")
-                                    
-                                    # 读取原始音频
-                                    audio_data, sample_rate = sf.read(str(output_file))
+                                    # 使用前面读取的基础音频做增强
                                     
                                     # 定义增强类型列表
                                     augmentation_types = []
@@ -2178,6 +2254,36 @@ class ModernKWSFrame(wx.Frame):
                                             success_count += 1
                                             self.add_log("DEBUG", f"成功生成增强音频: {aug_filename}")
                                             
+                                            # 将增强音频也添加到拼接缓冲区
+                                            try:
+                                                # 确保音频是单声道
+                                                if isinstance(augmented_audio, np.ndarray) and augmented_audio.ndim > 1:
+                                                    augmented_audio = augmented_audio.mean(axis=1)
+                                                
+                                                # 计算音频时长
+                                                aug_duration = len(augmented_audio) / sample_rate
+                                                
+                                                with self.concat_lock:
+                                                    self.concat_audio_map.setdefault(sample_type, []).append((augmented_audio, sample_rate))
+                                                    
+                                                    # 记录增强音频的序列信息
+                                                    aug_sequence_info = {
+                                                        "index": len(self.audio_sequence_map[sample_type]),
+                                                        "text": line,
+                                                        "speaker_id": speaker_id,
+                                                        "filename": aug_filename,
+                                                        "duration": aug_duration,
+                                                        "sample_rate": sample_rate,
+                                                        "timestamp": timestamp,
+                                                        "sample_type": sample_type,
+                                                        "augmentation_type": display_aug_type,
+                                                        "augmentation_params": params
+                                                    }
+                                                    self.audio_sequence_map.setdefault(sample_type, []).append(aug_sequence_info)
+                                                    
+                                            except Exception as e:
+                                                self.add_log("WARNING", f"增强音频拼接缓冲追加失败 {aug_filename}: {e}")
+                                            
                                         except Exception as e:
                                             self.add_log("WARNING", f"生成 {aug_type} 增强失败 {filename}: {e}")
                                     
@@ -2220,21 +2326,528 @@ class ModernKWSFrame(wx.Frame):
                 self.play_positive_btn.Enable(True)
             else:
                 self.play_negative_btn.Enable(True)
+            # 写出该类型的大音频文件
+            try:
+                base_output_root = getattr(self, 'current_output_root', None)
+                if base_output_root is None:
+                    base_output_root = project_root / "output"
+                output_dir = base_output_root / sample_type
+                self._write_concatenated_audio(sample_type, output_dir)
+            except Exception as e:
+                self.add_log("WARNING", f"写出拼接音频失败({sample_type}): {e}")
         else:
             message = f"{sample_type}样本生成部分失败: {success_count}/{total_count}"
             self.update_status(message)
             self.add_log("WARNING", message)
             wx.MessageBox(f"{sample_type}样本生成部分失败\n成功: {success_count}/{total_count}", "警告", wx.OK | wx.ICON_WARNING)
+
+        # 批量模式：全部完成后再启用批量按钮，并提示汇总信息
+        if getattr(self, 'batch_generation_active', False):
+            try:
+                if hasattr(self, 'batch_pending_types') and sample_type in self.batch_pending_types:
+                    self.batch_pending_types.remove(sample_type)
+                if not self.batch_pending_types:
+                    # 两类均完成
+                    self.batch_generation_active = False
+                    if hasattr(self, 'generate_all_btn'):
+                        self.generate_all_btn.Enable(True)
+                    final_root = getattr(self, 'current_output_root', project_root / "output")
+                    # 批量模式下写出混合拼接音频
+                    try:
+                        self._write_mixed_concatenated_audio_from_files(final_root)
+                    except Exception as e:
+                        self.add_log("WARNING", f"写出混合拼接音频失败: {e}")
+                    # 重置当前输出根目录
+                    self.current_output_root = None
+                    wx.MessageBox(f"所有样本生成完成！\n输出目录: {final_root}", "完成", wx.OK | wx.ICON_INFORMATION)
+            except Exception:
+                # 安全兜底，不影响正常流程
+                pass
     
     def on_generation_error(self, error_msg):
         """生成错误回调"""
         # 重新启用按钮
         self.generate_positive_btn.Enable(True)
         self.generate_negative_btn.Enable(True)
+        if hasattr(self, 'generate_all_btn'):
+            self.generate_all_btn.Enable(True)
+        self.batch_generation_active = False
+        self.current_output_root = None
         
         self.add_log("ERROR", f"生成失败: {error_msg}")
         self.update_status("生成失败")
         wx.MessageBox(f"生成失败: {error_msg}", "错误", wx.OK | wx.ICON_ERROR)
+
+    # ====== 拼接音频相关方法 ======
+    def _clean_text_for_filename(self, text: str, max_length: int = 30) -> str:
+        """清理文本内容，使其适合作为文件名"""
+        import re
+        # 移除或替换不适合文件名的字符
+        cleaned = re.sub(r'[<>:"/\\|?*]', '', text)  # 移除Windows不允许的字符
+        cleaned = re.sub(r'[^\w\s-]', '', cleaned)  # 只保留字母、数字、空格和连字符
+        cleaned = re.sub(r'\s+', '_', cleaned.strip())  # 将空格替换为下划线
+        cleaned = cleaned.strip('_')  # 移除首尾的下划线
+        
+        # 限制长度
+        if len(cleaned) > max_length:
+            cleaned = cleaned[:max_length].rstrip('_')
+        
+        # 如果清理后为空，使用默认名称
+        if not cleaned:
+            cleaned = "audio"
+            
+        return cleaned
+
+    def _resample_audio(self, audio: np.ndarray, orig_sr: int, target_sr: int) -> np.ndarray:
+        """使用线性插值进行简易重采样（无依赖），仅用于保证拼接采样率一致"""
+        if orig_sr == target_sr:
+            return audio
+        if audio.size == 0:
+            return audio
+        duration = audio.shape[0] / float(orig_sr)
+        target_len = int(round(duration * target_sr))
+        # 构造索引并插值
+        x = np.linspace(0, audio.shape[0] - 1, num=audio.shape[0])
+        xp = np.linspace(0, audio.shape[0] - 1, num=target_len)
+        return np.interp(xp, x, audio).astype(audio.dtype)
+
+    def _write_concatenated_audio(self, sample_type: str, output_dir: Path):
+        """将某一类型的基础TTS音频拼接并写出为 all_<type>.wav，并生成序列文档"""
+        with self.concat_lock:
+            segments = list(self.concat_audio_map.get(sample_type, []))
+            sequence_info = list(self.audio_sequence_map.get(sample_type, []))
+        if not segments:
+            self.add_log("INFO", f"无可拼接的{sample_type}基础音频，跳过写出")
+            return
+        # 目标采样率优先使用设置中的采样率
+        target_sr = int(self.settings.get('sample_rate', 22050))
+        gap_seconds = 0.3
+        gap = np.zeros(int(target_sr * gap_seconds), dtype=np.float32)
+        concat_list = []
+        sequence_doc = {
+            "audio_file": f"all_{sample_type}.wav",
+            "sample_type": sample_type,
+            "total_duration": 0.0,
+            "sample_rate": target_sr,
+            "gap_duration": gap_seconds,
+            "segments": []
+        }
+        
+        current_time = 0.0
+        for i, ((audio, sr), seq_info) in enumerate(zip(segments, sequence_info)):
+            # 统一到单声道并重采样到目标采样率
+            if isinstance(audio, np.ndarray) and audio.ndim > 1:
+                audio = audio.mean(axis=1)
+            audio = audio.astype(np.float32)
+            audio_rs = self._resample_audio(audio, sr, target_sr)
+            
+            # 计算重采样后的时长
+            duration = len(audio_rs) / target_sr
+            
+            # 添加到序列文档
+            segment_info = {
+                "index": i + 1,
+                "start_time": current_time,
+                "end_time": current_time + duration,
+                "duration": duration,
+                "text": seq_info.get("text", ""),
+                "speaker_id": seq_info.get("speaker_id", 0),
+                "original_file": seq_info.get("filename", ""),
+                "timestamp": seq_info.get("timestamp", "")
+            }
+            sequence_doc["segments"].append(segment_info)
+            
+            concat_list.append(audio_rs)
+            current_time += duration
+            
+            # 添加间隔（除了最后一个）
+            if i < len(segments) - 1:
+                concat_list.append(gap)
+                current_time += gap_seconds
+        
+        sequence_doc["total_duration"] = current_time
+        
+        # 拼接并写出音频
+        full_audio = np.concatenate(concat_list) if concat_list else np.array([], dtype=np.float32)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        out_path = output_dir / f"all_{sample_type}.wav"
+        sf.write(str(out_path), full_audio, target_sr)
+        self.add_log("INFO", f"已写出拼接音频: {out_path}")
+        
+        # 写出序列文档
+        sequence_json_path = output_dir / f"all_{sample_type}_sequence.json"
+        with open(sequence_json_path, 'w', encoding='utf-8') as f:
+            json.dump(sequence_doc, f, ensure_ascii=False, indent=2)
+        self.add_log("INFO", f"已写出序列文档: {sequence_json_path}")
+        
+        # 清理已写出数据，避免后续重复累加
+        with self.concat_lock:
+            self.concat_audio_map[sample_type].clear()
+            self.audio_sequence_map[sample_type].clear()
+
+    def _write_mixed_concatenated_audio(self, output_dir: Path):
+        """写出混合拼接的音频文件和简化的序列文档"""
+        # 收集所有positive和negative音频
+        all_audios = []
+        all_sequences = []
+        
+        with self.concat_lock:
+            # 添加positive音频
+            if "positive" in self.concat_audio_map:
+                positive_segments = list(self.concat_audio_map["positive"])
+                positive_sequences = list(self.audio_sequence_map["positive"])
+                for i, ((audio, sr), seq_info) in enumerate(zip(positive_segments, positive_sequences)):
+                    all_audios.append((audio, sr, "positive"))
+                    all_sequences.append({
+                        "sample_type": "positive",
+                        "speaker_id": seq_info.get("speaker_id", 0),
+                        "text": seq_info.get("text", ""),
+                        "filename": seq_info.get("filename", ""),
+                        "timestamp": seq_info.get("timestamp", "")
+                    })
+            
+            # 添加negative音频
+            if "negative" in self.concat_audio_map:
+                negative_segments = list(self.concat_audio_map["negative"])
+                negative_sequences = list(self.audio_sequence_map["negative"])
+                for i, ((audio, sr), seq_info) in enumerate(zip(negative_segments, negative_sequences)):
+                    all_audios.append((audio, sr, "negative"))
+                    all_sequences.append({
+                        "sample_type": "negative",
+                        "speaker_id": seq_info.get("speaker_id", 0),
+                        "text": seq_info.get("text", ""),
+                        "filename": seq_info.get("filename", ""),
+                        "timestamp": seq_info.get("timestamp", "")
+                    })
+        
+        if not all_audios:
+            self.add_log("INFO", "无可拼接的音频，跳过混合拼接")
+            return
+        
+        # 目标采样率
+        target_sr = int(self.settings.get('sample_rate', 22050))
+        
+        # 重采样所有音频到统一采样率
+        resampled_audios = []
+        for audio, sr, sample_type in all_audios:
+            # 统一到单声道
+            if isinstance(audio, np.ndarray) and audio.ndim > 1:
+                audio = audio.mean(axis=1)
+            audio = audio.astype(np.float32)
+            
+            if sr != target_sr:
+                resampled_audio = self._resample_audio(audio, sr, target_sr)
+            else:
+                resampled_audio = audio
+            resampled_audios.append(resampled_audio)
+        
+        # 添加静音间隔（2秒）
+        silence_duration = 2.0
+        silence_samples = int(silence_duration * target_sr)
+        silence = np.zeros(silence_samples, dtype=np.float32)
+        
+        # 拼接音频
+        concatenated_parts = []
+        for i, audio in enumerate(resampled_audios):
+            concatenated_parts.append(audio)
+            if i < len(resampled_audios) - 1:  # 不在最后一个音频后添加静音
+                concatenated_parts.append(silence)
+        
+        concatenated_audio = np.concatenate(concatenated_parts)
+        
+        # 写出音频文件
+        output_dir.mkdir(parents=True, exist_ok=True)
+        output_file = output_dir / "all_mixed_samples.wav"
+        sf.write(str(output_file), concatenated_audio, target_sr)
+        
+        # 生成简化的文件名列表文档
+        filename_list_file = output_dir / "audio_filenames.txt"
+        with open(filename_list_file, 'w', encoding='utf-8') as f:
+            for seq_info in all_sequences:
+                f.write(f"{seq_info['filename']}\n")
+        
+        # 生成文件名解析JSON文档
+        parse_doc = []
+        for i, seq_info in enumerate(all_sequences):
+            # 从文件名中提取音频类型
+            filename = seq_info['filename']
+            audio_type = "origin"  # 默认为原始音频
+            
+            if "_noise_" in filename:
+                audio_type = "noise"
+                # 提取噪声类型
+                if "0001" in filename:
+                    audio_type = "noise_人声噪音"
+                elif "0010" in filename:
+                    audio_type = "noise_电话铃声噪音"
+                elif "0019" in filename:
+                    audio_type = "noise_掌声"
+                elif "0040" in filename:
+                    audio_type = "noise_手机震动噪音"
+                elif "0042" in filename:
+                    audio_type = "noise_雨声"
+            elif "_pitch_shift" in filename:
+                audio_type = "pitch_shift"
+            elif "_reverb" in filename:
+                audio_type = "reverb"
+            elif "_time_stretch" in filename:
+                audio_type = "time_stretch"
+            
+            parse_info = {
+                "index": i,
+                "sample_type": seq_info["sample_type"],
+                "speaker_id": seq_info["speaker_id"],
+                "text": seq_info["text"],
+                "audio_type": audio_type,
+                "filename": filename
+            }
+            parse_doc.append(parse_info)
+        
+        # 写出解析文档
+        parse_file = output_dir / "audio_parse_info.json"
+        with open(parse_file, 'w', encoding='utf-8') as f:
+            json.dump(parse_doc, f, ensure_ascii=False, indent=2)
+        
+        self.add_log("INFO", f"已生成混合拼接音频: {output_file.name}")
+        self.add_log("INFO", f"已生成文件名列表: {filename_list_file.name}")
+        self.add_log("INFO", f"已生成解析文档: {parse_file.name}")
+        
+        # 清理所有缓存数据
+        with self.concat_lock:
+            if "positive" in self.concat_audio_map:
+                self.concat_audio_map["positive"].clear()
+                self.audio_sequence_map["positive"].clear()
+            if "negative" in self.concat_audio_map:
+                self.concat_audio_map["negative"].clear()
+                self.audio_sequence_map["negative"].clear()
+    
+    def _write_mixed_concatenated_audio_from_files(self, output_dir: Path):
+        """从输出文件夹扫描所有音频文件，混合拼接positive和negative音频，并在音频之间插入2秒静音"""
+        try:
+            # 扫描positive和negative文件夹中的所有wav文件
+            all_audio_files = []
+            
+            for sample_type in ['positive', 'negative']:
+                sample_dir = output_dir / sample_type
+                if sample_dir.exists():
+                    wav_files = list(sample_dir.glob("*.wav"))
+                    # 过滤掉已经拼接的文件
+                    wav_files = [f for f in wav_files if not f.name.startswith("all_")]
+                    
+                    for wav_file in wav_files:
+                        all_audio_files.append({
+                            'file_path': wav_file,
+                            'sample_type': sample_type,
+                            'filename': wav_file.name
+                        })
+            
+            if not all_audio_files:
+                self.add_log("INFO", "未找到可拼接的音频文件，跳过混合拼接")
+                return
+            
+            # 按文件名排序，确保一致的拼接顺序
+            all_audio_files.sort(key=lambda x: x['filename'])
+            
+            self.add_log("INFO", f"找到 {len(all_audio_files)} 个音频文件，开始混合拼接...")
+            
+            # 统一采样率
+            target_sr = int(self.settings.get('sample_rate', 22050))
+            resampled_audios = []
+            audio_info_list = []
+            
+            for audio_info in all_audio_files:
+                try:
+                    # 读取音频文件
+                    audio_data, orig_sr = sf.read(str(audio_info['file_path']))
+                    
+                    # 确保是单声道
+                    if isinstance(audio_data, np.ndarray) and audio_data.ndim > 1:
+                        audio_data = audio_data.mean(axis=1)
+                    
+                    # 重采样到目标采样率
+                    if orig_sr != target_sr:
+                        audio_data = self._resample_audio(audio_data, orig_sr, target_sr)
+                    
+                    resampled_audios.append(audio_data)
+                    
+                    # 解析文件名获取信息
+                    filename = audio_info['filename']
+                    
+                    # 从文件名解析说话人ID和文本信息
+                    parts = filename.replace('.wav', '').split('_')
+                    speaker_id = 'unknown'
+                    text = ''
+                    
+                    if len(parts) >= 3:
+                        try:
+                            speaker_id = int(parts[1])
+                        except:
+                            speaker_id = 'unknown'
+                    
+                    # 从文件名解析音频类型
+                    audio_type = "origin"  # 默认类型
+                    
+                    if "_noise_" in filename or any(noise_id in filename for noise_id in ["_0001_", "_0010_", "_0019_", "_0040_", "_0042_"]):
+                        if "_0001_" in filename:
+                            audio_type = "noise_0001_人声噪音"
+                        elif "_0010_" in filename:
+                            audio_type = "noise_0010_电话铃声噪音"
+                        elif "_0019_" in filename:
+                            audio_type = "noise_0019_掌声"
+                        elif "_0040_" in filename:
+                            audio_type = "noise_0040_手机震动噪音"
+                        elif "_0042_" in filename:
+                            audio_type = "noise_0042_雨声"
+                        else:
+                            audio_type = "noise"
+                    elif "_reverb" in filename or "_rir" in filename:
+                        audio_type = "reverb"
+                    elif "_pitch_shift" in filename:
+                        audio_type = "pitch_shift"
+                    elif "_time_stretch" in filename:
+                        audio_type = "time_stretch"
+                    
+                    audio_info_entry = {
+                        'sample_type': audio_info['sample_type'],
+                        'speaker_id': speaker_id,
+                        'text': text,
+                        'index': len(audio_info_list),
+                        'audio_type': audio_type,
+                        'filename': filename,
+                        'duration': len(audio_data) / target_sr
+                    }
+                    audio_info_list.append(audio_info_entry)
+                    
+                except Exception as e:
+                    self.add_log("WARNING", f"读取音频文件失败 {audio_info['file_path']}: {e}")
+                    continue
+            
+            if not resampled_audios:
+                self.add_log("WARNING", "没有成功读取到音频数据，跳过混合拼接")
+                return
+            
+            # 创建2秒静音
+            silence_duration = 2.0  # 2秒
+            silence_samples = int(silence_duration * target_sr)
+            silence = np.zeros(silence_samples, dtype=np.float32)
+            
+            # 拼接所有音频，在每个音频之间插入静音
+            concatenated_audio = []
+            for i, audio in enumerate(resampled_audios):
+                concatenated_audio.append(audio.astype(np.float32))
+                if i < len(resampled_audios) - 1:  # 不在最后一个音频后添加静音
+                    concatenated_audio.append(silence)
+            
+            # 合并所有音频片段
+            final_audio = np.concatenate(concatenated_audio)
+            
+            # 保存混合拼接的音频文件
+            mixed_output_file = output_dir / "all_mixed_samples.wav"
+            sf.write(str(mixed_output_file), final_audio, target_sr)
+            self.add_log("INFO", f"已写出混合拼接音频: {mixed_output_file}")
+            
+            # 生成简化的序列文档
+            
+            # 1. 纯文件名列表
+            filenames_file = output_dir / "audio_filenames.txt"
+            with open(filenames_file, 'w', encoding='utf-8') as f:
+                for audio_info in audio_info_list:
+                    f.write(f"{audio_info['filename']}\n")
+            self.add_log("INFO", f"已写出文件名列表: {filenames_file}")
+            
+            # 2. JSON格式的解析信息
+            parse_info_file = output_dir / "audio_parse_info.json"
+            with open(parse_info_file, 'w', encoding='utf-8') as f:
+                json.dump(audio_info_list, f, ensure_ascii=False, indent=2)
+            self.add_log("INFO", f"已写出解析信息: {parse_info_file}")
+            
+        except Exception as e:
+            self.add_log("ERROR", f"混合拼接音频失败: {e}")
+
+    def _write_all_prompts_audio(self, base_output_root: Path):
+        """在批量模式结束时写出包含正向与逆向的总拼接音频 all_prompts.wav，并生成序列文档"""
+        with self.concat_lock:
+            pos_segments = list(self.concat_audio_map.get('positive', []))
+            neg_segments = list(self.concat_audio_map.get('negative', []))
+            pos_sequence = list(self.audio_sequence_map.get('positive', []))
+            neg_sequence = list(self.audio_sequence_map.get('negative', []))
+        if not pos_segments and not neg_segments:
+            self.add_log("INFO", "无可拼接的基础音频，跳过写出总拼接文件")
+            return
+        target_sr = int(self.settings.get('sample_rate', 22050))
+        gap_seconds = 0.3
+        gap = np.zeros(int(target_sr * gap_seconds), dtype=np.float32)
+        concat_list = []
+        
+        sequence_doc = {
+            "audio_file": "all_prompts.wav",
+            "sample_type": "all_prompts",
+            "total_duration": 0.0,
+            "sample_rate": target_sr,
+            "gap_duration": gap_seconds,
+            "segments": []
+        }
+        
+        current_time = 0.0
+        segment_index = 1
+        
+        # 先拼接正向，再拼接逆向
+        for sample_type, (segs, seq_infos) in [('positive', (pos_segments, pos_sequence)), 
+                                               ('negative', (neg_segments, neg_sequence))]:
+            for i, ((audio, sr), seq_info) in enumerate(zip(segs, seq_infos)):
+                if isinstance(audio, np.ndarray) and audio.ndim > 1:
+                    audio = audio.mean(axis=1)
+                audio = audio.astype(np.float32)
+                audio_rs = self._resample_audio(audio, sr, target_sr)
+                
+                # 计算重采样后的时长
+                duration = len(audio_rs) / target_sr
+                
+                # 添加到序列文档
+                segment_info = {
+                    "index": segment_index,
+                    "start_time": current_time,
+                    "end_time": current_time + duration,
+                    "duration": duration,
+                    "text": seq_info.get("text", ""),
+                    "speaker_id": seq_info.get("speaker_id", 0),
+                    "original_file": seq_info.get("filename", ""),
+                    "timestamp": seq_info.get("timestamp", ""),
+                    "sample_type": sample_type
+                }
+                sequence_doc["segments"].append(segment_info)
+                
+                concat_list.append(audio_rs)
+                current_time += duration
+                segment_index += 1
+                
+                # 添加间隔（除了最后一个）
+                total_segments = len(pos_segments) + len(neg_segments)
+                if segment_index <= total_segments:
+                    concat_list.append(gap)
+                    current_time += gap_seconds
+        
+        sequence_doc["total_duration"] = current_time
+        
+        # 拼接并写出音频
+        full_audio = np.concatenate(concat_list) if concat_list else np.array([], dtype=np.float32)
+        out_path = base_output_root / "all_prompts.wav"
+        base_output_root.mkdir(parents=True, exist_ok=True)
+        sf.write(str(out_path), full_audio, target_sr)
+        self.add_log("INFO", f"已写出总拼接音频: {out_path}")
+        
+        # 写出序列文档
+        sequence_json_path = base_output_root / "all_prompts_sequence.json"
+        with open(sequence_json_path, 'w', encoding='utf-8') as f:
+            json.dump(sequence_doc, f, ensure_ascii=False, indent=2)
+        self.add_log("INFO", f"已写出总序列文档: {sequence_json_path}")
+        
+        # 清空缓存
+        with self.concat_lock:
+            self.concat_audio_map['positive'].clear()
+            self.concat_audio_map['negative'].clear()
+            self.audio_sequence_map['positive'].clear()
+            self.audio_sequence_map['negative'].clear()
     
     def on_play_positive(self, event):
         """播放正向样本预览"""
@@ -2253,7 +2866,8 @@ class ModernKWSFrame(wx.Frame):
         
         # 查找最新的样本文件
         pattern = f"{sample_type}_*.wav"
-        files = list(output_dir.glob(pattern))
+        # 递归查找，兼容时间戳子目录
+        files = list(output_dir.glob(f"**/{pattern}"))
         if not files:
             wx.MessageBox(f"未找到{sample_type}样本文件", "提示", wx.OK | wx.ICON_WARNING)
             return
