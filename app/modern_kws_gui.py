@@ -820,21 +820,25 @@ class AugmentSettingsDialog(wx.Dialog):
     
     def on_pitch_settings(self, event):
         """显示音调设置"""
+        self.save_current_page_settings()  # 保存当前页面设置
         self.show_pitch_settings()
         self.update_button_states(self.pitch_btn)
     
     def on_time_settings(self, event):
         """显示时间伸缩设置"""
+        self.save_current_page_settings()  # 保存当前页面设置
         self.show_time_settings()
         self.update_button_states(self.time_btn)
     
     def on_noise_settings(self, event):
         """显示噪声设置"""
+        self.save_current_page_settings()  # 保存当前页面设置
         self.show_noise_settings()
         self.update_button_states(self.noise_btn)
     
     def on_reverb_settings(self, event):
         """显示混响设置"""
+        self.save_current_page_settings()  # 保存当前页面设置
         self.show_reverb_settings()
         self.update_button_states(self.reverb_btn)
     
@@ -849,6 +853,57 @@ class AugmentSettingsDialog(wx.Dialog):
                 btn.SetBackgroundColour(wx.NullColour)
                 btn.SetForegroundColour(wx.NullColour)
         self.Refresh()
+    
+    def save_current_page_settings(self):
+        """保存当前页面的设置到临时变量"""
+        if not self.current_panel:
+            return
+            
+        try:
+            # 保存音调设置
+            if hasattr(self, 'enable_pitch_shift') and self.enable_pitch_shift and not self.enable_pitch_shift.IsBeingDeleted():
+                self.settings['enable_pitch_shift'] = self.enable_pitch_shift.GetValue()
+            if hasattr(self, 'min_pitch_shift') and self.min_pitch_shift and not self.min_pitch_shift.IsBeingDeleted():
+                self.settings['min_pitch_shift'] = self.min_pitch_shift.GetValue()
+            if hasattr(self, 'max_pitch_shift') and self.max_pitch_shift and not self.max_pitch_shift.IsBeingDeleted():
+                self.settings['max_pitch_shift'] = self.max_pitch_shift.GetValue()
+                
+            # 保存时间伸缩设置
+            if hasattr(self, 'enable_time_stretch') and self.enable_time_stretch and not self.enable_time_stretch.IsBeingDeleted():
+                self.settings['enable_time_stretch'] = self.enable_time_stretch.GetValue()
+            if hasattr(self, 'min_speed_factor') and self.min_speed_factor and not self.min_speed_factor.IsBeingDeleted():
+                self.settings['min_speed_factor'] = self.min_speed_factor.GetValue()
+            if hasattr(self, 'max_speed_factor') and self.max_speed_factor and not self.max_speed_factor.IsBeingDeleted():
+                self.settings['max_speed_factor'] = self.max_speed_factor.GetValue()
+                
+            # 保存噪声设置
+            if hasattr(self, 'enable_noise') and self.enable_noise and not self.enable_noise.IsBeingDeleted():
+                self.settings['enable_noise'] = self.enable_noise.GetValue()
+            if hasattr(self, 'noise_checkboxes') and self.noise_checkboxes:
+                selected_noise_ids = []
+                for noise_id, checkbox in self.noise_checkboxes.items():
+                    if not checkbox.IsBeingDeleted() and checkbox.GetValue():
+                        selected_noise_ids.append(noise_id)
+                self.settings['noise_ids'] = selected_noise_ids
+            if hasattr(self, 'min_noise_amplitude') and self.min_noise_amplitude and not self.min_noise_amplitude.IsBeingDeleted():
+                self.settings['min_noise_amplitude'] = self.min_noise_amplitude.GetValue()
+            if hasattr(self, 'max_noise_amplitude') and self.max_noise_amplitude and not self.max_noise_amplitude.IsBeingDeleted():
+                self.settings['max_noise_amplitude'] = self.max_noise_amplitude.GetValue()
+                
+            # 保存混响设置
+            if hasattr(self, 'enable_reverb') and self.enable_reverb and not self.enable_reverb.IsBeingDeleted():
+                self.settings['enable_reverb'] = self.enable_reverb.GetValue()
+            if hasattr(self, 'rir_dir_text') and self.rir_dir_text and not self.rir_dir_text.IsBeingDeleted():
+                self.settings['rir_dir'] = self.rir_dir_text.GetValue()
+            if hasattr(self, 'room_size_choice') and self.room_size_choice and not self.room_size_choice.IsBeingDeleted():
+                self.settings['room_size'] = self.room_size_choice.GetStringSelection()
+            if hasattr(self, 'wet_level_slider') and self.wet_level_slider and not self.wet_level_slider.IsBeingDeleted():
+                self.settings['wet_level'] = self.wet_level_slider.GetValue() / 100.0
+            if hasattr(self, 'enable_synthetic') and self.enable_synthetic and not self.enable_synthetic.IsBeingDeleted():
+                self.settings['enable_synthetic_rir'] = self.enable_synthetic.GetValue()
+                
+        except (RuntimeError, AttributeError):
+            pass  # 忽略已销毁的控件
     
     def clear_settings_panel(self):
         """清空设置面板"""
@@ -1267,116 +1322,16 @@ class AugmentSettingsDialog(wx.Dialog):
     
     def on_ok(self, event):
         """确定按钮事件"""
-        # 保存总开关到根级别
+        # 保存当前页面的设置（最后一次保存）
+        self.save_current_page_settings()
+        
+        # 保存总开关
         try:
             self.settings['enable_augmentation'] = self.enable_augmentation.GetValue()
         except RuntimeError:
             self.settings['enable_augmentation'] = False
         
-        # 只保存当前存在且有效的控件状态，不覆盖其他设置
-        # 保存音调设置到根级别
-        try:
-            if hasattr(self, 'enable_pitch_shift') and self.enable_pitch_shift and not self.enable_pitch_shift.IsBeingDeleted():
-                self.settings['enable_pitch_shift'] = self.enable_pitch_shift.GetValue()
-        except (RuntimeError, AttributeError):
-            pass  # 不覆盖现有设置
-        
-        # 保存时间伸缩设置到根级别
-        try:
-            if hasattr(self, 'enable_time_stretch') and self.enable_time_stretch and not self.enable_time_stretch.IsBeingDeleted():
-                self.settings['enable_time_stretch'] = self.enable_time_stretch.GetValue()
-        except (RuntimeError, AttributeError):
-            pass  # 不覆盖现有设置
-        
-        # 保存噪声设置到根级别
-        try:
-            if hasattr(self, 'enable_noise') and self.enable_noise and not self.enable_noise.IsBeingDeleted():
-                self.settings['enable_noise'] = self.enable_noise.GetValue()
-        except (RuntimeError, AttributeError):
-            pass  # 不覆盖现有设置
-            
-        # 保存混响设置到根级别
-        try:
-            if hasattr(self, 'enable_reverb') and self.enable_reverb and not self.enable_reverb.IsBeingDeleted():
-                self.settings['enable_reverb'] = self.enable_reverb.GetValue()
-        except (RuntimeError, AttributeError):
-            pass  # 不覆盖现有设置
-        
-        # 保存其他参数控件的值（如果存在）
-        # 保存音调变换参数
-        try:
-            if hasattr(self, 'min_pitch_shift') and self.min_pitch_shift and not self.min_pitch_shift.IsBeingDeleted():
-                self.settings['min_pitch_shift'] = self.min_pitch_shift.GetValue()
-        except (RuntimeError, AttributeError):
-            pass
-            
-        try:
-            if hasattr(self, 'max_pitch_shift') and self.max_pitch_shift and not self.max_pitch_shift.IsBeingDeleted():
-                self.settings['max_pitch_shift'] = self.max_pitch_shift.GetValue()
-        except (RuntimeError, AttributeError):
-            pass
-            
-        try:
-            if hasattr(self, 'min_speed_factor') and self.min_speed_factor and not self.min_speed_factor.IsBeingDeleted():
-                self.settings['min_speed_factor'] = self.min_speed_factor.GetValue()
-        except (RuntimeError, AttributeError):
-            pass
-            
-        try:
-            if hasattr(self, 'max_speed_factor') and self.max_speed_factor and not self.max_speed_factor.IsBeingDeleted():
-                self.settings['max_speed_factor'] = self.max_speed_factor.GetValue()
-        except (RuntimeError, AttributeError):
-            pass
-            
-        # 保存噪声参数
-        try:
-            if hasattr(self, 'noise_checkboxes') and self.noise_checkboxes:
-                selected_noise_ids = []
-                for noise_id, checkbox in self.noise_checkboxes.items():
-                    if not checkbox.IsBeingDeleted() and checkbox.GetValue():
-                        selected_noise_ids.append(noise_id)
-                self.settings['noise_ids'] = selected_noise_ids
-        except (RuntimeError, AttributeError):
-            pass
-            
-        try:
-            if hasattr(self, 'min_noise_amplitude') and self.min_noise_amplitude and not self.min_noise_amplitude.IsBeingDeleted():
-                self.settings['min_noise_amplitude'] = self.min_noise_amplitude.GetValue()
-        except (RuntimeError, AttributeError):
-            pass
-            
-        try:
-            if hasattr(self, 'max_noise_amplitude') and self.max_noise_amplitude and not self.max_noise_amplitude.IsBeingDeleted():
-                self.settings['max_noise_amplitude'] = self.max_noise_amplitude.GetValue()
-        except (RuntimeError, AttributeError):
-            pass
-            
-        # 保存RIR设置
-        try:
-            if hasattr(self, 'rir_dir_text') and self.rir_dir_text and not self.rir_dir_text.IsBeingDeleted():
-                self.settings['rir_dir'] = self.rir_dir_text.GetValue()
-        except (RuntimeError, AttributeError):
-            pass
-            
-        try:
-            if hasattr(self, 'room_size_choice') and self.room_size_choice and not self.room_size_choice.IsBeingDeleted():
-                self.settings['room_size'] = self.room_size_choice.GetStringSelection()
-        except (RuntimeError, AttributeError):
-            pass
-            
-        try:
-            if hasattr(self, 'wet_level_slider') and self.wet_level_slider and not self.wet_level_slider.IsBeingDeleted():
-                self.settings['wet_level'] = self.wet_level_slider.GetValue() / 100.0
-        except (RuntimeError, AttributeError):
-            pass
-            
-        try:
-            if hasattr(self, 'enable_synthetic') and self.enable_synthetic and not self.enable_synthetic.IsBeingDeleted():
-                self.settings['enable_synthetic_rir'] = self.enable_synthetic.GetValue()
-        except (RuntimeError, AttributeError):
-            pass
-        
-        # 保存其他默认设置到根级别
+        # 保存其他默认设置
         self.settings['enable_filtering'] = True
         
         self.EndModal(wx.ID_OK)
