@@ -1,0 +1,26 @@
+[
+  {
+    "filename": "positive_0_hey_vibe_20251016_150608_929.wav",
+    "sample_type": "positive",
+    "speaker_id": "0",
+    "text": "hey_vibe",
+    "audio_type": "original",
+    "timestamp": "2025/10/16 15:06:08.929"
+  },
+  {
+    "filename": "negative_1_hello_world_20251016_151553_123.wav",
+    "sample_type": "negative",
+    "speaker_id": "1",
+    "text": "hello_world",
+    "audio_type": "original",
+    "timestamp": "2025/10/16 15:15:53.123"
+  },
+  {
+    "filename": "positive_2_test_audio_20251016_152030_456.wav",
+    "sample_type": "positive",
+    "speaker_id": "2",
+    "text": "test_audio",
+    "audio_type": "original",
+    "timestamp": "2025/10/16 15:20:30.456"
+  }
+]

@@ -3190,22 +3190,56 @@ class ModernKWSFrame(wx.Frame):
                         sample_type = parts[0]  # positive 或 negative
                         speaker_id = parts[1]   # 说话人ID
                         
-                        # 提取文本部分（去除时间戳）
-                        # 时间戳格式: YYYYMMDD_HHMMSS_fff (3个部分)
-                        # 从后往前找，移除最后3个时间戳部分
-                        if len(parts) >= 6:  # 至少有sample_type, speaker_id, text, date, time, milliseconds
-                            text_parts = parts[2:-3]  # 排除sample_type, speaker_id和最后3个时间戳部分
+                        # 分离文本和时间戳
+                        # 时间戳格式通常是最后三个部分: YYYYMMDD_HHMMSS_mmm
+                        if len(parts) >= 5:  # 至少有sample_type, speaker_id, text, date, time, ms
+                            # 提取时间戳部分（最后三个部分）
+                            timestamp_parts = parts[-3:]  # [YYYYMMDD, HHMMSS, mmm]
+                            text_parts = parts[2:-3]  # 中间的文本部分
+                            
+                            # 解析时间戳
+                            try:
+                                date_str = timestamp_parts[0]  # YYYYMMDD
+                                time_str = timestamp_parts[1]  # HHMMSS
+                                ms_str = timestamp_parts[2]    # mmm
+                                
+                                # 转换为易读格式: 2025/10/15 18:17:48.091
+                                year = date_str[:4]
+                                month = date_str[4:6]
+                                day = date_str[6:8]
+                                hour = time_str[:2]
+                                minute = time_str[2:4]
+                                second = time_str[4:6]
+                                
+                                formatted_timestamp = f"{year}/{month}/{day} {hour}:{minute}:{second}.{ms_str}"
+                                text = '_'.join(text_parts) if text_parts else ""
+                                
+                            except (IndexError, ValueError):
+                                # 如果时间戳解析失败，回退到原来的方式
+                                text_parts = parts[2:]
+                                text = '_'.join(text_parts)
+                                formatted_timestamp = None
                         else:
-                            text_parts = parts[2:-1]  # 兼容旧格式
-                        text = '_'.join(text_parts)
+                            # 如果部分不够，使用原来的方式
+                            text_parts = parts[2:]
+                            text = '_'.join(text_parts)
+                            formatted_timestamp = None
                         
-                        parsed_data.append({
+                        # 构建JSON数据
+                        data_entry = {
                             "filename": filename,
                             "sample_type": sample_type,
                             "speaker_id": speaker_id,
                             "text": text,
                             "audio_type": "original"  # 实时播放器只生成原始音频
-                        })
+                        }
+                        
+                        # 如果成功解析时间戳，添加timestamp字段
+                        if formatted_timestamp:
+                            data_entry["timestamp"] = formatted_timestamp
+                        
+                        parsed_data.append(data_entry)
+                        
                 except Exception as e:
                     self.add_log("WARNING", f"解析文件名失败: {filename} - {str(e)}")
             

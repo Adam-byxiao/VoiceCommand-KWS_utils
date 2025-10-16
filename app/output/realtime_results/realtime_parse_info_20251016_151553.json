@@ -1,0 +1,2053 @@
+[
+  {
+    "filename": "positive_028_hey_vibe_20251016_150608_929.wav",
+    "sample_type": "positive",
+    "speaker_id": "028",
+    "text": "hey_vibe_20251016_150608_929",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_007_hey_vibe_20251016_150610_925.wav",
+    "sample_type": "positive",
+    "speaker_id": "007",
+    "text": "hey_vibe_20251016_150610_925",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_087_hey_vibe_20251016_150612_923.wav",
+    "sample_type": "positive",
+    "speaker_id": "087",
+    "text": "hey_vibe_20251016_150612_923",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_069_hey_vibe_20251016_150614_931.wav",
+    "sample_type": "positive",
+    "speaker_id": "069",
+    "text": "hey_vibe_20251016_150614_931",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_064_hey_vibe_20251016_150616_927.wav",
+    "sample_type": "positive",
+    "speaker_id": "064",
+    "text": "hey_vibe_20251016_150616_927",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_058_hey_vibe_20251016_150618_929.wav",
+    "sample_type": "positive",
+    "speaker_id": "058",
+    "text": "hey_vibe_20251016_150618_929",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_056_hey_vibe_20251016_150620_923.wav",
+    "sample_type": "positive",
+    "speaker_id": "056",
+    "text": "hey_vibe_20251016_150620_923",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_018_hey_vibe_20251016_150622_937.wav",
+    "sample_type": "positive",
+    "speaker_id": "018",
+    "text": "hey_vibe_20251016_150622_937",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_072_hey_vibe_20251016_150624_934.wav",
+    "sample_type": "positive",
+    "speaker_id": "072",
+    "text": "hey_vibe_20251016_150624_934",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_061_hey_vibe_20251016_150626_934.wav",
+    "sample_type": "positive",
+    "speaker_id": "061",
+    "text": "hey_vibe_20251016_150626_934",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_101_hey_vibe_20251016_150628_925.wav",
+    "sample_type": "positive",
+    "speaker_id": "101",
+    "text": "hey_vibe_20251016_150628_925",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_086_hey_vibe_20251016_150630_926.wav",
+    "sample_type": "positive",
+    "speaker_id": "086",
+    "text": "hey_vibe_20251016_150630_926",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_072_hey_vibe_20251016_150632_935.wav",
+    "sample_type": "positive",
+    "speaker_id": "072",
+    "text": "hey_vibe_20251016_150632_935",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_017_hey_nine_20251016_150634_933.wav",
+    "sample_type": "negative",
+    "speaker_id": "017",
+    "text": "hey_nine_20251016_150634_933",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_035_hey_nine_20251016_150636_934.wav",
+    "sample_type": "negative",
+    "speaker_id": "035",
+    "text": "hey_nine_20251016_150636_934",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_048_hey_vibe_20251016_150638_929.wav",
+    "sample_type": "positive",
+    "speaker_id": "048",
+    "text": "hey_vibe_20251016_150638_929",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_042_hey_vibe_20251016_150640_927.wav",
+    "sample_type": "positive",
+    "speaker_id": "042",
+    "text": "hey_vibe_20251016_150640_927",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_066_hey_vibe_20251016_150642_937.wav",
+    "sample_type": "positive",
+    "speaker_id": "066",
+    "text": "hey_vibe_20251016_150642_937",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_035_hey_nine_20251016_150644_929.wav",
+    "sample_type": "negative",
+    "speaker_id": "035",
+    "text": "hey_nine_20251016_150644_929",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_087_hey_vibe_20251016_150646_930.wav",
+    "sample_type": "positive",
+    "speaker_id": "087",
+    "text": "hey_vibe_20251016_150646_930",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_087_hey_vibe_20251016_150648_931.wav",
+    "sample_type": "positive",
+    "speaker_id": "087",
+    "text": "hey_vibe_20251016_150648_931",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_044_hey_nine_20251016_150650_926.wav",
+    "sample_type": "negative",
+    "speaker_id": "044",
+    "text": "hey_nine_20251016_150650_926",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_044_hey_vibe_20251016_150652_933.wav",
+    "sample_type": "positive",
+    "speaker_id": "044",
+    "text": "hey_vibe_20251016_150652_933",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_106_hey_nine_20251016_150654_928.wav",
+    "sample_type": "negative",
+    "speaker_id": "106",
+    "text": "hey_nine_20251016_150654_928",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_105_hey_vibe_20251016_150656_924.wav",
+    "sample_type": "positive",
+    "speaker_id": "105",
+    "text": "hey_vibe_20251016_150656_924",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_046_hey_vibe_20251016_150658_924.wav",
+    "sample_type": "positive",
+    "speaker_id": "046",
+    "text": "hey_vibe_20251016_150658_924",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_041_hey_vibe_20251016_150700_928.wav",
+    "sample_type": "positive",
+    "speaker_id": "041",
+    "text": "hey_vibe_20251016_150700_928",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_075_hey_vibe_20251016_150702_931.wav",
+    "sample_type": "positive",
+    "speaker_id": "075",
+    "text": "hey_vibe_20251016_150702_931",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_071_hey_nine_20251016_150704_935.wav",
+    "sample_type": "negative",
+    "speaker_id": "071",
+    "text": "hey_nine_20251016_150704_935",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_070_hey_vibe_20251016_150706_935.wav",
+    "sample_type": "positive",
+    "speaker_id": "070",
+    "text": "hey_vibe_20251016_150706_935",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_035_hey_vibe_20251016_150708_935.wav",
+    "sample_type": "positive",
+    "speaker_id": "035",
+    "text": "hey_vibe_20251016_150708_935",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_049_hey_vibe_20251016_150710_934.wav",
+    "sample_type": "positive",
+    "speaker_id": "049",
+    "text": "hey_vibe_20251016_150710_934",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_092_hey_vibe_20251016_150712_927.wav",
+    "sample_type": "positive",
+    "speaker_id": "092",
+    "text": "hey_vibe_20251016_150712_927",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_096_hey_nine_20251016_150714_930.wav",
+    "sample_type": "negative",
+    "speaker_id": "096",
+    "text": "hey_nine_20251016_150714_930",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_031_hey_vibe_20251016_150716_934.wav",
+    "sample_type": "positive",
+    "speaker_id": "031",
+    "text": "hey_vibe_20251016_150716_934",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_040_hey_vibe_20251016_150718_925.wav",
+    "sample_type": "positive",
+    "speaker_id": "040",
+    "text": "hey_vibe_20251016_150718_925",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_071_hey_vibe_20251016_150720_933.wav",
+    "sample_type": "positive",
+    "speaker_id": "071",
+    "text": "hey_vibe_20251016_150720_933",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_080_hey_vibe_20251016_150722_937.wav",
+    "sample_type": "positive",
+    "speaker_id": "080",
+    "text": "hey_vibe_20251016_150722_937",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_097_hey_vibe_20251016_150724_945.wav",
+    "sample_type": "positive",
+    "speaker_id": "097",
+    "text": "hey_vibe_20251016_150724_945",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_029_hey_vibe_20251016_150726_943.wav",
+    "sample_type": "positive",
+    "speaker_id": "029",
+    "text": "hey_vibe_20251016_150726_943",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_101_hey_vibe_20251016_150728_949.wav",
+    "sample_type": "positive",
+    "speaker_id": "101",
+    "text": "hey_vibe_20251016_150728_949",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_003_hey_vibe_20251016_150730_943.wav",
+    "sample_type": "positive",
+    "speaker_id": "003",
+    "text": "hey_vibe_20251016_150730_943",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_037_hey_vibe_20251016_150732_951.wav",
+    "sample_type": "positive",
+    "speaker_id": "037",
+    "text": "hey_vibe_20251016_150732_951",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_055_hey_vibe_20251016_150734_949.wav",
+    "sample_type": "positive",
+    "speaker_id": "055",
+    "text": "hey_vibe_20251016_150734_949",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_108_hey_vibe_20251016_150736_946.wav",
+    "sample_type": "positive",
+    "speaker_id": "108",
+    "text": "hey_vibe_20251016_150736_946",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_035_hey_vibe_20251016_150738_950.wav",
+    "sample_type": "positive",
+    "speaker_id": "035",
+    "text": "hey_vibe_20251016_150738_950",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_082_hey_vibe_20251016_150740_945.wav",
+    "sample_type": "positive",
+    "speaker_id": "082",
+    "text": "hey_vibe_20251016_150740_945",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_069_hey_vibe_20251016_150742_949.wav",
+    "sample_type": "positive",
+    "speaker_id": "069",
+    "text": "hey_vibe_20251016_150742_949",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_051_hey_vibe_20251016_150744_941.wav",
+    "sample_type": "positive",
+    "speaker_id": "051",
+    "text": "hey_vibe_20251016_150744_941",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_009_hey_vibe_20251016_150746_943.wav",
+    "sample_type": "positive",
+    "speaker_id": "009",
+    "text": "hey_vibe_20251016_150746_943",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_082_hey_vibe_20251016_150748_943.wav",
+    "sample_type": "positive",
+    "speaker_id": "082",
+    "text": "hey_vibe_20251016_150748_943",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_011_hey_nine_20251016_150750_952.wav",
+    "sample_type": "negative",
+    "speaker_id": "011",
+    "text": "hey_nine_20251016_150750_952",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_077_hey_vibe_20251016_150752_939.wav",
+    "sample_type": "positive",
+    "speaker_id": "077",
+    "text": "hey_vibe_20251016_150752_939",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_006_hey_vibe_20251016_150754_940.wav",
+    "sample_type": "positive",
+    "speaker_id": "006",
+    "text": "hey_vibe_20251016_150754_940",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_040_hey_nine_20251016_150756_951.wav",
+    "sample_type": "negative",
+    "speaker_id": "040",
+    "text": "hey_nine_20251016_150756_951",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_094_hey_vibe_20251016_150758_952.wav",
+    "sample_type": "positive",
+    "speaker_id": "094",
+    "text": "hey_vibe_20251016_150758_952",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_093_hey_vibe_20251016_150800_950.wav",
+    "sample_type": "positive",
+    "speaker_id": "093",
+    "text": "hey_vibe_20251016_150800_950",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_024_hey_vibe_20251016_150802_949.wav",
+    "sample_type": "positive",
+    "speaker_id": "024",
+    "text": "hey_vibe_20251016_150802_949",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_050_hey_vibe_20251016_150804_948.wav",
+    "sample_type": "positive",
+    "speaker_id": "050",
+    "text": "hey_vibe_20251016_150804_948",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_027_hey_nine_20251016_150806_944.wav",
+    "sample_type": "negative",
+    "speaker_id": "027",
+    "text": "hey_nine_20251016_150806_944",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_099_hey_vibe_20251016_150808_949.wav",
+    "sample_type": "positive",
+    "speaker_id": "099",
+    "text": "hey_vibe_20251016_150808_949",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_081_hey_vibe_20251016_150810_943.wav",
+    "sample_type": "positive",
+    "speaker_id": "081",
+    "text": "hey_vibe_20251016_150810_943",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_028_hey_vibe_20251016_150812_940.wav",
+    "sample_type": "positive",
+    "speaker_id": "028",
+    "text": "hey_vibe_20251016_150812_940",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_048_hey_vibe_20251016_150814_947.wav",
+    "sample_type": "positive",
+    "speaker_id": "048",
+    "text": "hey_vibe_20251016_150814_947",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_108_hey_vibe_20251016_150816_946.wav",
+    "sample_type": "positive",
+    "speaker_id": "108",
+    "text": "hey_vibe_20251016_150816_946",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_097_hey_nine_20251016_150818_942.wav",
+    "sample_type": "negative",
+    "speaker_id": "097",
+    "text": "hey_nine_20251016_150818_942",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_066_hey_vibe_20251016_150820_946.wav",
+    "sample_type": "positive",
+    "speaker_id": "066",
+    "text": "hey_vibe_20251016_150820_946",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_099_hey_vibe_20251016_150822_945.wav",
+    "sample_type": "positive",
+    "speaker_id": "099",
+    "text": "hey_vibe_20251016_150822_945",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_011_hey_vibe_20251016_150824_945.wav",
+    "sample_type": "positive",
+    "speaker_id": "011",
+    "text": "hey_vibe_20251016_150824_945",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_092_hey_vibe_20251016_150826_953.wav",
+    "sample_type": "positive",
+    "speaker_id": "092",
+    "text": "hey_vibe_20251016_150826_953",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_085_hey_vibe_20251016_150828_940.wav",
+    "sample_type": "positive",
+    "speaker_id": "085",
+    "text": "hey_vibe_20251016_150828_940",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_022_hey_vibe_20251016_150830_942.wav",
+    "sample_type": "positive",
+    "speaker_id": "022",
+    "text": "hey_vibe_20251016_150830_942",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_091_hey_vibe_20251016_150832_940.wav",
+    "sample_type": "positive",
+    "speaker_id": "091",
+    "text": "hey_vibe_20251016_150832_940",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_073_hey_vibe_20251016_150834_949.wav",
+    "sample_type": "positive",
+    "speaker_id": "073",
+    "text": "hey_vibe_20251016_150834_949",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_006_hey_vibe_20251016_150836_950.wav",
+    "sample_type": "positive",
+    "speaker_id": "006",
+    "text": "hey_vibe_20251016_150836_950",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_069_hey_vibe_20251016_150838_953.wav",
+    "sample_type": "positive",
+    "speaker_id": "069",
+    "text": "hey_vibe_20251016_150838_953",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_006_hey_nine_20251016_150840_943.wav",
+    "sample_type": "negative",
+    "speaker_id": "006",
+    "text": "hey_nine_20251016_150840_943",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_093_hey_vibe_20251016_150842_952.wav",
+    "sample_type": "positive",
+    "speaker_id": "093",
+    "text": "hey_vibe_20251016_150842_952",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_089_hey_nine_20251016_150844_950.wav",
+    "sample_type": "negative",
+    "speaker_id": "089",
+    "text": "hey_nine_20251016_150844_950",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_046_hey_vibe_20251016_150846_949.wav",
+    "sample_type": "positive",
+    "speaker_id": "046",
+    "text": "hey_vibe_20251016_150846_949",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_036_hey_nine_20251016_150848_949.wav",
+    "sample_type": "negative",
+    "speaker_id": "036",
+    "text": "hey_nine_20251016_150848_949",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_094_hey_vibe_20251016_150850_944.wav",
+    "sample_type": "positive",
+    "speaker_id": "094",
+    "text": "hey_vibe_20251016_150850_944",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_084_hey_vibe_20251016_150852_940.wav",
+    "sample_type": "positive",
+    "speaker_id": "084",
+    "text": "hey_vibe_20251016_150852_940",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_032_hey_nine_20251016_150854_939.wav",
+    "sample_type": "negative",
+    "speaker_id": "032",
+    "text": "hey_nine_20251016_150854_939",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_072_hey_vibe_20251016_150856_940.wav",
+    "sample_type": "positive",
+    "speaker_id": "072",
+    "text": "hey_vibe_20251016_150856_940",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_095_hey_vibe_20251016_150858_950.wav",
+    "sample_type": "positive",
+    "speaker_id": "095",
+    "text": "hey_vibe_20251016_150858_950",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_067_hey_vibe_20251016_150900_941.wav",
+    "sample_type": "positive",
+    "speaker_id": "067",
+    "text": "hey_vibe_20251016_150900_941",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_025_hey_vibe_20251016_150902_942.wav",
+    "sample_type": "positive",
+    "speaker_id": "025",
+    "text": "hey_vibe_20251016_150902_942",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_044_hey_vibe_20251016_150904_940.wav",
+    "sample_type": "positive",
+    "speaker_id": "044",
+    "text": "hey_vibe_20251016_150904_940",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_100_hey_vibe_20251016_150906_950.wav",
+    "sample_type": "positive",
+    "speaker_id": "100",
+    "text": "hey_vibe_20251016_150906_950",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_030_hey_vibe_20251016_150908_953.wav",
+    "sample_type": "positive",
+    "speaker_id": "030",
+    "text": "hey_vibe_20251016_150908_953",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_041_hey_nine_20251016_150910_942.wav",
+    "sample_type": "negative",
+    "speaker_id": "041",
+    "text": "hey_nine_20251016_150910_942",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_063_hey_nine_20251016_150912_947.wav",
+    "sample_type": "negative",
+    "speaker_id": "063",
+    "text": "hey_nine_20251016_150912_947",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_094_hey_vibe_20251016_150914_943.wav",
+    "sample_type": "positive",
+    "speaker_id": "094",
+    "text": "hey_vibe_20251016_150914_943",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_103_hey_vibe_20251016_150916_941.wav",
+    "sample_type": "positive",
+    "speaker_id": "103",
+    "text": "hey_vibe_20251016_150916_941",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_086_hey_vibe_20251016_150918_943.wav",
+    "sample_type": "positive",
+    "speaker_id": "086",
+    "text": "hey_vibe_20251016_150918_943",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_097_hey_vibe_20251016_150920_951.wav",
+    "sample_type": "positive",
+    "speaker_id": "097",
+    "text": "hey_vibe_20251016_150920_951",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_095_hey_vibe_20251016_150922_948.wav",
+    "sample_type": "positive",
+    "speaker_id": "095",
+    "text": "hey_vibe_20251016_150922_948",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_015_hey_vibe_20251016_150924_952.wav",
+    "sample_type": "positive",
+    "speaker_id": "015",
+    "text": "hey_vibe_20251016_150924_952",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_021_hey_vibe_20251016_150926_942.wav",
+    "sample_type": "positive",
+    "speaker_id": "021",
+    "text": "hey_vibe_20251016_150926_942",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_100_hey_vibe_20251016_150928_953.wav",
+    "sample_type": "positive",
+    "speaker_id": "100",
+    "text": "hey_vibe_20251016_150928_953",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_100_hey_vibe_20251016_150930_944.wav",
+    "sample_type": "positive",
+    "speaker_id": "100",
+    "text": "hey_vibe_20251016_150930_944",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_080_hey_vibe_20251016_150932_938.wav",
+    "sample_type": "positive",
+    "speaker_id": "080",
+    "text": "hey_vibe_20251016_150932_938",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_027_hey_vibe_20251016_150934_946.wav",
+    "sample_type": "positive",
+    "speaker_id": "027",
+    "text": "hey_vibe_20251016_150934_946",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_058_hey_vibe_20251016_150936_939.wav",
+    "sample_type": "positive",
+    "speaker_id": "058",
+    "text": "hey_vibe_20251016_150936_939",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_052_hey_vibe_20251016_150938_940.wav",
+    "sample_type": "positive",
+    "speaker_id": "052",
+    "text": "hey_vibe_20251016_150938_940",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_064_hey_vibe_20251016_150940_950.wav",
+    "sample_type": "positive",
+    "speaker_id": "064",
+    "text": "hey_vibe_20251016_150940_950",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_061_hey_vibe_20251016_150942_950.wav",
+    "sample_type": "positive",
+    "speaker_id": "061",
+    "text": "hey_vibe_20251016_150942_950",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_046_hey_vibe_20251016_150944_945.wav",
+    "sample_type": "positive",
+    "speaker_id": "046",
+    "text": "hey_vibe_20251016_150944_945",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_069_hey_vibe_20251016_150946_944.wav",
+    "sample_type": "positive",
+    "speaker_id": "069",
+    "text": "hey_vibe_20251016_150946_944",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_050_hey_vibe_20251016_150948_939.wav",
+    "sample_type": "positive",
+    "speaker_id": "050",
+    "text": "hey_vibe_20251016_150948_939",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_017_hey_vibe_20251016_150950_945.wav",
+    "sample_type": "positive",
+    "speaker_id": "017",
+    "text": "hey_vibe_20251016_150950_945",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_104_hey_vibe_20251016_150952_938.wav",
+    "sample_type": "positive",
+    "speaker_id": "104",
+    "text": "hey_vibe_20251016_150952_938",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_069_hey_vibe_20251016_150954_939.wav",
+    "sample_type": "positive",
+    "speaker_id": "069",
+    "text": "hey_vibe_20251016_150954_939",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_071_hey_nine_20251016_150956_949.wav",
+    "sample_type": "negative",
+    "speaker_id": "071",
+    "text": "hey_nine_20251016_150956_949",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_019_hey_vibe_20251016_150958_943.wav",
+    "sample_type": "positive",
+    "speaker_id": "019",
+    "text": "hey_vibe_20251016_150958_943",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_033_hey_nine_20251016_151000_949.wav",
+    "sample_type": "negative",
+    "speaker_id": "033",
+    "text": "hey_nine_20251016_151000_949",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_080_hey_nine_20251016_151002_941.wav",
+    "sample_type": "negative",
+    "speaker_id": "080",
+    "text": "hey_nine_20251016_151002_941",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_097_hey_vibe_20251016_151004_945.wav",
+    "sample_type": "positive",
+    "speaker_id": "097",
+    "text": "hey_vibe_20251016_151004_945",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_024_hey_vibe_20251016_151006_940.wav",
+    "sample_type": "positive",
+    "speaker_id": "024",
+    "text": "hey_vibe_20251016_151006_940",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_029_hey_vibe_20251016_151008_951.wav",
+    "sample_type": "positive",
+    "speaker_id": "029",
+    "text": "hey_vibe_20251016_151008_951",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_035_hey_vibe_20251016_151010_942.wav",
+    "sample_type": "positive",
+    "speaker_id": "035",
+    "text": "hey_vibe_20251016_151010_942",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_040_hey_vibe_20251016_151012_942.wav",
+    "sample_type": "positive",
+    "speaker_id": "040",
+    "text": "hey_vibe_20251016_151012_942",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_029_hey_nine_20251016_151014_949.wav",
+    "sample_type": "negative",
+    "speaker_id": "029",
+    "text": "hey_nine_20251016_151014_949",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_073_hey_vibe_20251016_151016_946.wav",
+    "sample_type": "positive",
+    "speaker_id": "073",
+    "text": "hey_vibe_20251016_151016_946",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_077_hey_vibe_20251016_151018_940.wav",
+    "sample_type": "positive",
+    "speaker_id": "077",
+    "text": "hey_vibe_20251016_151018_940",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_074_hey_vibe_20251016_151020_953.wav",
+    "sample_type": "positive",
+    "speaker_id": "074",
+    "text": "hey_vibe_20251016_151020_953",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_032_hey_vibe_20251016_151022_959.wav",
+    "sample_type": "positive",
+    "speaker_id": "032",
+    "text": "hey_vibe_20251016_151022_959",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_017_hey_vibe_20251016_151024_954.wav",
+    "sample_type": "positive",
+    "speaker_id": "017",
+    "text": "hey_vibe_20251016_151024_954",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_042_hey_vibe_20251016_151026_957.wav",
+    "sample_type": "positive",
+    "speaker_id": "042",
+    "text": "hey_vibe_20251016_151026_957",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_103_hey_vibe_20251016_151028_957.wav",
+    "sample_type": "positive",
+    "speaker_id": "103",
+    "text": "hey_vibe_20251016_151028_957",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_072_hey_vibe_20251016_151030_954.wav",
+    "sample_type": "positive",
+    "speaker_id": "072",
+    "text": "hey_vibe_20251016_151030_954",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_083_hey_nine_20251016_151032_955.wav",
+    "sample_type": "negative",
+    "speaker_id": "083",
+    "text": "hey_nine_20251016_151032_955",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_108_hey_vibe_20251016_151034_957.wav",
+    "sample_type": "positive",
+    "speaker_id": "108",
+    "text": "hey_vibe_20251016_151034_957",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_086_hey_vibe_20251016_151036_966.wav",
+    "sample_type": "positive",
+    "speaker_id": "086",
+    "text": "hey_vibe_20251016_151036_966",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_051_hey_nine_20251016_151038_957.wav",
+    "sample_type": "negative",
+    "speaker_id": "051",
+    "text": "hey_nine_20251016_151038_957",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_107_hey_vibe_20251016_151040_965.wav",
+    "sample_type": "positive",
+    "speaker_id": "107",
+    "text": "hey_vibe_20251016_151040_965",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_075_hey_vibe_20251016_151042_967.wav",
+    "sample_type": "positive",
+    "speaker_id": "075",
+    "text": "hey_vibe_20251016_151042_967",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_067_hey_vibe_20251016_151044_960.wav",
+    "sample_type": "positive",
+    "speaker_id": "067",
+    "text": "hey_vibe_20251016_151044_960",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_041_hey_vibe_20251016_151046_960.wav",
+    "sample_type": "positive",
+    "speaker_id": "041",
+    "text": "hey_vibe_20251016_151046_960",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_041_hey_nine_20251016_151048_963.wav",
+    "sample_type": "negative",
+    "speaker_id": "041",
+    "text": "hey_nine_20251016_151048_963",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_031_hey_vibe_20251016_151050_959.wav",
+    "sample_type": "positive",
+    "speaker_id": "031",
+    "text": "hey_vibe_20251016_151050_959",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_063_hey_vibe_20251016_151052_954.wav",
+    "sample_type": "positive",
+    "speaker_id": "063",
+    "text": "hey_vibe_20251016_151052_954",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_091_hey_vibe_20251016_151054_954.wav",
+    "sample_type": "positive",
+    "speaker_id": "091",
+    "text": "hey_vibe_20251016_151054_954",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_088_hey_vibe_20251016_151056_957.wav",
+    "sample_type": "positive",
+    "speaker_id": "088",
+    "text": "hey_vibe_20251016_151056_957",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_050_hey_vibe_20251016_151058_964.wav",
+    "sample_type": "positive",
+    "speaker_id": "050",
+    "text": "hey_vibe_20251016_151058_964",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_082_hey_vibe_20251016_151100_967.wav",
+    "sample_type": "positive",
+    "speaker_id": "082",
+    "text": "hey_vibe_20251016_151100_967",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_025_hey_vibe_20251016_151102_966.wav",
+    "sample_type": "positive",
+    "speaker_id": "025",
+    "text": "hey_vibe_20251016_151102_966",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_041_hey_nine_20251016_151104_966.wav",
+    "sample_type": "negative",
+    "speaker_id": "041",
+    "text": "hey_nine_20251016_151104_966",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_024_hey_vibe_20251016_151106_968.wav",
+    "sample_type": "positive",
+    "speaker_id": "024",
+    "text": "hey_vibe_20251016_151106_968",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_001_hey_vibe_20251016_151108_965.wav",
+    "sample_type": "positive",
+    "speaker_id": "001",
+    "text": "hey_vibe_20251016_151108_965",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_020_hey_vibe_20251016_151110_958.wav",
+    "sample_type": "positive",
+    "speaker_id": "020",
+    "text": "hey_vibe_20251016_151110_958",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_091_hey_nine_20251016_151112_961.wav",
+    "sample_type": "negative",
+    "speaker_id": "091",
+    "text": "hey_nine_20251016_151112_961",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_097_hey_vibe_20251016_151114_957.wav",
+    "sample_type": "positive",
+    "speaker_id": "097",
+    "text": "hey_vibe_20251016_151114_957",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_059_hey_vibe_20251016_151116_961.wav",
+    "sample_type": "positive",
+    "speaker_id": "059",
+    "text": "hey_vibe_20251016_151116_961",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_098_hey_vibe_20251016_151118_955.wav",
+    "sample_type": "positive",
+    "speaker_id": "098",
+    "text": "hey_vibe_20251016_151118_955",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_065_hey_vibe_20251016_151120_957.wav",
+    "sample_type": "positive",
+    "speaker_id": "065",
+    "text": "hey_vibe_20251016_151120_957",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_029_hey_vibe_20251016_151122_954.wav",
+    "sample_type": "positive",
+    "speaker_id": "029",
+    "text": "hey_vibe_20251016_151122_954",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_022_hey_vibe_20251016_151124_959.wav",
+    "sample_type": "positive",
+    "speaker_id": "022",
+    "text": "hey_vibe_20251016_151124_959",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_090_hey_vibe_20251016_151126_958.wav",
+    "sample_type": "positive",
+    "speaker_id": "090",
+    "text": "hey_vibe_20251016_151126_958",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_004_hey_nine_20251016_151128_961.wav",
+    "sample_type": "negative",
+    "speaker_id": "004",
+    "text": "hey_nine_20251016_151128_961",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_071_hey_vibe_20251016_151130_957.wav",
+    "sample_type": "positive",
+    "speaker_id": "071",
+    "text": "hey_vibe_20251016_151130_957",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_040_hey_vibe_20251016_151132_956.wav",
+    "sample_type": "positive",
+    "speaker_id": "040",
+    "text": "hey_vibe_20251016_151132_956",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_050_hey_vibe_20251016_151134_961.wav",
+    "sample_type": "positive",
+    "speaker_id": "050",
+    "text": "hey_vibe_20251016_151134_961",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_001_hey_vibe_20251016_151136_953.wav",
+    "sample_type": "positive",
+    "speaker_id": "001",
+    "text": "hey_vibe_20251016_151136_953",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_005_hey_vibe_20251016_151138_954.wav",
+    "sample_type": "positive",
+    "speaker_id": "005",
+    "text": "hey_vibe_20251016_151138_954",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_018_hey_vibe_20251016_151140_953.wav",
+    "sample_type": "positive",
+    "speaker_id": "018",
+    "text": "hey_vibe_20251016_151140_953",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_050_hey_vibe_20251016_151142_967.wav",
+    "sample_type": "positive",
+    "speaker_id": "050",
+    "text": "hey_vibe_20251016_151142_967",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_081_hey_vibe_20251016_151144_967.wav",
+    "sample_type": "positive",
+    "speaker_id": "081",
+    "text": "hey_vibe_20251016_151144_967",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_063_hey_vibe_20251016_151146_954.wav",
+    "sample_type": "positive",
+    "speaker_id": "063",
+    "text": "hey_vibe_20251016_151146_954",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_053_hey_vibe_20251016_151148_954.wav",
+    "sample_type": "positive",
+    "speaker_id": "053",
+    "text": "hey_vibe_20251016_151148_954",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_061_hey_vibe_20251016_151150_959.wav",
+    "sample_type": "positive",
+    "speaker_id": "061",
+    "text": "hey_vibe_20251016_151150_959",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_004_hey_vibe_20251016_151152_953.wav",
+    "sample_type": "positive",
+    "speaker_id": "004",
+    "text": "hey_vibe_20251016_151152_953",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_012_hey_vibe_20251016_151154_964.wav",
+    "sample_type": "positive",
+    "speaker_id": "012",
+    "text": "hey_vibe_20251016_151154_964",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_036_hey_vibe_20251016_151156_958.wav",
+    "sample_type": "positive",
+    "speaker_id": "036",
+    "text": "hey_vibe_20251016_151156_958",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_082_hey_vibe_20251016_151158_960.wav",
+    "sample_type": "positive",
+    "speaker_id": "082",
+    "text": "hey_vibe_20251016_151158_960",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_052_hey_vibe_20251016_151200_959.wav",
+    "sample_type": "positive",
+    "speaker_id": "052",
+    "text": "hey_vibe_20251016_151200_959",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_082_hey_nine_20251016_151202_968.wav",
+    "sample_type": "negative",
+    "speaker_id": "082",
+    "text": "hey_nine_20251016_151202_968",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_036_hey_vibe_20251016_151204_968.wav",
+    "sample_type": "positive",
+    "speaker_id": "036",
+    "text": "hey_vibe_20251016_151204_968",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_021_hey_vibe_20251016_151206_968.wav",
+    "sample_type": "positive",
+    "speaker_id": "021",
+    "text": "hey_vibe_20251016_151206_968",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_008_hey_vibe_20251016_151208_963.wav",
+    "sample_type": "positive",
+    "speaker_id": "008",
+    "text": "hey_vibe_20251016_151208_963",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_029_hey_vibe_20251016_151210_955.wav",
+    "sample_type": "positive",
+    "speaker_id": "029",
+    "text": "hey_vibe_20251016_151210_955",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_028_hey_vibe_20251016_151212_956.wav",
+    "sample_type": "positive",
+    "speaker_id": "028",
+    "text": "hey_vibe_20251016_151212_956",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_047_hey_vibe_20251016_151214_956.wav",
+    "sample_type": "positive",
+    "speaker_id": "047",
+    "text": "hey_vibe_20251016_151214_956",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_002_hey_vibe_20251016_151216_958.wav",
+    "sample_type": "positive",
+    "speaker_id": "002",
+    "text": "hey_vibe_20251016_151216_958",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_025_hey_vibe_20251016_151218_966.wav",
+    "sample_type": "positive",
+    "speaker_id": "025",
+    "text": "hey_vibe_20251016_151218_966",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_089_hey_nine_20251016_151220_961.wav",
+    "sample_type": "negative",
+    "speaker_id": "089",
+    "text": "hey_nine_20251016_151220_961",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_005_hey_nine_20251016_151222_954.wav",
+    "sample_type": "negative",
+    "speaker_id": "005",
+    "text": "hey_nine_20251016_151222_954",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_079_hey_vibe_20251016_151224_962.wav",
+    "sample_type": "positive",
+    "speaker_id": "079",
+    "text": "hey_vibe_20251016_151224_962",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_034_hey_nine_20251016_151226_959.wav",
+    "sample_type": "negative",
+    "speaker_id": "034",
+    "text": "hey_nine_20251016_151226_959",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_106_hey_vibe_20251016_151228_958.wav",
+    "sample_type": "positive",
+    "speaker_id": "106",
+    "text": "hey_vibe_20251016_151228_958",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_054_hey_vibe_20251016_151230_957.wav",
+    "sample_type": "positive",
+    "speaker_id": "054",
+    "text": "hey_vibe_20251016_151230_957",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_091_hey_vibe_20251016_151232_967.wav",
+    "sample_type": "positive",
+    "speaker_id": "091",
+    "text": "hey_vibe_20251016_151232_967",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_024_hey_vibe_20251016_151234_964.wav",
+    "sample_type": "positive",
+    "speaker_id": "024",
+    "text": "hey_vibe_20251016_151234_964",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_088_hey_vibe_20251016_151236_967.wav",
+    "sample_type": "positive",
+    "speaker_id": "088",
+    "text": "hey_vibe_20251016_151236_967",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_093_hey_vibe_20251016_151238_956.wav",
+    "sample_type": "positive",
+    "speaker_id": "093",
+    "text": "hey_vibe_20251016_151238_956",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_108_hey_vibe_20251016_151240_956.wav",
+    "sample_type": "positive",
+    "speaker_id": "108",
+    "text": "hey_vibe_20251016_151240_956",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_006_hey_nine_20251016_151242_963.wav",
+    "sample_type": "negative",
+    "speaker_id": "006",
+    "text": "hey_nine_20251016_151242_963",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_102_hey_nine_20251016_151244_959.wav",
+    "sample_type": "negative",
+    "speaker_id": "102",
+    "text": "hey_nine_20251016_151244_959",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_097_hey_vibe_20251016_151246_961.wav",
+    "sample_type": "positive",
+    "speaker_id": "097",
+    "text": "hey_vibe_20251016_151246_961",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_059_hey_vibe_20251016_151248_963.wav",
+    "sample_type": "positive",
+    "speaker_id": "059",
+    "text": "hey_vibe_20251016_151248_963",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_049_hey_vibe_20251016_151250_966.wav",
+    "sample_type": "positive",
+    "speaker_id": "049",
+    "text": "hey_vibe_20251016_151250_966",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_013_hey_vibe_20251016_151252_960.wav",
+    "sample_type": "positive",
+    "speaker_id": "013",
+    "text": "hey_vibe_20251016_151252_960",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_002_hey_vibe_20251016_151254_958.wav",
+    "sample_type": "positive",
+    "speaker_id": "002",
+    "text": "hey_vibe_20251016_151254_958",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_106_hey_vibe_20251016_151256_957.wav",
+    "sample_type": "positive",
+    "speaker_id": "106",
+    "text": "hey_vibe_20251016_151256_957",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_063_hey_nine_20251016_151258_958.wav",
+    "sample_type": "negative",
+    "speaker_id": "063",
+    "text": "hey_nine_20251016_151258_958",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_089_hey_vibe_20251016_151300_960.wav",
+    "sample_type": "positive",
+    "speaker_id": "089",
+    "text": "hey_vibe_20251016_151300_960",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_007_hey_vibe_20251016_151302_961.wav",
+    "sample_type": "positive",
+    "speaker_id": "007",
+    "text": "hey_vibe_20251016_151302_961",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_004_hey_vibe_20251016_151304_963.wav",
+    "sample_type": "positive",
+    "speaker_id": "004",
+    "text": "hey_vibe_20251016_151304_963",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_008_hey_vibe_20251016_151306_954.wav",
+    "sample_type": "positive",
+    "speaker_id": "008",
+    "text": "hey_vibe_20251016_151306_954",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_074_hey_vibe_20251016_151308_969.wav",
+    "sample_type": "positive",
+    "speaker_id": "074",
+    "text": "hey_vibe_20251016_151308_969",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_046_hey_vibe_20251016_151310_984.wav",
+    "sample_type": "positive",
+    "speaker_id": "046",
+    "text": "hey_vibe_20251016_151310_984",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_097_hey_vibe_20251016_151312_971.wav",
+    "sample_type": "positive",
+    "speaker_id": "097",
+    "text": "hey_vibe_20251016_151312_971",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_083_hey_vibe_20251016_151314_980.wav",
+    "sample_type": "positive",
+    "speaker_id": "083",
+    "text": "hey_vibe_20251016_151314_980",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_089_hey_vibe_20251016_151316_977.wav",
+    "sample_type": "positive",
+    "speaker_id": "089",
+    "text": "hey_vibe_20251016_151316_977",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_101_hey_vibe_20251016_151318_971.wav",
+    "sample_type": "positive",
+    "speaker_id": "101",
+    "text": "hey_vibe_20251016_151318_971",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_079_hey_vibe_20251016_151320_983.wav",
+    "sample_type": "positive",
+    "speaker_id": "079",
+    "text": "hey_vibe_20251016_151320_983",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_106_hey_nine_20251016_151322_977.wav",
+    "sample_type": "negative",
+    "speaker_id": "106",
+    "text": "hey_nine_20251016_151322_977",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_038_hey_vibe_20251016_151324_978.wav",
+    "sample_type": "positive",
+    "speaker_id": "038",
+    "text": "hey_vibe_20251016_151324_978",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_007_hey_vibe_20251016_151326_976.wav",
+    "sample_type": "positive",
+    "speaker_id": "007",
+    "text": "hey_vibe_20251016_151326_976",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_003_hey_nine_20251016_151328_981.wav",
+    "sample_type": "negative",
+    "speaker_id": "003",
+    "text": "hey_nine_20251016_151328_981",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_064_hey_vibe_20251016_151330_983.wav",
+    "sample_type": "positive",
+    "speaker_id": "064",
+    "text": "hey_vibe_20251016_151330_983",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_033_hey_nine_20251016_151332_978.wav",
+    "sample_type": "negative",
+    "speaker_id": "033",
+    "text": "hey_nine_20251016_151332_978",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_034_hey_vibe_20251016_151334_973.wav",
+    "sample_type": "positive",
+    "speaker_id": "034",
+    "text": "hey_vibe_20251016_151334_973",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_093_hey_vibe_20251016_151336_971.wav",
+    "sample_type": "positive",
+    "speaker_id": "093",
+    "text": "hey_vibe_20251016_151336_971",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_037_hey_nine_20251016_151338_974.wav",
+    "sample_type": "negative",
+    "speaker_id": "037",
+    "text": "hey_nine_20251016_151338_974",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_039_hey_vibe_20251016_151340_980.wav",
+    "sample_type": "positive",
+    "speaker_id": "039",
+    "text": "hey_vibe_20251016_151340_980",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_051_hey_vibe_20251016_151342_983.wav",
+    "sample_type": "positive",
+    "speaker_id": "051",
+    "text": "hey_vibe_20251016_151342_983",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_062_hey_vibe_20251016_151344_969.wav",
+    "sample_type": "positive",
+    "speaker_id": "062",
+    "text": "hey_vibe_20251016_151344_969",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_017_hey_vibe_20251016_151346_969.wav",
+    "sample_type": "positive",
+    "speaker_id": "017",
+    "text": "hey_vibe_20251016_151346_969",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_064_hey_vibe_20251016_151348_971.wav",
+    "sample_type": "positive",
+    "speaker_id": "064",
+    "text": "hey_vibe_20251016_151348_971",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_034_hey_vibe_20251016_151350_971.wav",
+    "sample_type": "positive",
+    "speaker_id": "034",
+    "text": "hey_vibe_20251016_151350_971",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_101_hey_vibe_20251016_151352_984.wav",
+    "sample_type": "positive",
+    "speaker_id": "101",
+    "text": "hey_vibe_20251016_151352_984",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_023_hey_vibe_20251016_151354_982.wav",
+    "sample_type": "positive",
+    "speaker_id": "023",
+    "text": "hey_vibe_20251016_151354_982",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_022_hey_vibe_20251016_151356_976.wav",
+    "sample_type": "positive",
+    "speaker_id": "022",
+    "text": "hey_vibe_20251016_151356_976",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_027_hey_vibe_20251016_151358_984.wav",
+    "sample_type": "positive",
+    "speaker_id": "027",
+    "text": "hey_vibe_20251016_151358_984",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_036_hey_vibe_20251016_151400_990.wav",
+    "sample_type": "positive",
+    "speaker_id": "036",
+    "text": "hey_vibe_20251016_151400_990",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_038_hey_vibe_20251016_151402_993.wav",
+    "sample_type": "positive",
+    "speaker_id": "038",
+    "text": "hey_vibe_20251016_151402_993",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_106_hey_vibe_20251016_151404_986.wav",
+    "sample_type": "positive",
+    "speaker_id": "106",
+    "text": "hey_vibe_20251016_151404_986",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_068_hey_nine_20251016_151406_985.wav",
+    "sample_type": "negative",
+    "speaker_id": "068",
+    "text": "hey_nine_20251016_151406_985",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_043_hey_nine_20251016_151408_997.wav",
+    "sample_type": "negative",
+    "speaker_id": "043",
+    "text": "hey_nine_20251016_151408_997",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_083_hey_nine_20251016_151410_994.wav",
+    "sample_type": "negative",
+    "speaker_id": "083",
+    "text": "hey_nine_20251016_151410_994",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_035_hey_vibe_20251016_151412_990.wav",
+    "sample_type": "positive",
+    "speaker_id": "035",
+    "text": "hey_vibe_20251016_151412_990",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_053_hey_vibe_20251016_151414_994.wav",
+    "sample_type": "positive",
+    "speaker_id": "053",
+    "text": "hey_vibe_20251016_151414_994",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_061_hey_nine_20251016_151416_998.wav",
+    "sample_type": "negative",
+    "speaker_id": "061",
+    "text": "hey_nine_20251016_151416_998",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_005_hey_vibe_20251016_151418_985.wav",
+    "sample_type": "positive",
+    "speaker_id": "005",
+    "text": "hey_vibe_20251016_151418_985",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_060_hey_vibe_20251016_151420_998.wav",
+    "sample_type": "positive",
+    "speaker_id": "060",
+    "text": "hey_vibe_20251016_151420_998",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_077_hey_vibe_20251016_151422_986.wav",
+    "sample_type": "positive",
+    "speaker_id": "077",
+    "text": "hey_vibe_20251016_151422_986",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_020_hey_vibe_20251016_151424_987.wav",
+    "sample_type": "positive",
+    "speaker_id": "020",
+    "text": "hey_vibe_20251016_151424_987",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_012_hey_vibe_20251016_151426_997.wav",
+    "sample_type": "positive",
+    "speaker_id": "012",
+    "text": "hey_vibe_20251016_151426_997",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_102_hey_vibe_20251016_151428_997.wav",
+    "sample_type": "positive",
+    "speaker_id": "102",
+    "text": "hey_vibe_20251016_151428_997",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_066_hey_vibe_20251016_151430_996.wav",
+    "sample_type": "positive",
+    "speaker_id": "066",
+    "text": "hey_vibe_20251016_151430_996",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_105_hey_vibe_20251016_151432_991.wav",
+    "sample_type": "positive",
+    "speaker_id": "105",
+    "text": "hey_vibe_20251016_151432_991",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_082_hey_nine_20251016_151434_991.wav",
+    "sample_type": "negative",
+    "speaker_id": "082",
+    "text": "hey_nine_20251016_151434_991",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_028_hey_vibe_20251016_151436_987.wav",
+    "sample_type": "positive",
+    "speaker_id": "028",
+    "text": "hey_vibe_20251016_151436_987",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_001_hey_vibe_20251016_151438_988.wav",
+    "sample_type": "positive",
+    "speaker_id": "001",
+    "text": "hey_vibe_20251016_151438_988",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_045_hey_vibe_20251016_151440_986.wav",
+    "sample_type": "positive",
+    "speaker_id": "045",
+    "text": "hey_vibe_20251016_151440_986",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_014_hey_vibe_20251016_151442_992.wav",
+    "sample_type": "positive",
+    "speaker_id": "014",
+    "text": "hey_vibe_20251016_151442_992",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_058_hey_nine_20251016_151444_991.wav",
+    "sample_type": "negative",
+    "speaker_id": "058",
+    "text": "hey_nine_20251016_151444_991",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_000_hey_vibe_20251016_151446_985.wav",
+    "sample_type": "positive",
+    "speaker_id": "000",
+    "text": "hey_vibe_20251016_151446_985",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_039_hey_nine_20251016_151448_993.wav",
+    "sample_type": "negative",
+    "speaker_id": "039",
+    "text": "hey_nine_20251016_151448_993",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_029_hey_nine_20251016_151450_997.wav",
+    "sample_type": "negative",
+    "speaker_id": "029",
+    "text": "hey_nine_20251016_151450_997",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_086_hey_vibe_20251016_151452_998.wav",
+    "sample_type": "positive",
+    "speaker_id": "086",
+    "text": "hey_vibe_20251016_151452_998",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_020_hey_nine_20251016_151454_999.wav",
+    "sample_type": "negative",
+    "speaker_id": "020",
+    "text": "hey_nine_20251016_151454_999",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_008_hey_vibe_20251016_151456_989.wav",
+    "sample_type": "positive",
+    "speaker_id": "008",
+    "text": "hey_vibe_20251016_151456_989",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_107_hey_vibe_20251016_151458_994.wav",
+    "sample_type": "positive",
+    "speaker_id": "107",
+    "text": "hey_vibe_20251016_151458_994",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_005_hey_nine_20251016_151500_991.wav",
+    "sample_type": "negative",
+    "speaker_id": "005",
+    "text": "hey_nine_20251016_151500_991",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_105_hey_nine_20251016_151502_997.wav",
+    "sample_type": "negative",
+    "speaker_id": "105",
+    "text": "hey_nine_20251016_151502_997",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_095_hey_vibe_20251016_151504_987.wav",
+    "sample_type": "positive",
+    "speaker_id": "095",
+    "text": "hey_vibe_20251016_151504_987",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_079_hey_vibe_20251016_151506_992.wav",
+    "sample_type": "positive",
+    "speaker_id": "079",
+    "text": "hey_vibe_20251016_151506_992",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_030_hey_vibe_20251016_151508_987.wav",
+    "sample_type": "positive",
+    "speaker_id": "030",
+    "text": "hey_vibe_20251016_151508_987",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_048_hey_vibe_20251016_151510_989.wav",
+    "sample_type": "positive",
+    "speaker_id": "048",
+    "text": "hey_vibe_20251016_151510_989",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_003_hey_nine_20251016_151512_995.wav",
+    "sample_type": "negative",
+    "speaker_id": "003",
+    "text": "hey_nine_20251016_151512_995",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_032_hey_vibe_20251016_151514_993.wav",
+    "sample_type": "positive",
+    "speaker_id": "032",
+    "text": "hey_vibe_20251016_151514_993",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_066_hey_vibe_20251016_151516_993.wav",
+    "sample_type": "positive",
+    "speaker_id": "066",
+    "text": "hey_vibe_20251016_151516_993",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_003_hey_vibe_20251016_151518_985.wav",
+    "sample_type": "positive",
+    "speaker_id": "003",
+    "text": "hey_vibe_20251016_151518_985",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_101_hey_vibe_20251016_151520_985.wav",
+    "sample_type": "positive",
+    "speaker_id": "101",
+    "text": "hey_vibe_20251016_151520_985",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_006_hey_vibe_20251016_151522_987.wav",
+    "sample_type": "positive",
+    "speaker_id": "006",
+    "text": "hey_vibe_20251016_151522_987",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_014_hey_vibe_20251016_151524_992.wav",
+    "sample_type": "positive",
+    "speaker_id": "014",
+    "text": "hey_vibe_20251016_151524_992",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_022_hey_vibe_20251016_151526_986.wav",
+    "sample_type": "positive",
+    "speaker_id": "022",
+    "text": "hey_vibe_20251016_151526_986",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_064_hey_vibe_20251016_151528_989.wav",
+    "sample_type": "positive",
+    "speaker_id": "064",
+    "text": "hey_vibe_20251016_151528_989",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_101_hey_vibe_20251016_151530_988.wav",
+    "sample_type": "positive",
+    "speaker_id": "101",
+    "text": "hey_vibe_20251016_151530_988",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_066_hey_vibe_20251016_151532_990.wav",
+    "sample_type": "positive",
+    "speaker_id": "066",
+    "text": "hey_vibe_20251016_151532_990",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_091_hey_nine_20251016_151534_993.wav",
+    "sample_type": "negative",
+    "speaker_id": "091",
+    "text": "hey_nine_20251016_151534_993",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_053_hey_vibe_20251016_151536_997.wav",
+    "sample_type": "positive",
+    "speaker_id": "053",
+    "text": "hey_vibe_20251016_151536_997",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_033_hey_nine_20251016_151538_991.wav",
+    "sample_type": "negative",
+    "speaker_id": "033",
+    "text": "hey_nine_20251016_151538_991",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_088_hey_vibe_20251016_151540_991.wav",
+    "sample_type": "positive",
+    "speaker_id": "088",
+    "text": "hey_vibe_20251016_151540_991",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_044_hey_vibe_20251016_151542_984.wav",
+    "sample_type": "positive",
+    "speaker_id": "044",
+    "text": "hey_vibe_20251016_151542_984",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_000_hey_nine_20251016_151544_996.wav",
+    "sample_type": "negative",
+    "speaker_id": "000",
+    "text": "hey_nine_20251016_151544_996",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_001_hey_vibe_20251016_151546_998.wav",
+    "sample_type": "positive",
+    "speaker_id": "001",
+    "text": "hey_vibe_20251016_151546_998",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_071_hey_vibe_20251016_151548_989.wav",
+    "sample_type": "positive",
+    "speaker_id": "071",
+    "text": "hey_vibe_20251016_151548_989",
+    "audio_type": "original"
+  },
+  {
+    "filename": "negative_028_hey_nine_20251016_151550_988.wav",
+    "sample_type": "negative",
+    "speaker_id": "028",
+    "text": "hey_nine_20251016_151550_988",
+    "audio_type": "original"
+  },
+  {
+    "filename": "positive_088_hey_vibe_20251016_151552_990.wav",
+    "sample_type": "positive",
+    "speaker_id": "088",
+    "text": "hey_vibe_20251016_151552_990",
+    "audio_type": "original"
+  }
+]
