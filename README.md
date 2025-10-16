@@ -1,104 +1,264 @@
-# KWS工具集 (Keyword Spotting Utils)
+# VoiceCommand-KWS工具集
 
-一个用于关键词唤醒(KWS)系统开发和测试的综合工具集，提供数据生成、音频处理、测试控制和性能评估等功能。
+一个专业的关键词唤醒(KWS)系统测试工具集，提供完整的数据生成、音频处理和测试功能。支持多种TTS引擎、音频增强技术和自动化测试流程。
 
-## 🚀 主要功能
+## ✨ 主要特性
 
-### 📊 数据生成
-- **TTS合成**: 支持Coqui TTS、Piper TTS和系统TTS引擎
-- **多说话人支持**: Piper VCTK模型提供109个不同说话人
-- **噪声增强**: 背景噪声、房间脉冲响应、音频失真等
-- **数据集管理**: 自动分割训练/验证/测试集
-- **批量处理**: 并行生成大规模数据集
+### 🎯 数据生成
+- **多引擎TTS支持**: Piper等主流TTS引擎
+- **智能音频增强**: 噪声添加、RIR混响、音量调节、音调变换
+- **自动化数据集**: 正负样本自动生成和管理
+- **批量处理**: 高效的大规模音频数据生成
 
 ### 🎵 音频处理
-- **格式转换**: 支持WAV、MP3、FLAC等格式
-- **音频增强**: 重采样、归一化、静音去除
-- **特征提取**: MFCC、梅尔频谱等特征
-- **质量分析**: 音频统计和质量评估
-- **音频拼接**: 自动拼接TTS样本，生成完整测试音频
-- **序列文档**: 生成详细的播放顺序和时间轴信息
+- **实时音频流**: 支持实时音频流处理和播放
+- **丰富音频效果**: 混响、噪声、音调、速度调节等
+- **格式兼容**: 支持WAV、MP3、FLAC等多种格式
+- **质量优化**: 音频质量检测和自动优化
 
 ### 🧪 测试控制
-- **音频播放**: 精确的播放控制和时间戳记录
-- **测试调度**: 多任务并行测试执行
-- **结果采集**: 自动化测试结果收集
-- **报告生成**: 详细的测试报告和统计分析
+- **自动化测试**: 完整的KWS模型测试和评估流程
+- **性能分析**: 详细的准确率、召回率等性能指标
+- **批量测试**: 支持大规模测试数据并行处理
+- **实时监控**: 测试过程可视化监控和日志记录
+
+### 🖥️ 用户界面
+- **现代化GUI**: 基于wxPython的现代化桌面应用
+- **Web界面**: Streamlit构建的Web应用界面
+- **命令行工具**: 完整的CLI工具支持
+- **可视化控制**: 直观的参数配置和结果展示
 
 ### ⚙️ 配置管理
-- **灵活配置**: YAML格式的配置文件
-- **多环境支持**: 开发、测试、生产环境配置
+- **YAML配置**: 灵活的YAML格式配置文件
+- **预设模板**: 多种场景的预设配置模板
 - **参数验证**: 自动配置参数验证和错误提示
+- **动态更新**: 支持配置文件热更新
+
+## 🚀 快速开始
+
+## 🔧 核心功能详解
+
+### 数据生成器
+- **多引擎TTS**: 支持Piper、VCTK、系统TTS等多种引擎
+- **音频增强**: 噪声添加、混响效果、音调变换、速度调节
+- **批量生成**: 支持大规模并行数据生成
+- **格式支持**: WAV、MP3、FLAC等多种音频格式
+
+### 测试控制器
+- **自动化测试**: 完整的KWS模型测试流程
+- **性能评估**: 准确率、召回率、F1分数等指标
+- **实时监控**: 测试过程可视化和日志记录
+- **批量处理**: 支持大规模测试数据处理
+
+### 音频处理工具
+- **实时处理**: 支持实时音频流处理
+- **效果处理**: 混响、噪声、音调、速度等效果
+- **质量分析**: 音频质量检测和统计分析
+- **格式转换**: 多种音频格式之间的转换
+
+## 📱 应用界面
+
+### 现代化桌面GUI
+基于wxPython构建的现代化桌面应用，提供：
+- 直观的参数配置界面
+- 实时音频播放和监控
+- 可视化的测试结果展示
+- 完整的TTS和音频处理功能
+
+### Web应用界面
+基于Streamlit构建的Web应用，包含：
+- **主界面**: 统一的工具导航和概览
+- **数据生成工具**: 可视化的数据生成配置
+- **TTS播报工具**: 文本转语音和批量处理
+
+## 📋 使用示例
+
+### 基础数据生成
+```python
+from kws_utils.data_generator import DataGenerator
+from kws_utils.utils import ConfigManager
+
+# 加载配置
+config = ConfigManager("configs/piper_config.yaml").get_config()
+generator = DataGenerator.from_config(config)
+
+# 生成唤醒词数据
+wake_words = ["你好小助手", "打开音乐", "关闭灯光"]
+generator.generate_positive_samples(
+    texts=wake_words,
+    output_dir="data/positive",
+    num_samples_per_text=50
+)
+
+# 生成负样本数据
+normal_texts = ["今天天气不错", "我要去买东西", "明天有什么安排"]
+generator.generate_negative_samples(
+    texts=normal_texts,
+    output_dir="data/negative",
+    num_samples_per_text=100
+)
+```
+
+### 音频增强处理
+```python
+from kws_utils.data_generator import ModernAudioAugmenter
+
+# 创建音频增强器
+augmenter = ModernAudioAugmenter()
+
+# 添加噪声效果
+augmented_audio = augmenter.add_noise(
+    audio_data, 
+    noise_type="white", 
+    snr_db=10
+)
+
+# 添加混响效果
+reverb_audio = augmenter.add_reverb(
+    audio_data,
+    room_size="medium",
+    wet_level=0.3
+)
+```
+
+### 自动化测试
+```python
+from kws_utils.test_controller import TestController
+
+# 创建测试控制器
+controller = TestController(
+    model_path="models/kws_model.onnx",
+    test_data_dir="data/test_audio"
+)
+
+# 运行测试
+results = controller.run_batch_test(
+    output_dir="results/test_results",
+    generate_report=True
+)
+
+print(f"测试完成，准确率: {results.accuracy:.2%}")
+```
+
+## 🎯 配置管理
+
+### 预设配置
+项目提供多种预设配置文件：
+- `default_config.yaml`: 默认配置，适合快速开始
+- `piper_config.yaml`: Piper TTS专用配置
+- `high_quality_config.yaml`: 高质量音频生成配置
+- `quick_test_config.yaml`: 快速测试配置
+
+### 自定义配置
+```yaml
+# 示例配置文件
+tts:
+  engine: "piper"
+  model_path: "model/piper-standard"
+  voice: "zh_CN-huayan-medium"
+
+audio:
+  sample_rate: 16000
+  channels: 1
+  bit_depth: 16
+
+augmentation:
+  noise:
+    enabled: true
+    types: ["white", "pink", "brown"]
+    snr_range: [5, 20]
+  
+  reverb:
+    enabled: true
+    room_sizes: ["small", "medium", "large"]
+    wet_level_range: [0.1, 0.5]
+
+dataset:
+  positive_samples: 1000
+  negative_samples: 2000
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+```
 
 ## 📁 项目结构
 
 ```
 VoiceCommand-KWS_utils/
-├── app/                          # 主要应用程序
-│   ├── piper_tts_app.py          # Piper TTS语音合成应用
-│   ├── vctk_tts_app.py           # VCTK数据集TTS应用
-│   ├── real_audio_app.py         # 真实语音数据处理应用
-│   ├── real_audio_processor.py   # 真实语音处理器核心模块
-│   └── README.md                 # 应用程序说明
-├── kws_utils/                    # 主要工具包
+├── app/                          # 🖥️ 应用程序
+│   ├── main.py                   # Streamlit Web主界面
+│   ├── modern_kws_gui.py         # 现代化桌面GUI (wxPython)
+│   ├── kws_data_generator_ui.py  # 数据生成Web界面
+│   ├── tts_broadcast_ui.py       # TTS播报Web界面
+│   ├── piper_tts_app.py          # Piper TTS应用
+│   ├── real_audio_app.py         # 真实语音处理应用
+│   ├── real_audio_processor.py   # 真实语音处理器
+│   └── rir_gui_integration.py    # RIR混响GUI集成
+├── kws_utils/                    # 🛠️ 核心工具包
 │   ├── data_generator/           # 数据生成模块
-│   │   ├── __init__.py
 │   │   ├── tts_generator.py      # TTS生成器
 │   │   ├── noise_augmenter.py    # 噪声增强器
+│   │   ├── modern_audio_augmenter.py # 现代音频增强器
+│   │   ├── rir_processor.py      # RIR混响处理器
 │   │   ├── data_generator.py     # 数据生成器主类
 │   │   ├── dataset_manager.py    # 数据集管理器
 │   │   └── audio_effects.py      # 音频效果处理
 │   ├── test_controller/          # 测试控制模块
-│   │   ├── __init__.py
 │   │   ├── audio_player.py       # 音频播放器
 │   │   ├── test_controller.py    # 测试控制器
-│   │   └── test_scheduler.py     # 测试调度器
-│   └── utils/                    # 工具模块
-│       ├── __init__.py
-│       ├── audio_utils.py        # 音频工具
-│       ├── config_manager.py     # 配置管理器
-│       ├── logger.py             # 日志管理器
-│       ├── file_utils.py         # 文件工具
-│       └── analyze_audio.py      # 音频分析工具
-├── configs/                      # 配置文件
+│   │   ├── test_scheduler.py     # 测试调度器
+│   │   └── cli.py                # 测试命令行接口
+│   ├── utils/                    # 通用工具模块
+│   │   ├── audio_utils.py        # 音频处理工具
+│   │   ├── config_manager.py     # 配置管理器
+│   │   ├── logger.py             # 日志管理器
+│   │   └── file_utils.py         # 文件操作工具
+│   └── cli.py                    # 主命令行接口
+├── configs/                      # ⚙️ 配置文件
 │   ├── default_config.yaml       # 默认配置
-│   ├── quick_test_config.yaml    # 快速测试配置
-│   ├── high_quality_config.yaml  # 高质量配置
 │   ├── piper_config.yaml         # Piper TTS配置
-│   ├── real_audio_config.yaml    # 真实语音配置
 │   ├── vctk_config.yaml          # VCTK配置
-│   └── vits_vctk_config.yaml     # VITS-VCTK配置
-├── examples/                     # 示例脚本
+│   ├── high_quality_config.yaml  # 高质量配置
+│   ├── quick_test_config.yaml    # 快速测试配置
+│   ├── real_audio_config.yaml    # 真实音频配置
+│   └── vits_vctk_config.yaml     # VITS VCTK配置
+├── data/                         # 📁 数据目录
+│   ├── datasets/                 # 数据集存储
+│   ├── generated/                # 生成的数据
+│   ├── noise/                    # 噪声文件
+│   ├── rir/                      # 房间脉冲响应
+│   └── test_audio/               # 测试音频文件
+├── examples/                     # 📚 示例代码
 │   ├── basic_usage.py            # 基础使用示例
 │   ├── advanced_data_generation.py # 高级数据生成
-│   ├── test_automation.py        # 测试自动化
-│   ├── batch_processing.py       # 批量处理
+│   ├── batch_processing.py       # 批量处理示例
 │   ├── piper_integration_example.py # Piper集成示例
-│   ├── piper_tts_example.py      # Piper TTS示例
-│   └── real_audio_processing_example.py # 真实语音处理示例
-├── docs/                         # 文档目录
-│   ├── API_Reference.md          # API参考文档
-│   ├── Configuration.md          # 配置说明文档
-│   └── User_Guide.md             # 用户指南
-├── data/                         # 数据目录
-│   ├── datasets/                 # 原始数据
-│   ├── noise/                    # 噪声数据
-│   └── rir/                      # 房间脉冲响应
-├── tests/                        # 测试目录
-├── logs/                         # 日志目录
-├── generate_vits_config.py       # VITS配置生成脚本
-├── PIPER_USAGE.md               # Piper TTS使用指南
-├── requirements.txt              # 依赖包
-├── setup.py                      # 安装配置
-└── README.md                     # 项目说明
+│   ├── real_audio_processing_example.py # 真实音频处理示例
+│   └── test_automation.py        # 测试自动化示例
+├── docs/                         # 📖 文档
+│   ├── User_Guide.md             # 用户使用指南
+│   ├── Configuration.md          # 配置参数说明
+│   └── API_Reference.md          # API参考文档
+├── model/                        # 🤖 模型文件
+│   └── piper-standard/           # Piper模型目录
+├── logs/                         # 📝 日志文件
+├── tests/                        # 🧪 测试代码
+├── requirements.txt              # 📦 Python依赖包
+├── setup.py                      # 🔧 安装配置脚本
+├── generate_vits_config.py       # VITS配置生成器
+├── piper_demo.py                 # Piper演示脚本
+├── preprocess_noise_files.py     # 噪声文件预处理工具
+└── README.md                     # 📋 项目说明文档
 ```
 
-## 🛠️ 安装和设置
+## 🚀 安装指南
 
 ### 环境要求
-- Python 3.8+
-- Windows 10/11 (主要支持平台)
-- 推荐使用虚拟环境
+- **Python**: 3.8+ (推荐3.9+)
+- **操作系统**: Windows 10+, macOS 10.15+, Ubuntu 18.04+
+- **内存**: 最少4GB RAM (推荐8GB+)
+- **存储**: 至少2GB可用空间
+- **音频设备**: 支持音频播放的设备
 
 ### 安装步骤
 
@@ -108,10 +268,16 @@ git clone https://github.com/Adam-byxiao/VoiceCommand-KWS_utils.git
 cd VoiceCommand-KWS_utils
 ```
 
-2. **创建虚拟环境**
+2. **创建虚拟环境** (推荐)
 ```bash
-python -m venv venv
-venv\Scripts\activate  # Windows
+# 使用conda
+conda create -n kws-utils python=3.9
+conda activate kws-utils
+
+# 或使用venv
+python -m venv kws-env
+source kws-env/bin/activate  # Linux/macOS
+# kws-env\Scripts\activate  # Windows
 ```
 
 3. **安装依赖**
@@ -119,13 +285,146 @@ venv\Scripts\activate  # Windows
 pip install -r requirements.txt
 ```
 
-4. **安装TTS引擎 (可选)**
+4. **配置环境**
 ```bash
+# 创建必要目录
+mkdir -p data/generated logs output
 
-# 安装Piper TTS (推荐用于多说话人合成)
-pip install piper-tts
-
+# 下载Piper模型（可选）
+# 将模型文件放置到 model/piper-standard/ 目录
 ```
+
+5. **验证安装**
+```bash
+python -c "import kws_utils; print('安装成功!')"
+```
+
+## 🖥️ 启动应用
+
+### 现代化桌面GUI
+```bash
+cd app
+python modern_kws_gui.py
+```
+
+### Web应用界面
+```bash
+cd app
+python main.py
+# 或使用 streamlit run main.py
+```
+
+### 命令行工具
+```bash
+# 查看帮助
+kws --help
+
+# 生成测试数据
+kws generate --config configs/default_config.yaml --output data/generated
+
+# 运行测试
+kws test --model-path your_model.onnx --test-dir data/test_audio
+```
+
+## 📚 详细文档
+
+- **[用户指南](docs/User_Guide.md)**: 详细的使用说明和教程
+- **[配置说明](docs/Configuration.md)**: 配置参数详细说明
+- **[API参考](docs/API_Reference.md)**: 完整的API文档
+- **[Piper使用指南](PIPER_USAGE.md)**: Piper TTS使用说明
+
+## 🔧 核心依赖
+
+### 音频处理
+- **soundfile**: 音频文件读写
+- **librosa**: 音频信号处理
+- **pydub**: 音频格式转换
+- **pygame**: 音频播放控制
+- **scipy**: 科学计算和信号处理
+
+### TTS引擎
+- **piper-tts**: 高质量神经网络TTS
+- **pyttsx3**: 系统TTS接口
+
+### GUI框架
+- **wxPython**: 现代化桌面GUI
+- **streamlit**: Web应用框架
+- **tkinter**: 基础GUI组件
+
+### 数据处理
+- **numpy**: 数值计算
+- **pandas**: 数据分析
+- **pyyaml**: 配置文件解析
+
+## ❓ 常见问题
+
+### 安装问题
+**Q: 安装依赖时出现错误？**
+A: 请确保Python版本>=3.8，并尝试升级pip：`pip install --upgrade pip`
+
+**Q: 音频播放没有声音？**
+A: 检查系统音频设备，确保pygame能正常初始化：
+```python
+import pygame
+pygame.mixer.init()
+```
+
+### 使用问题
+**Q: TTS生成的音频质量不好？**
+A: 尝试使用高质量配置：`configs/high_quality_config.yaml`
+
+**Q: 数据生成速度慢？**
+A: 可以调整配置中的并行处理参数，或使用快速测试配置
+
+### 配置问题
+**Q: 如何添加自定义噪声文件？**
+A: 将噪声文件放入`data/noise/`目录，支持WAV、MP3等格式
+
+**Q: 如何更换TTS语音？**
+A: 修改配置文件中的`tts.voice`参数，或下载其他Piper模型
+
+## 🤝 贡献指南
+
+我们欢迎社区贡献！请遵循以下步骤：
+
+1. **Fork项目** 到你的GitHub账户
+2. **创建功能分支**: `git checkout -b feature/amazing-feature`
+3. **提交更改**: `git commit -m 'Add amazing feature'`
+4. **推送分支**: `git push origin feature/amazing-feature`
+5. **创建Pull Request**
+
+### 开发规范
+- 遵循PEP 8编码规范
+- 添加适当的注释和文档
+- 编写单元测试
+- 确保代码通过所有测试
+
+## 📄 许可证
+
+本项目采用MIT许可证 - 详见 [LICENSE](LICENSE) 文件
+
+## 📞 联系方式
+
+- **项目主页**: https://github.com/Adam-byxiao/VoiceCommand-KWS_utils
+- **问题反馈**: https://github.com/Adam-byxiao/VoiceCommand-KWS_utils/issues
+- **讨论区**: https://github.com/Adam-byxiao/VoiceCommand-KWS_utils/discussions
+
+## 🙏 致谢
+
+感谢以下开源项目的支持：
+- [Piper TTS](https://github.com/rhasspy/piper) - 高质量神经网络TTS
+- [Streamlit](https://streamlit.io/) - 快速Web应用开发
+- [wxPython](https://wxpython.org/) - 跨平台GUI工具包
+- [LibROSA](https://librosa.org/) - 音频分析库
+- [NumPy](https://numpy.org/) - 科学计算基础
+
+## ⭐ Star History
+
+如果这个项目对你有帮助，请给我们一个Star！⭐
+
+---
+
+**免责声明**: 本工具集仅用于研究和开发目的，请遵守相关法律法规和使用条款。
 
 ## 🎵 Piper TTS 集成
 
