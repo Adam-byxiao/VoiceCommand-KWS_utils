@@ -3179,8 +3179,17 @@ class ModernKWSFrame(wx.Frame):
             return
         
         try:
-            # 随机选择说话人（0-108）
-            speaker_id = random.randint(0, 108)
+            # 获取设置参数
+            settings = getattr(self, 'realtime_player_settings', {})
+            
+            # 根据设置选择说话人
+            speaker_mode = settings.get("speaker_mode", "multi")
+            if speaker_mode == "single":
+                # 单说话人模式
+                speaker_id = settings.get("single_speaker_id", 0)
+            else:
+                # 随机多说话人模式（0-108）
+                speaker_id = random.randint(0, 108)
             
             # 根据概率选择正负样本
             is_positive = random.random() < self.positive_prob
@@ -3228,9 +3237,6 @@ class ModernKWSFrame(wx.Frame):
             success = self.tts_engine.synthesize(text, speaker_id, str(output_file))
             
             if success and output_file.exists():
-                # 获取设置参数
-                settings = getattr(self, 'realtime_player_settings', {})
-                
                 # 应用音频效果
                 processed_file = self.apply_realtime_audio_effects(str(output_file), settings, sample_type, speaker_id, text)
                 
@@ -3269,25 +3275,60 @@ class ModernKWSFrame(wx.Frame):
             effects_applied = []
             enhancement_details = {}
             
-            # 应用噪声
+            # 应用噪声 - 完全复用主界面的噪声方案
             noise_applied = False
             if settings.get("noise_enabled", False) and random.random() < settings.get("noise_probability", 0.3):
-                noise_level = random.uniform(
-                    settings.get("noise_level_min", 0.1),
-                    settings.get("noise_level_max", 0.3)
-                )
-                # 生成白噪声
-                noise = np.random.normal(0, noise_level, len(processed_audio))
-                processed_audio = processed_audio + noise
-                effects_applied.append(f"noise_{noise_level:.2f}")
-                enhancement_details["noise"] = {
-                    "applied": True,
-                    "noise_level": round(noise_level, 3),
-                    "noise_type": "white_noise"
-                }
-                noise_applied = True
+                # 检查是否有可用的噪声增强器
+                if hasattr(self, 'audio_augmenter') and self.audio_augmenter and self.audio_augmenter.enable_noise:
+                    try:
+                        # 使用主界面的噪声方案进行随机噪声增强
+                        augmented_audio, noise_params = self.audio_augmenter.apply_augmentation(
+                            processed_audio, 
+                            augmentation_type="noise"
+                        )
+                        
+                        if augmented_audio is not None and len(augmented_audio) > 0:
+                            processed_audio = augmented_audio
+                            noise_applied = True
+                            
+                            # 从返回的参数中获取噪声信息
+                            noise_type = noise_params.get('noise_type', 'unknown')
+                            noise_id = noise_params.get('noise_id', 'unknown')
+                            snr_db = noise_params.get('snr_db', 'unknown')
+                            
+                            # 记录详细的噪声信息
+                            if noise_type == 'real_noise' and noise_id in self.audio_augmenter.NOISE_ID_MAPPING:
+                                noise_name = self.audio_augmenter.NOISE_ID_MAPPING[noise_id]
+                                self.add_log("INFO", f"使用真实噪声: {noise_name} (ID: {noise_id}, SNR: {snr_db}dB)")
+                            elif noise_type == 'gaussian':
+                                self.add_log("INFO", f"使用高斯噪声 (回退方案)")
+                            else:
+                                self.add_log("INFO", f"使用噪声: {noise_type}")
+                            
+                            effects_applied.append(f"noise_{noise_type}_{noise_id}")
+                            enhancement_details["noise"] = {
+                                "applied": True,
+                                "noise_type": noise_type,
+                                "noise_id": noise_id,
+                                "snr_db": snr_db,
+                                "noise_name": self.audio_augmenter.NOISE_ID_MAPPING.get(noise_id, "未知噪声") if noise_id != 'unknown' else "未知噪声"
+                            }
+                        else:
+                            self.add_log("WARNING", "噪声增强返回空结果")
+                            enhancement_details["noise"] = {"applied": False, "error": "增强返回空结果"}
+                            
+                    except Exception as e:
+                        self.add_log("ERROR", f"噪声增强失败: {str(e)}")
+                        enhancement_details["noise"] = {"applied": False, "error": str(e)}
+                else:
+                    # 如果没有音频增强器或噪声功能未启用
+                    if not hasattr(self, 'audio_augmenter') or not self.audio_augmenter:
+                        self.add_log("WARNING", "音频增强器未初始化，跳过噪声增强")
+                    elif not self.audio_augmenter.enable_noise:
+                        self.add_log("INFO", "噪声增强功能未启用")
+                    enhancement_details["noise"] = {"applied": False, "reason": "增强器不可用"}
             else:
-                enhancement_details["noise"] = {"applied": False}
+                enhancement_details["noise"] = {"applied": False, "reason": "概率未触发或功能未启用"}
             
             # 应用时长缩放
             duration_scaling_applied = False

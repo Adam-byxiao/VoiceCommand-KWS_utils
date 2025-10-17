@@ -31,7 +31,9 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
             'duration_scaling_min': 0.8,
             'duration_scaling_max': 1.2,
             'play_mode': 'continuous',  # 'continuous' 或 'timed'
-            'timed_duration': '00:05:00'  # 默认5分钟，格式 HH:MM:SS
+            'timed_duration': '00:05:00',  # 默认5分钟，格式 HH:MM:SS
+            'speaker_mode': 'multi',  # 'single' 或 'multi'
+            'single_speaker_id': 0  # 单说话人模式下的说话人ID
         }
         
         # 当前设置
@@ -112,6 +114,45 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
         
         mode_sizer.Add(time_input_sizer, 0, wx.LEFT, 20)
         basic_sizer.Add(mode_sizer, 0, wx.ALL, 10)
+        
+        # 说话人设置
+        speaker_box = wx.StaticBox(panel, label="说话人设置")
+        speaker_sizer = wx.StaticBoxSizer(speaker_box, wx.VERTICAL)
+        
+        # 说话人模式选择
+        speaker_mode_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        self.single_speaker_radio = wx.RadioButton(panel, label="单说话人", style=wx.RB_GROUP)
+        self.multi_speaker_radio = wx.RadioButton(panel, label="随机多说话人")
+        
+        self.single_speaker_radio.Bind(wx.EVT_RADIOBUTTON, self.on_speaker_mode_changed)
+        self.multi_speaker_radio.Bind(wx.EVT_RADIOBUTTON, self.on_speaker_mode_changed)
+        
+        speaker_mode_sizer.Add(self.single_speaker_radio, 0, wx.RIGHT, 20)
+        speaker_mode_sizer.Add(self.multi_speaker_radio, 0)
+        speaker_sizer.Add(speaker_mode_sizer, 0, wx.ALL, 10)
+        
+        # 单说话人选择
+        single_speaker_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        single_speaker_sizer.Add(wx.StaticText(panel, label="选择说话人:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        
+        # 创建说话人选择下拉菜单 (0-108)
+        speaker_choices = [str(i) for i in range(109)]
+        self.single_speaker_choice = wx.Choice(panel, choices=speaker_choices, size=(100, -1))
+        self.single_speaker_choice.SetSelection(0)  # 默认选择说话人0
+        single_speaker_sizer.Add(self.single_speaker_choice, 0, wx.ALIGN_CENTER_VERTICAL)
+        
+        speaker_sizer.Add(single_speaker_sizer, 0, wx.ALL | wx.LEFT, 20)
+        
+        # 多说话人范围显示
+        multi_speaker_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        multi_speaker_sizer.Add(wx.StaticText(panel, label="随机范围: 0-108"), 0, wx.ALIGN_CENTER_VERTICAL)
+        speaker_sizer.Add(multi_speaker_sizer, 0, wx.ALL | wx.LEFT, 20)
+        
+        # 存储说话人控件引用
+        self.single_speaker_controls = [self.single_speaker_choice]
+        self.multi_speaker_controls = []  # 目前多说话人模式没有额外控件
+        
+        basic_sizer.Add(speaker_sizer, 0, wx.ALL, 10)
         
         # 噪声设置
         noise_box = wx.StaticBox(panel, label="噪声随机设置")
@@ -224,6 +265,22 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
         """播放模式改变"""
         self.update_control_states()
     
+    def on_speaker_mode_changed(self, event):
+        """说话人模式切换事件处理"""
+        self.update_speaker_control_states()
+    
+    def update_speaker_control_states(self):
+        """更新说话人控件状态"""
+        is_single_mode = self.single_speaker_radio.GetValue()
+        
+        # 单说话人控件状态
+        for ctrl in self.single_speaker_controls:
+            ctrl.Enable(is_single_mode)
+        
+        # 多说话人控件状态（目前没有额外控件，但保留接口）
+        for ctrl in self.multi_speaker_controls:
+            ctrl.Enable(not is_single_mode)
+    
     def update_control_states(self):
         """更新控件启用状态"""
         # 更新噪声控件状态
@@ -239,6 +296,9 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
         # 更新定时播放控件状态
         timed_mode = self.timed_radio.GetValue()
         self.time_input_ctrl.Enable(timed_mode)
+        
+        # 说话人控件状态
+        self.update_speaker_control_states()
     
     def load_values(self):
         """加载设置值到控件"""
@@ -255,6 +315,15 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
             self.timed_radio.SetValue(True)
         
         self.time_input_ctrl.SetValue(self.settings.get('timed_duration', '00:05:00'))
+        
+        # 加载说话人设置
+        speaker_mode = self.settings.get('speaker_mode', 'single')
+        if speaker_mode == 'single':
+            self.single_speaker_radio.SetValue(True)
+        else:
+            self.multi_speaker_radio.SetValue(True)
+        
+        self.single_speaker_choice.SetSelection(self.settings.get('single_speaker_id', 0))
         
         self.noise_enabled_cb.SetValue(self.settings['noise_enabled'])
         self.noise_probability_ctrl.SetValue(self.settings['noise_probability'])
@@ -277,6 +346,8 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
             'volume_max': self.volume_max_ctrl.GetValue(),
             'play_mode': 'continuous' if self.continuous_radio.GetValue() else 'timed',
             'timed_duration': self.time_input_ctrl.GetValue(),
+            'speaker_mode': 'single' if self.single_speaker_radio.GetValue() else 'multi',
+            'single_speaker_id': self.single_speaker_choice.GetSelection(),
             'noise_enabled': self.noise_enabled_cb.GetValue(),
             'noise_probability': self.noise_probability_ctrl.GetValue(),
             'noise_level_min': self.noise_level_min_ctrl.GetValue(),
