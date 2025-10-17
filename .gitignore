@@ -165,6 +165,9 @@ Thumbs.db
 /output/
 /logs/*.log
 
+# 实时结果文件
+app/output/realtime_results/
+
 # 配置文件中的敏感信息
 *secret*
 *password*

@@ -22,6 +22,7 @@ import wx.lib.agw.aui as aui
 import numpy as np
 import soundfile as sf
 import pygame
+import scipy.signal
 
 # 添加项目根目录到Python路径
 project_root = Path(__file__).parent.parent
@@ -31,6 +32,7 @@ from kws_utils.utils.logger import get_logger
 from kws_utils.data_generator.modern_audio_augmenter import ModernAudioAugmenter
 from kws_utils.data_generator.noise_augmenter import AugmentationConfig
 from kws_utils.data_generator.rir_processor import RIRProcessor, RIRConfig
+from realtime_player_settings import RealtimePlayerSettings
 
 # 现代化颜色主题
 class ModernTheme:
@@ -1550,10 +1552,10 @@ class LogPanel(wx.Panel):
 
 
 class ModernKWSFrame(wx.Frame):
-    """现代化关键词唤醒系统主窗口"""
+    """KWS关键词测试工具主窗口"""
     
     def __init__(self):
-        super().__init__(None, title="现代化关键词唤醒系统", size=(1400, 800))
+        super().__init__(None, title="KWS关键词测试工具", size=(1400, 800))
         
         self.logger = get_logger("ModernKWS")
         self.tts_engine = TTSEngine()
@@ -1697,7 +1699,7 @@ class ModernKWSFrame(wx.Frame):
         header_sizer = wx.BoxSizer(wx.HORIZONTAL)
         
         # 标题
-        title_label = wx.StaticText(header_panel, label="现代化关键词唤醒系统")
+        title_label = wx.StaticText(header_panel, label="KWS关键词测试工具")
         title_font = title_label.GetFont()
         title_font.SetPointSize(18)
         title_font.SetWeight(wx.FONTWEIGHT_BOLD)
@@ -1857,7 +1859,7 @@ class ModernKWSFrame(wx.Frame):
         control_panel.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE_VARIANT))
         control_sizer = wx.BoxSizer(wx.VERTICAL)
         
-        # 第一行：开关和概率设置
+        # 第一行：开关和设置按钮
         first_row_sizer = wx.BoxSizer(wx.HORIZONTAL)
         
         # 开关按钮
@@ -1865,24 +1867,15 @@ class ModernKWSFrame(wx.Frame):
         self.realtime_toggle_btn.Bind(wx.EVT_BUTTON, self.on_realtime_toggle)
         first_row_sizer.Add(self.realtime_toggle_btn, 0, wx.RIGHT, 10)
         
-        # 正样本概率设置
-        prob_label = wx.StaticText(control_panel, label="正样本概率:")
-        prob_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
-        first_row_sizer.Add(prob_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        # 设置按钮
+        self.realtime_settings_btn = ModernButton(control_panel, label="参数设置", primary=False)
+        self.realtime_settings_btn.Bind(wx.EVT_BUTTON, self.on_realtime_settings)
+        first_row_sizer.Add(self.realtime_settings_btn, 0, wx.RIGHT, 10)
         
-        self.positive_prob_ctrl = wx.SpinCtrlDouble(control_panel, value="0.3", min=0.0, max=1.0, inc=0.1)
-        self.positive_prob_ctrl.SetDigits(1)
-        self.positive_prob_ctrl.SetMinSize((80, -1))
-        first_row_sizer.Add(self.positive_prob_ctrl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
-        
-        # 间隔时间设置
-        interval_label = wx.StaticText(control_panel, label="间隔(秒):")
-        interval_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
-        first_row_sizer.Add(interval_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
-        
-        self.interval_ctrl = wx.SpinCtrl(control_panel, value="2", min=1, max=10)
-        self.interval_ctrl.SetMinSize((60, -1))
-        first_row_sizer.Add(self.interval_ctrl, 0, wx.ALIGN_CENTER_VERTICAL)
+        # 简化的显示信息（详细设置在设置窗口中）
+        info_label = wx.StaticText(control_panel, label="点击'参数设置'配置播放参数")
+        info_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        first_row_sizer.Add(info_label, 1, wx.ALIGN_CENTER_VERTICAL)
         
         control_sizer.Add(first_row_sizer, 0, wx.ALL, 10)
         
@@ -1908,6 +1901,14 @@ class ModernKWSFrame(wx.Frame):
         self.realtime_timer = None
         self.realtime_count = 0
         self.realtime_filenames = []
+        
+        # 音频增强记录相关变量
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        output_dir = Path(__file__).parent / "output" / "realtime_results"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        self.enhancement_log_file = output_dir / f"audio_enhancement_extended_{timestamp}.log"
+        self.enhancement_records = []
+        self.session_start_time = None
     
     def create_speaker_section(self, parent, sizer):
         """创建说话人设置区域"""
@@ -2996,6 +2997,15 @@ class ModernKWSFrame(wx.Frame):
         wx.MessageBox(f"播放音频文件: {latest_file.name}\n\n注意: 实际播放功能待实现", "播放", wx.OK | wx.ICON_INFORMATION)
     
     # 实时播放器相关方法
+    def on_realtime_settings(self, event):
+        """打开实时播放器参数设置窗口"""
+        dlg = RealtimePlayerSettings(self)
+        if dlg.ShowModal() == wx.ID_OK:
+            # 设置已在对话框内部保存，这里可以添加额外的处理逻辑
+            self.add_log("INFO", "实时播放器设置已更新")
+            self.update_status("实时播放器设置已更新")
+        dlg.Destroy()
+    
     def on_realtime_toggle(self, event):
         """实时播放器开关事件"""
         if not self.realtime_running:
@@ -3020,29 +3030,101 @@ class ModernKWSFrame(wx.Frame):
         self.realtime_count = 0
         self.realtime_filenames = []
         
+        # 初始化音频增强记录
+        self.initialize_enhancement_log()
+        
         # 更新UI
         self.realtime_toggle_btn.SetLabel("停止实时播放")
         self.realtime_toggle_btn.SetBackgroundColour(wx.Colour(239, 68, 68))  # 红色
         self.realtime_toggle_btn.Refresh()
         
-        # 获取设置
+        # 获取设置 - 直接从配置文件加载
         try:
-            self.positive_prob = float(self.positive_prob_ctrl.GetValue())
-        except:
-            self.positive_prob = 0.3
+            config_path = Path(__file__).parent / "realtime_player_settings.json"
+            if config_path.exists():
+                with open(config_path, 'r', encoding='utf-8') as f:
+                    settings = json.load(f)
+            else:
+                # 使用默认设置
+                settings = {
+                    "positive_prob": 0.5,
+                    "interval": 2.0,
+                    "volume_min": 0.3,
+                    "volume_max": 0.8,
+                    "play_mode": "continuous",
+                    "timed_duration": "00:05:00",
+                    "noise_enabled": False,
+                    "noise_probability": 0.3,
+                    "noise_level_min": 0.1,
+                    "noise_level_max": 0.3,
+                    "duration_scaling_enabled": False,
+                    "duration_scaling_probability": 0.3,
+                    "duration_scaling_min": 0.8,
+                    "duration_scaling_max": 1.2
+                }
+        except Exception as e:
+            self.add_log("WARNING", f"加载实时播放器设置失败，使用默认设置: {str(e)}")
+            settings = {
+                "positive_prob": 0.5,
+                "interval": 2.0,
+                "volume_min": 0.3,
+                "volume_max": 0.8,
+                "play_mode": "continuous",
+                "timed_duration": "00:05:00",
+                "noise_enabled": False,
+                "noise_probability": 0.3,
+                "noise_level_min": 0.1,
+                "noise_level_max": 0.3,
+                "duration_scaling_enabled": False,
+                "duration_scaling_probability": 0.3,
+                "duration_scaling_min": 0.8,
+                "duration_scaling_max": 1.2
+            }
         
-        try:
-            self.interval_seconds = float(self.interval_ctrl.GetValue())
-        except:
-            self.interval_seconds = 2.0
+        self.positive_prob = settings.get("positive_prob", 0.5)
+        
+        # 固定间隔时间
+        self.interval_seconds = settings.get("interval", 2.0)
+        
+        # 保存设置供实时播放使用
+        self.realtime_player_settings = settings
         
         # 启动定时器
         self.realtime_timer = wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self.on_realtime_timer, self.realtime_timer)
         self.realtime_timer.Start(int(self.interval_seconds * 1000))  # 转换为毫秒
         
-        self.add_log("INFO", "实时播放器已启动")
-        self.update_status("实时播放器运行中...")
+        # 检查是否为定时播放模式
+        play_mode = settings.get("play_mode", "continuous")
+        if play_mode == "timed":
+            timed_duration = settings.get("timed_duration", "00:05:00")
+            try:
+                # 解析时间格式 HH:MM:SS
+                time_parts = timed_duration.split(":")
+                if len(time_parts) == 3:
+                    hours = int(time_parts[0])
+                    minutes = int(time_parts[1])
+                    seconds = int(time_parts[2])
+                    total_seconds = hours * 3600 + minutes * 60 + seconds
+                    
+                    # 启动定时停止定时器
+                    self.timed_stop_timer = wx.Timer(self)
+                    self.Bind(wx.EVT_TIMER, self.on_timed_stop, self.timed_stop_timer)
+                    self.timed_stop_timer.Start(total_seconds * 1000, oneShot=True)  # 一次性定时器
+                    
+                    self.add_log("INFO", f"实时播放器已启动（定时模式，将在 {timed_duration} 后自动停止）")
+                    self.update_status(f"实时播放器运行中（定时 {timed_duration}）...")
+                else:
+                    self.add_log("WARNING", f"定时播放时间格式错误: {timed_duration}，使用连续播放模式")
+                    self.add_log("INFO", "实时播放器已启动（连续播放模式）")
+                    self.update_status("实时播放器运行中...")
+            except Exception as e:
+                self.add_log("WARNING", f"解析定时播放时间失败: {str(e)}，使用连续播放模式")
+                self.add_log("INFO", "实时播放器已启动（连续播放模式）")
+                self.update_status("实时播放器运行中...")
+        else:
+            self.add_log("INFO", "实时播放器已启动（连续播放模式）")
+            self.update_status("实时播放器运行中...")
         
         # 立即生成第一个音频
         wx.CallAfter(self.generate_and_play_realtime_audio)
@@ -3054,6 +3136,11 @@ class ModernKWSFrame(wx.Frame):
         if hasattr(self, 'realtime_timer') and self.realtime_timer:
             self.realtime_timer.Stop()
             self.realtime_timer = None
+        
+        # 停止定时停止定时器
+        if hasattr(self, 'timed_stop_timer') and self.timed_stop_timer:
+            self.timed_stop_timer.Stop()
+            self.timed_stop_timer = None
         
         # 更新UI
         self.realtime_toggle_btn.SetLabel("开始实时播放")
@@ -3072,10 +3159,19 @@ class ModernKWSFrame(wx.Frame):
         self.add_log("INFO", f"实时播放器已停止，共生成 {self.realtime_count} 个音频")
         self.update_status("实时播放器已停止")
     
+    def on_timed_stop(self, event):
+        """定时停止事件处理"""
+        self.add_log("INFO", "定时播放时间已到，自动停止播放器")
+        self.stop_realtime_player()
+    
     def on_realtime_timer(self, event):
         """定时器事件，生成并播放音频"""
         if self.realtime_running:
             self.generate_and_play_realtime_audio()
+            
+            # 设置下一次的固定间隔
+            if hasattr(self, 'interval_seconds'):
+                self.realtime_timer.Start(int(self.interval_seconds * 1000))  # 转换为毫秒
     
     def generate_and_play_realtime_audio(self):
         """生成并播放实时音频"""
@@ -3132,8 +3228,14 @@ class ModernKWSFrame(wx.Frame):
             success = self.tts_engine.synthesize(text, speaker_id, str(output_file))
             
             if success and output_file.exists():
-                # 播放音频
-                self.play_audio_file(str(output_file))
+                # 获取设置参数
+                settings = getattr(self, 'realtime_player_settings', {})
+                
+                # 应用音频效果
+                processed_file = self.apply_realtime_audio_effects(str(output_file), settings, sample_type, speaker_id, text)
+                
+                # 播放音频（使用处理后的文件或原文件）
+                self.play_audio_file(processed_file)
                 
                 # 记录文件名
                 self.realtime_filenames.append(filename)
@@ -3152,6 +3254,177 @@ class ModernKWSFrame(wx.Frame):
         except Exception as e:
             self.add_log("ERROR", f"实时播放生成错误: {str(e)}")
     
+    def apply_realtime_audio_effects(self, audio_file: str, settings: Dict[str, Any], 
+                                   sample_type: str = "", speaker_id: int = 0, text: str = "") -> str:
+        """为实时播放器应用音频效果"""
+        try:
+            # 读取音频文件
+            audio_data, sample_rate = sf.read(audio_file)
+            
+            # 确保是单声道
+            if len(audio_data.shape) > 1:
+                audio_data = np.mean(audio_data, axis=1)
+            
+            processed_audio = audio_data.copy()
+            effects_applied = []
+            enhancement_details = {}
+            
+            # 应用噪声
+            noise_applied = False
+            if settings.get("noise_enabled", False) and random.random() < settings.get("noise_probability", 0.3):
+                noise_level = random.uniform(
+                    settings.get("noise_level_min", 0.1),
+                    settings.get("noise_level_max", 0.3)
+                )
+                # 生成白噪声
+                noise = np.random.normal(0, noise_level, len(processed_audio))
+                processed_audio = processed_audio + noise
+                effects_applied.append(f"noise_{noise_level:.2f}")
+                enhancement_details["noise"] = {
+                    "applied": True,
+                    "noise_level": round(noise_level, 3),
+                    "noise_type": "white_noise"
+                }
+                noise_applied = True
+            else:
+                enhancement_details["noise"] = {"applied": False}
+            
+            # 应用时长缩放
+            duration_scaling_applied = False
+            if settings.get("duration_scaling_enabled", False) and random.random() < settings.get("duration_scaling_probability", 0.4):
+                scaling_factor = random.uniform(
+                    settings.get("duration_scaling_min", 0.8),
+                    settings.get("duration_scaling_max", 1.2)
+                )
+                
+                # 简单的时长缩放（重采样）
+                original_length = len(processed_audio)
+                new_length = int(len(processed_audio) / scaling_factor)
+                processed_audio = scipy.signal.resample(processed_audio, new_length)
+                effects_applied.append(f"duration_{scaling_factor:.2f}")
+                enhancement_details["duration_scaling"] = {
+                    "applied": True,
+                    "scaling_factor": round(scaling_factor, 3),
+                    "original_length": original_length,
+                    "new_length": new_length
+                }
+                duration_scaling_applied = True
+            else:
+                enhancement_details["duration_scaling"] = {"applied": False}
+            
+            # 应用音量随机化
+            volume_min = settings.get("volume_min", 0.7)
+            volume_max = settings.get("volume_max", 1.0)
+            volume_applied = False
+            if volume_min < volume_max:
+                volume_factor = random.uniform(volume_min, volume_max)
+                processed_audio = processed_audio * volume_factor
+                effects_applied.append(f"volume_{volume_factor:.2f}")
+                enhancement_details["volume"] = {
+                    "applied": True,
+                    "volume_factor": round(volume_factor, 3),
+                    "volume_range": [volume_min, volume_max]
+                }
+                volume_applied = True
+            else:
+                enhancement_details["volume"] = {"applied": False}
+            
+            # 记录音频增强参数（无论是否应用了效果都记录）
+            self.record_audio_enhancement(
+                output_count=self.realtime_count + 1,  # 下一次输出的计数
+                effects_applied=effects_applied,
+                settings=settings,
+                enhancement_details=enhancement_details,
+                sample_type=sample_type,
+                speaker_id=speaker_id,
+                text=text
+            )
+            
+            # 如果应用了效果，保存处理后的音频
+            if effects_applied:
+                # 创建处理后的文件名
+                base_name = Path(audio_file).stem
+                processed_file = str(Path(audio_file).parent / f"{base_name}_processed.wav")
+                
+                # 保存处理后的音频
+                sf.write(processed_file, processed_audio, sample_rate)
+                
+                # 记录应用的效果
+                effects_str = ", ".join(effects_applied)
+                self.add_log("INFO", f"应用音频效果: {effects_str}")
+                
+                return processed_file
+            else:
+                return audio_file
+                
+        except Exception as e:
+            self.add_log("ERROR", f"音频效果处理失败: {str(e)}")
+            return audio_file
+    
+    def initialize_enhancement_log(self):
+        """初始化音频增强记录文件"""
+        try:
+            self.session_start_time = datetime.now()
+            
+            if not self.enhancement_log_file.exists():
+                # 创建新的简洁格式记录文件
+                with open(self.enhancement_log_file, 'w', encoding='utf-8') as f:
+                    f.write("# 音频增强记录 - 简洁格式\n")
+                    f.write("# 格式: [时间戳] 记录音频增强参数 #序号: 应用的效果列表\n")
+                    f.write(f"# 会话开始时间: {self.session_start_time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+                    f.write("# 设置将在第一次记录时写入\n\n")
+                self.add_log("INFO", f"创建音频增强记录文件: {self.enhancement_log_file}")
+            else:
+                # 添加新会话标记
+                with open(self.enhancement_log_file, 'a', encoding='utf-8') as f:
+                    f.write(f"\n# 新会话开始: {self.session_start_time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+                self.add_log("INFO", f"继续使用音频增强记录文件: {self.enhancement_log_file}")
+                
+            # 重置记录计数
+            self.enhancement_records = []
+            
+        except Exception as e:
+            self.add_log("ERROR", f"初始化音频增强记录文件失败: {str(e)}")
+    
+    def record_audio_enhancement(self, output_count: int, effects_applied: List[str], 
+                               settings: Dict[str, Any], enhancement_details: Dict[str, Any],
+                               sample_type: str = "", speaker_id: int = 0, text: str = ""):
+        """记录音频增强参数"""
+        try:
+            timestamp = datetime.now().strftime('%H:%M:%S')
+            effects_str = ', '.join(effects_applied) if effects_applied else '无增强'
+            
+            # 如果是第一次记录，先写入设置信息
+            if len(self.enhancement_records) == 0:
+                with open(self.enhancement_log_file, 'a', encoding='utf-8') as f:
+                    f.write(f"# 设置: noise_prob={settings.get('noise_probability', 0.3)}")
+                    f.write(f"({settings.get('noise_level_min', 0.1)}-{settings.get('noise_level_max', 0.3)}), ")
+                    f.write(f"duration_prob={settings.get('duration_scaling_probability', 0.3)}")
+                    f.write(f"({settings.get('duration_scaling_min', 0.8)}-{settings.get('duration_scaling_max', 1.2)}), ")
+                    f.write(f"volume=({settings.get('volume_min', 0.7)}-{settings.get('volume_max', 1.0)})\n\n")
+            
+            # 写入扩展格式的记录行，包含新字段
+            with open(self.enhancement_log_file, 'a', encoding='utf-8') as f:
+                # 格式: [时间戳] #{序号} [样本类型|说话人ID|文本] 效果列表
+                sample_info = f"[{sample_type}|{speaker_id:03d}|{text}]" if sample_type else ""
+                f.write(f"[{timestamp}] #{output_count} {sample_info} {effects_str}\n")
+            
+            # 保存到内存记录（用于统计）
+            self.enhancement_records.append({
+                "output_count": output_count,
+                "effects_applied": effects_applied,
+                "timestamp": timestamp,
+                "sample_type": sample_type,
+                "speaker_id": speaker_id,
+                "text": text
+            })
+            
+            self.add_log("INFO", f"记录音频增强参数 #{output_count}: {sample_info} {effects_str}")
+            
+        except Exception as e:
+            self.add_log("ERROR", f"记录音频增强参数失败: {str(e)}")
+    
+
     def play_audio_file(self, file_path):
         """播放音频文件"""
         try:
@@ -3311,7 +3584,7 @@ class ModernKWSFrame(wx.Frame):
     def on_about(self, event):
         """关于对话框"""
         info = wx.adv.AboutDialogInfo()
-        info.SetName("现代化关键词唤醒系统")
+        info.SetName("KWS关键词测试工具")
         info.SetVersion("1.0.0")
         info.SetDescription("基于Piper TTS的语音合成与关键词检测系统")
         info.SetCopyright("(C) 2024")
@@ -3322,7 +3595,7 @@ class ModernKWSFrame(wx.Frame):
 
 
 class ModernKWSApp(wx.App):
-    """现代化关键词唤醒系统应用"""
+    """KWS关键词测试工具应用"""
     
     def OnInit(self):
         frame = ModernKWSFrame()

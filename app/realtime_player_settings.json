@@ -1,0 +1,16 @@
+{
+  "positive_prob": 0.7,
+  "interval": 3.0,
+  "volume_min": 0.6,
+  "volume_max": 0.8,
+  "play_mode": "timed",
+  "timed_duration": "00:01:00",
+  "noise_enabled": true,
+  "noise_probability": 0.3,
+  "noise_level_min": 0.02,
+  "noise_level_max": 0.1,
+  "duration_scaling_enabled": true,
+  "duration_scaling_probability": 0.3,
+  "duration_scaling_min": 0.8,
+  "duration_scaling_max": 1.2
+}

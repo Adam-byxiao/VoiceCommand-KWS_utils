@@ -1,0 +1,1163 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "description": "实时播放器音频增强参数记录",
+    "created_at": "2025-10-17T16:25:36.639929",
+    "total_outputs": 31
+  },
+  "enhancement_records": [
+    {
+      "timestamp": "2025-10-17T16:21:33.769221",
+      "output_count": 1,
+      "effects_applied": [
+        "duration_1.07",
+        "volume_0.61"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": true,
+          "scaling_factor": 1.074,
+          "original_length": 58320,
+          "new_length": 54300
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.612,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:21:36.814734",
+      "output_count": 2,
+      "effects_applied": [
+        "volume_0.67"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.671,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:21:39.915296",
+      "output_count": 3,
+      "effects_applied": [
+        "volume_0.66"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.658,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:21:43.031447",
+      "output_count": 4,
+      "effects_applied": [
+        "noise_0.29",
+        "volume_0.67"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": true,
+          "noise_level": 0.289,
+          "noise_type": "white_noise"
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.667,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:21:46.142333",
+      "output_count": 5,
+      "effects_applied": [
+        "noise_0.18",
+        "duration_0.93",
+        "volume_0.72"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": true,
+          "noise_level": 0.179,
+          "noise_type": "white_noise"
+        },
+        "duration_scaling": {
+          "applied": true,
+          "scaling_factor": 0.931,
+          "original_length": 52432,
+          "new_length": 56309
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.716,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:21:49.265231",
+      "output_count": 6,
+      "effects_applied": [
+        "duration_0.92",
+        "volume_0.74"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": true,
+          "scaling_factor": 0.917,
+          "original_length": 53968,
+          "new_length": 58858
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.737,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:21:52.350098",
+      "output_count": 7,
+      "effects_applied": [
+        "volume_0.77"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.766,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:21:55.445097",
+      "output_count": 8,
+      "effects_applied": [
+        "volume_0.67"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.666,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:21:58.529177",
+      "output_count": 9,
+      "effects_applied": [
+        "noise_0.29",
+        "duration_0.91",
+        "volume_0.60"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": true,
+          "noise_level": 0.292,
+          "noise_type": "white_noise"
+        },
+        "duration_scaling": {
+          "applied": true,
+          "scaling_factor": 0.914,
+          "original_length": 50384,
+          "new_length": 55095
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.604,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:01.596105",
+      "output_count": 10,
+      "effects_applied": [
+        "volume_0.78"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.78,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:04.707172",
+      "output_count": 11,
+      "effects_applied": [
+        "duration_0.87",
+        "volume_0.61"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": true,
+          "scaling_factor": 0.868,
+          "original_length": 52944,
+          "new_length": 61010
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.614,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:07.801501",
+      "output_count": 12,
+      "effects_applied": [
+        "volume_0.78"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.783,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:10.888303",
+      "output_count": 13,
+      "effects_applied": [
+        "volume_0.67"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.667,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:13.972331",
+      "output_count": 14,
+      "effects_applied": [
+        "volume_0.76"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.756,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:17.080356",
+      "output_count": 15,
+      "effects_applied": [
+        "noise_0.12",
+        "volume_0.76"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": true,
+          "noise_level": 0.124,
+          "noise_type": "white_noise"
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.764,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:20.178864",
+      "output_count": 16,
+      "effects_applied": [
+        "noise_0.16",
+        "volume_0.74"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": true,
+          "noise_level": 0.164,
+          "noise_type": "white_noise"
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.745,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:23.278718",
+      "output_count": 17,
+      "effects_applied": [
+        "volume_0.76"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.759,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:26.360668",
+      "output_count": 18,
+      "effects_applied": [
+        "volume_0.70"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.7,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:29.460676",
+      "output_count": 19,
+      "effects_applied": [
+        "volume_0.77"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.772,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:32.545682",
+      "output_count": 20,
+      "effects_applied": [
+        "volume_0.72"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.722,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:35.703339",
+      "output_count": 21,
+      "effects_applied": [
+        "noise_0.30",
+        "duration_1.11",
+        "volume_0.75"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": true,
+          "noise_level": 0.299,
+          "noise_type": "white_noise"
+        },
+        "duration_scaling": {
+          "applied": true,
+          "scaling_factor": 1.111,
+          "original_length": 53456,
+          "new_length": 48120
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.748,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:38.803474",
+      "output_count": 22,
+      "effects_applied": [
+        "noise_0.23",
+        "duration_0.95",
+        "volume_0.80"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": true,
+          "noise_level": 0.23,
+          "noise_type": "white_noise"
+        },
+        "duration_scaling": {
+          "applied": true,
+          "scaling_factor": 0.951,
+          "original_length": 49872,
+          "new_length": 52445
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.796,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:41.935793",
+      "output_count": 23,
+      "effects_applied": [
+        "duration_0.97",
+        "volume_0.67"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": true,
+          "scaling_factor": 0.975,
+          "original_length": 53968,
+          "new_length": 55357
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.667,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:45.038301",
+      "output_count": 24,
+      "effects_applied": [
+        "volume_0.62"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.622,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:48.147543",
+      "output_count": 25,
+      "effects_applied": [
+        "volume_0.69"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.694,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:51.262298",
+      "output_count": 26,
+      "effects_applied": [
+        "duration_0.85",
+        "volume_0.71"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": true,
+          "scaling_factor": 0.852,
+          "original_length": 51664,
+          "new_length": 60643
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.713,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:54.369406",
+      "output_count": 27,
+      "effects_applied": [
+        "duration_1.20",
+        "volume_0.62"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": true,
+          "scaling_factor": 1.197,
+          "original_length": 56016,
+          "new_length": 46803
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.619,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:22:57.446395",
+      "output_count": 28,
+      "effects_applied": [
+        "volume_0.62"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.624,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:23:00.543899",
+      "output_count": 29,
+      "effects_applied": [
+        "volume_0.73"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.734,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:23:03.650890",
+      "output_count": 30,
+      "effects_applied": [
+        "volume_0.64"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": false
+        },
+        "duration_scaling": {
+          "applied": false
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.638,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    },
+    {
+      "timestamp": "2025-10-17T16:25:36.639929",
+      "output_count": 1,
+      "effects_applied": [
+        "noise_0.21",
+        "duration_0.88",
+        "volume_0.75"
+      ],
+      "enhancement_details": {
+        "noise": {
+          "applied": true,
+          "noise_level": 0.205,
+          "noise_type": "white_noise"
+        },
+        "duration_scaling": {
+          "applied": true,
+          "scaling_factor": 0.884,
+          "original_length": 51152,
+          "new_length": 57890
+        },
+        "volume": {
+          "applied": true,
+          "volume_factor": 0.755,
+          "volume_range": [
+            0.6,
+            0.8
+          ]
+        }
+      },
+      "settings_used": {
+        "noise_enabled": true,
+        "noise_probability": 0.3,
+        "noise_level_min": 0.1,
+        "noise_level_max": 0.3,
+        "duration_scaling_enabled": true,
+        "duration_scaling_probability": 0.3,
+        "duration_scaling_min": 0.8,
+        "duration_scaling_max": 1.2,
+        "volume_min": 0.6,
+        "volume_max": 0.8
+      }
+    }
+  ]
+}
