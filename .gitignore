@@ -35,8 +35,7 @@ MANIFEST
 *.spec
 
 # Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
+
 
 # 单元测试/覆盖率报告
 htmlcov/
@@ -171,7 +170,6 @@ app/output/realtime_results/
 # 配置文件中的敏感信息
 *secret*
 *password*
-*token*
 *.key
 *.pem
 *.p12

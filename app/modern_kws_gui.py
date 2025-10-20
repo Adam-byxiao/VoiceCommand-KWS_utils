@@ -185,12 +185,71 @@ class ModernTextCtrl(wx.TextCtrl):
 class TTSEngine:
     """TTS引擎封装类"""
     
-    def __init__(self):
+    def __init__(self, model_type="standard"):
         self.logger = get_logger("TTS_Engine")
-        self.model_path = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx"
-        self.config_path = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx.json"
+        self.model_type = model_type
         self.voice = None
         self.sample_rate = 22050
+        self.max_speaker_id = 108  # 默认值，会根据模型动态更新
+        
+        # 根据模型类型设置路径
+        self._set_model_paths()
+        
+    def _set_model_paths(self):
+        """根据模型类型设置模型路径"""
+        if self.model_type == "libritts_high":
+            self.model_path = project_root / "model" / "vits-piper-en_US-libritts-high" / "en_US-libritts-high.onnx"
+            self.config_path = project_root / "model" / "vits-piper-en_US-libritts-high" / "en_US-libritts-high.onnx.json"
+            self.max_speaker_id = 903  # LibriTTS高质量模型有904个说话人 (0-903)
+        else:  # standard
+            self.model_path = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx"
+            self.config_path = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx.json"
+            self.max_speaker_id = 108  # VCTK模型有109个说话人 (0-108)
+    
+    def get_available_models(self):
+        """获取可用的模型列表"""
+        models = {}
+        
+        # 检查标准模型
+        standard_model = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx"
+        if standard_model.exists():
+            models["standard"] = {
+                "name": "VCTK Medium (英式英语)",
+                "speakers": 109,
+                "quality": "medium",
+                "language": "en_GB"
+            }
+        
+        # 检查LibriTTS高质量模型
+        libritts_model = project_root / "model" / "vits-piper-en_US-libritts-high" / "en_US-libritts-high.onnx"
+        if libritts_model.exists():
+            models["libritts_high"] = {
+                "name": "LibriTTS High (美式英语)",
+                "speakers": 904,
+                "quality": "high",
+                "language": "en_US"
+            }
+        
+        return models
+    
+    def set_model_type(self, model_type):
+        """设置模型类型"""
+        if model_type != self.model_type:
+            self.model_type = model_type
+            self._set_model_paths()
+            # 如果已经初始化过，需要重新初始化
+            if self.voice is not None:
+                self.voice = None
+                return self.initialize()
+        return True
+    
+    def get_speaker_range(self):
+        """获取说话人ID范围"""
+        return (0, self.max_speaker_id)
+    
+    def validate_speaker_id(self, speaker_id):
+        """验证说话人ID是否有效"""
+        return 0 <= speaker_id <= self.max_speaker_id
         
     def initialize(self) -> bool:
         """初始化TTS引擎"""
@@ -208,18 +267,27 @@ class TTSEngine:
             from piper import PiperVoice
             
             # 加载模型
-            self.logger.info(f"加载Piper模型: {self.model_path.name}")
+            self.logger.info(f"加载Piper模型: {self.model_path.name} (类型: {self.model_type})")
             self.voice = PiperVoice.load(str(self.model_path), str(self.config_path))
             
-            # 读取采样率
+            # 读取采样率和说话人信息
             try:
                 with open(self.config_path, 'r', encoding='utf-8') as f:
                     cfg = json.load(f)
                 self.sample_rate = int(cfg.get('audio', {}).get('sample_rate', 22050))
-            except Exception:
-                pass
+                
+                # 更新最大说话人ID
+                num_speakers = cfg.get('num_speakers', 1)
+                if num_speakers > 1:
+                    self.max_speaker_id = num_speakers - 1  # 说话人ID从0开始
+                    self.logger.info(f"检测到多说话人模型，说话人范围: 0-{self.max_speaker_id}")
+                else:
+                    self.max_speaker_id = 0
+                    
+            except Exception as e:
+                self.logger.warning(f"读取模型配置失败，使用默认值: {e}")
             
-            self.logger.info("TTS引擎初始化成功")
+            self.logger.info(f"TTS引擎初始化成功 - 模型: {self.model_type}, 采样率: {self.sample_rate}, 说话人: 0-{self.max_speaker_id}")
             return True
             
         except ImportError:
@@ -1741,6 +1809,9 @@ class ModernKWSFrame(wx.Frame):
         
         tts_sizer.Add(title_label, 0, wx.ALL, 20)
         
+        # 模型选择区域
+        self.create_model_selection_section(tts_panel, tts_sizer)
+        
         # 正向提示词区域
         self.create_positive_section(tts_panel, tts_sizer)
         
@@ -1770,6 +1841,51 @@ class ModernKWSFrame(wx.Frame):
         
         tts_panel.SetSizer(tts_sizer)
         sizer.Add(tts_panel, 1, wx.EXPAND | wx.RIGHT, 10)
+    
+    def create_model_selection_section(self, parent, sizer):
+        """创建模型选择区域"""
+        # 模型选择标题
+        model_label = wx.StaticText(parent, label="TTS模型选择")
+        model_font = model_label.GetFont()
+        model_font.SetWeight(wx.FONTWEIGHT_MEDIUM)
+        model_label.SetFont(model_font)
+        model_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_PRIMARY))
+        
+        sizer.Add(model_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 模型选择控件
+        model_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        # 获取可用模型
+        available_models = self.tts_engine.get_available_models()
+        model_choices = []
+        model_keys = []
+        
+        for key, info in available_models.items():
+            model_choices.append(f"{info['name']} ({info['speakers']}个说话人)")
+            model_keys.append(key)
+        
+        if not model_choices:
+            model_choices = ["无可用模型"]
+            model_keys = ["none"]
+        
+        self.model_choice = wx.Choice(parent, choices=model_choices)
+        self.model_choice.SetSelection(0)
+        self.model_choice.Bind(wx.EVT_CHOICE, self.on_model_changed)
+        self.model_keys = model_keys  # 保存模型键值对应关系
+        
+        # 说话人范围显示
+        self.speaker_range_label = wx.StaticText(parent, label="说话人范围: 0-108")
+        self.speaker_range_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        
+        model_sizer.Add(wx.StaticText(parent, label="模型:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        model_sizer.Add(self.model_choice, 1, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 20)
+        model_sizer.Add(self.speaker_range_label, 0, wx.ALIGN_CENTER_VERTICAL)
+        
+        sizer.Add(model_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 更新说话人范围显示
+        self.update_speaker_range_display()
     
     def create_positive_section(self, parent, sizer):
         """创建正向提示词区域"""
@@ -2028,9 +2144,41 @@ class ModernKWSFrame(wx.Frame):
             self.add_log("INFO", "TTS引擎初始化成功")
             self.generate_positive_btn.Enable(True)
             self.generate_negative_btn.Enable(True)
+            
+            # 初始化模型选择
+            self.initialize_model_selection()
         else:
             self.update_status("TTS引擎初始化失败")
             self.add_log("ERROR", "TTS引擎初始化失败")
+    
+    def initialize_model_selection(self):
+        """初始化模型选择"""
+        try:
+            # 获取可用模型列表
+            available_models = self.tts_engine.get_available_models()
+            
+            # 更新模型选择下拉框
+            if hasattr(self, 'model_choice'):
+                self.model_choice.Clear()
+                self.model_keys = list(available_models.keys())  # 保存模型键列表
+                
+                for model_key, model_info in available_models.items():
+                    model_name = model_info["name"]
+                    speaker_count = model_info["speakers"]
+                    self.model_choice.Append(f"{model_name} ({speaker_count}个说话人)")
+                
+                # 设置默认选择为当前模型
+                current_model = self.tts_engine.model_type
+                if current_model in self.model_keys:
+                    self.model_choice.SetSelection(self.model_keys.index(current_model))
+            
+            # 更新说话人范围显示
+            self.update_speaker_range_display()
+            
+            self.add_log("INFO", f"模型选择已初始化，当前模型: {self.tts_engine.model_type}")
+            
+        except Exception as e:
+            self.add_log("ERROR", f"模型选择初始化失败: {str(e)}")
     
     def initialize_audio_augmenter(self):
         """初始化音频增强器"""
@@ -2109,6 +2257,46 @@ class ModernKWSFrame(wx.Frame):
         
         self.add_log("INFO", f"开始生成负向样本: {text}")
         self.generate_samples(text, "negative")
+
+    def on_model_changed(self, event):
+        """模型切换事件处理"""
+        selection = self.model_choice.GetSelection()
+        if selection >= 0 and selection < len(self.model_keys):
+            model_key = self.model_keys[selection]
+            
+            if model_key != "none":
+                self.add_log("INFO", f"切换TTS模型: {model_key}")
+                
+                # 切换模型
+                success = self.tts_engine.set_model_type(model_key)
+                if success:
+                    self.add_log("INFO", f"模型切换成功: {model_key}")
+                    # 更新说话人范围显示
+                    self.update_speaker_range_display()
+                    
+                    # 如果TTS引擎已初始化，需要重新初始化
+                    if self.tts_engine.voice is not None:
+                        self.initialize_tts()
+                else:
+                    self.add_log("ERROR", f"模型切换失败: {model_key}")
+                    wx.MessageBox("模型切换失败", "错误", wx.OK | wx.ICON_ERROR)
+    
+    def update_speaker_range_display(self):
+        """更新说话人范围显示"""
+        min_speaker, max_speaker = self.tts_engine.get_speaker_range()
+        self.speaker_range_label.SetLabel(f"说话人范围: {min_speaker}-{max_speaker}")
+        
+        # 更新说话人选择控件的范围
+        if hasattr(self, 'speaker_id_ctrl'):
+            self.speaker_id_ctrl.SetRange(min_speaker, max_speaker)
+            # 确保当前值在有效范围内
+            current_value = self.speaker_id_ctrl.GetValue()
+            if current_value > max_speaker:
+                self.speaker_id_ctrl.SetValue(max_speaker)
+            elif current_value < min_speaker:
+                self.speaker_id_ctrl.SetValue(min_speaker)
+                
+        self.add_log("INFO", f"说话人范围已更新: {min_speaker}-{max_speaker}")
 
     def on_generate_all(self, event):
         """批量生成正向与负向样本，并输出到时间戳目录"""

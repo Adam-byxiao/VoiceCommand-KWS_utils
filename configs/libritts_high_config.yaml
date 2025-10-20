@@ -1,0 +1,90 @@
+# LibriTTS High Quality Model 配置文件
+# 使用 vits-piper-en_US-libritts-high 进行高质量语音合成
+
+# TTS配置
+tts:
+  engine: "piper"  # 使用Piper TTS引擎
+  model_name: "en_US-libritts-high"  # LibriTTS高质量模型名称
+  model_path: "model/vits-piper-en_US-libritts-high/en_US-libritts-high.onnx"  # 模型文件路径
+  config_path: "model/vits-piper-en_US-libritts-high/en_US-libritts-high.onnx.json"  # 配置文件路径
+  language: "en"  # 英语
+  speaker: "0"  # 默认说话人ID (0-903可选)
+  speed: 1.0
+  pitch: 1.0
+  volume: 1.0
+  output_sample_rate: 22050  # LibriTTS模型采样率
+  device: "cpu"  # 使用CPU
+
+# 音频配置
+audio:
+  sample_rate: 22050
+  channels: 1
+  bit_depth: 16
+  format: "wav"
+  normalize: true
+  target_db: -20.0
+  trim_silence: true
+  silence_threshold_db: -40.0
+
+# 数据增强配置
+augmentation:
+  enable_noise: true
+  noise_level_range: [0.05, 0.2]  # 适合高质量模型的噪声范围
+  enable_rir: true
+  enable_speed_change: true
+  speed_range: [0.95, 1.05]  # 较小的速度变化范围
+  enable_pitch_shift: true
+  pitch_range: [-1.5, 1.5]  # 适中的音调变化范围
+  enable_compression: true
+  compression_ratio_range: [2, 6]
+
+# 测试配置
+test:
+  test_duration: 30.0
+  inter_test_delay: 2.0
+  audio_fade_in: 0.1
+  audio_fade_out: 0.1
+  volume: 0.8
+  record_events: true
+  auto_save_results: true
+
+# 数据集配置
+dataset:
+  positive_samples: 100
+  negative_samples: 500
+  validation_split: 0.2
+  test_split: 0.1
+  min_duration: 0.5
+  max_duration: 3.0
+  augmentation_factor: 3
+
+# 路径配置
+paths:
+  data_dir: "data"
+  datasets_dir: "data/datasets"
+  output_dir: "output"
+  logs_dir: "logs"
+  models_dir: "model"
+
+# 日志配置
+logging:
+  level: "INFO"
+  console:
+    enabled: true
+    level: "INFO"
+  file:
+    enabled: true
+    level: "DEBUG"
+    max_size: "100MB"
+    backup_count: 10
+
+# 模型特定配置
+model_info:
+  name: "LibriTTS High Quality"
+  description: "高质量美式英语多说话人模型"
+  language: "en_US"
+  num_speakers: 904
+  speaker_range: [0, 903]
+  quality: "high"
+  dataset: "LibriTTS"
+  architecture: "VITS"
