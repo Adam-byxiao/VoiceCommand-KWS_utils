@@ -18,6 +18,7 @@ sys.path.insert(0, str(project_root))
 
 from app.kws_data_generator_ui import KWSDataGeneratorUI
 from app.tts_broadcast_ui import TTSBroadcastUI
+from app.long_text_tts_player import LongTextTTSPlayer
 
 # 页面配置
 st.set_page_config(
@@ -119,8 +120,8 @@ def main():
     # 工具选择
     selected_tool = st.sidebar.selectbox(
         "选择工具",
-        ["主页", "KWS数据生成工具", "TTS播报工具"],
-        index=["主页", "KWS数据生成工具", "TTS播报工具"].index(st.session_state.selected_tool),
+        ["主页", "KWS数据生成工具", "TTS播报工具", "长句TTS播放器"],
+        index=["主页", "KWS数据生成工具", "TTS播报工具", "长句TTS播放器"].index(st.session_state.selected_tool),
         key="tool_selector"
     )
     
@@ -143,6 +144,11 @@ def main():
     - 文本转语音播报
     - 批量处理功能
     - 多种音频效果
+    
+    **长句TTS播放器**
+    - JSON文本逐句播放
+    - 交互式句子选择
+    - 自动暂停控制
     """)
     st.sidebar.markdown('</div>', unsafe_allow_html=True)
     
@@ -163,6 +169,9 @@ def main():
     elif selected_tool == "TTS播报工具":
         tts_ui = TTSBroadcastUI()
         tts_ui.run()
+    elif selected_tool == "长句TTS播放器":
+        player = LongTextTTSPlayer()
+        player.render_ui()
 
 def render_home_page():
     """渲染主页"""
@@ -171,7 +180,7 @@ def render_home_page():
     st.markdown('<h1 class="main-title">🎙️ VoiceCommand-KWS工具集</h1>', unsafe_allow_html=True)
     
     # 工具介绍
-    col1, col2 = st.columns(2)
+    col1, col2, col3 = st.columns(3)
     
     with col1:
         st.markdown("""
@@ -213,6 +222,27 @@ def render_home_page():
         
         if st.button("🚀 启动TTS工具", key="tts_button", use_container_width=True):
             st.session_state.selected_tool = "TTS播报工具"
+            st.rerun()
+    
+    with col3:
+        st.markdown("""
+        <div class="tool-card">
+            <div class="tool-title">📖 长句TTS播放器</div>
+            <div class="tool-description">
+                专业的长句文本TTS播放工具，支持JSON文件导入，逐句播放和交互式控制。
+            </div>
+            <ul class="feature-list">
+                <li>JSON文件格式支持</li>
+                <li>逐句文本显示</li>
+                <li>交互式句子选择</li>
+                <li>自动暂停播放</li>
+                <li>播放进度跟踪</li>
+            </ul>
+        </div>
+        """, unsafe_allow_html=True)
+        
+        if st.button("🚀 启动长句播放器", key="long_text_button", use_container_width=True):
+            st.session_state.selected_tool = "长句TTS播放器"
             st.rerun()
     
     # 快速开始指南

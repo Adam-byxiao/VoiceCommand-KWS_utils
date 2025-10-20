@@ -1,0 +1,218 @@
+[
+  {
+    "id": 1,
+    "text": "Hi, our team has 30 people and we need to organize a team-building activity. Do you have any recommended plans?"
+  },
+  {
+    "id": 2,
+    "text": "The team building time is 1 day, and we hope to improve team cohesion. Is there a more suitable plan?"
+  },
+  {
+    "id": 3,
+    "text": "I think the first solution you provided is pretty good. Could you elaborate on it a little bit?"
+  },
+  {
+    "id": 4,
+    "text": "It sounds good, but our budget is limited, only about 6,000 yuan. Is it still possible?"
+  },
+  {
+    "id": 5,
+    "text": "I’ve been thinking about AI in meetings. What do you think is the hardest part to trust?"
+  },
+  {
+    "id": 6,
+    "text": "Sometimes a “let’s consider it” really means “I disagree,” and AI might mark it as consensus."
+  },
+  {
+    "id": 7,
+    "text": "Another concern is bias. AI might focus on the loudest speaker, ignoring quieter participants."
+  },
+  {
+    "id": 8,
+    "text": "And even with that, how can I know the summary is fully accurate?"
+  },
+  {
+    "id": 9,
+    "text": "So essentially, trust depends on accuracy, fairness, and transparency, not just intelligence."
+  },
+  {
+    "id": 10,
+    "text": "What are some common designs for workplace feedback mechanisms?"
+  },
+  {
+    "id": 11,
+    "text": "How does 360-degree feedback actually work?"
+  },
+  {
+    "id": 12,
+    "text": "How can we ensure that this feedback is effective and not just a formality?"
+  },
+  {
+    "id": 13,
+    "text": "If negative feedback is received, how should employees be guided to accept and improve?"
+  },
+  {
+    "id": 14,
+    "text": "It seems a good feedback mechanism needs to be multi-dimensional and focus on guidance and support."
+  },
+  {
+    "id": 15,
+    "text": "When designing the product, I kept wondering, can a sense of technology and affinity really coexist? I feel that they are a bit contradictory."
+  },
+  {
+    "id": 16,
+    "text": "Now many technology products tend to look cold once they pursue minimalism."
+  },
+  {
+    "id": 17,
+    "text": "So for an AI assistant like you, what kind of performance can be considered \"technological and user-friendly\"?"
+  },
+  {
+    "id": 18,
+    "text": "It sounds like shaping a kind of \"human rationality\"."
+  },
+  {
+    "id": 19,
+    "text": "Perhaps the design of AI in the future should not just pursue intelligence, but also make people feel understood."
+  },
+  {
+    "id": 20,
+    "text": "For a small company wanting to introduce AI, what are some low-risk entry points?"
+  },
+  {
+    "id": 21,
+    "text": "Could you give some specific examples of automation solutions?"
+  },
+  {
+    "id": 22,
+    "text": "How about AI in data analysis for small businesses?"
+  },
+  {
+    "id": 23,
+    "text": "What about the cost and technical barriers for these AI solutions?"
+  },
+  {
+    "id": 24,
+    "text": "So, the key is to start with practical, cost-effective solutions that don't require massive upfront investment."
+  },
+  {
+    "id": 25,
+    "text": "What are the main development directions for AI models recently?"
+  },
+  {
+    "id": 26,
+    "text": "Could you elaborate on Large Language Models (LLMs)? What are their latest advancements?"
+  },
+  {
+    "id": 27,
+    "text": "What about embodied AI? How does that differ from traditional AI?"
+  },
+  {
+    "id": 28,
+    "text": "And how are AI ethics and explainability evolving? Are there new standards or approaches?"
+  },
+  {
+    "id": 29,
+    "text": "So, it seems the trend is towards more intelligent, interactive, and transparent AI, beyond just data processing."
+  },
+  {
+    "id": 30,
+    "text": "For lumbar disc herniation, what are the common conservative treatments and rehabilitation exercises?"
+  },
+  {
+    "id": 31,
+    "text": "Could you tell me more about specific rehabilitation exercises that are safe and effective?"
+  },
+  {
+    "id": 32,
+    "text": "What daily precautions should I take to avoid worsening the condition or recurrence?"
+  },
+  {
+    "id": 33,
+    "text": "Are there any common medications or physical therapies that can aid conservative treatment?"
+  },
+  {
+    "id": 34,
+    "text": "So, a combination of rest, specific exercises, and daily caution seems crucial for managing lumbar disc herniation without surgery."
+  },
+  {
+    "id": 35,
+    "text": "We're planning a presentation on \"Smart Assistants,\" but this topic is so common. Do you have any new ideas for how to address it?"
+  },
+  {
+    "id": 36,
+    "text": "Your suggestion sounds good. If we want to make the content more engaging, how can we do it?"
+  },
+  {
+    "id": 37,
+    "text": "In addition to the methods you just mentioned, can we innovate in form?"
+  },
+  {
+    "id": 38,
+    "text": "What if we want our audience to have an emotional connection?"
+  },
+  {
+    "id": 39,
+    "text": "Finally, if you were to give a core conclusion to this topic, what would you say?"
+  },
+  {
+    "id": 40,
+    "text": "Are we allowed to use a similar but not identical company name if a competitor has already registered a trademark for their original name?"
+  },
+  {
+    "id": 41,
+    "text": "What are the criteria used to determine if a company name is \"similar\" enough to a registered trademark to constitute infringement?"
+  },
+  {
+    "id": 42,
+    "text": "What are the potential legal risks or consequences if our similar company name is deemed to infringe on their trademark?"
+  },
+  {
+    "id": 43,
+    "text": "What steps can we take to proactively avoid trademark infringement issues when choosing a company name?"
+  },
+  {
+    "id": 44,
+    "text": "So, it's not just about being identical, but also about avoiding confusion to prevent potential legal battles over company names and trademarks."
+  },
+  {
+    "id": 45,
+    "text": "What do you think are the most common challenges in team management today?"
+  },
+  {
+    "id": 46,
+    "text": "Regarding the problem you described, what do you think is the essence of the problem?"
+  },
+  {
+    "id": 47,
+    "text": "So if we want to improve this situation, where can we start?"
+  },
+  {
+    "id": 48,
+    "text": "I think the solutions you provide are too general and cannot be applied in practice. Can you elaborate on them with specific examples?"
+  },
+  {
+    "id": 49,
+    "text": "To summarize, what do you think is the key to solving team management challenges?"
+  },
+  {
+    "id": 50,
+    "text": "What are Donald Trump's current policies regarding overseas trade?"
+  },
+  {
+    "id": 51,
+    "text": "What were some specific trade measures or tariffs he implemented against China during his previous term, and does he plan to continue them?"
+  },
+  {
+    "id": 52,
+    "text": "What is his stance on major international trade agreements like NAFTA/USMCA or the Trans-Pacific Partnership (TPP)?"
+  },
+  {
+    "id": 53,
+    "text": "What are some potential protectionist measures he might implement if re-elected, beyond tariffs?"
+  },
+  {
+    "id": 54,
+    "text": "So, his trade policy is primarily characterized by protectionism, bilateral agreements, and a willingness to use tariffs to achieve perceived fairer trade terms."
+  }
+]

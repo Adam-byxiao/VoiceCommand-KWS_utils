@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "text": "Hi, our team has 30 people and we need to organize a team-building activity. Do you have any recommended plans?"
+  },
+  {
+    "id": 2,
+    "text": "The team building time is 1 day, and we hope to improve team cohesion. Is there a more suitable plan?"
+  },
+  {
+    "id": 3,
+    "text": "I think the first solution you provided is pretty good. Could you elaborate on it a little bit?"
+  },
+  {
+    "id": 4,
+    "text": "It sounds good, but our budget is limited, only about 6,000 yuan. Is it still possible?"
+  },
+  {
+    "id": 5,
+    "text": "I've been thinking about AI in meetings. What do you think is the hardest part to trust?"
+  },
+  {
+    "id": 6,
+    "text": "Sometimes a \"let's consider it\" really means \"I disagree,\" and AI might mark it as consensus."
+  },
+  {
+    "id": 7,
+    "text": "Another concern is bias. AI might focus on the loudest speaker, ignoring quieter participants."
+  },
+  {
+    "id": 8,
+    "text": "And even with that, how can I know the summary is fully accurate?"
+  },
+  {
+    "id": 9,
+    "text": "So essentially, trust depends on accuracy, fairness, and transparency, not just intelligence."
+  },
+  {
+    "id": 10,
+    "text": "What are some common designs for workplace feedback mechanisms?"
+  }
+]

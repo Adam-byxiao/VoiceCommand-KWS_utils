@@ -191,52 +191,108 @@ class TTSEngine:
         self.voice = None
         self.sample_rate = 22050
         self.max_speaker_id = 108  # 默认值，会根据模型动态更新
+        self.model_info = {}  # 存储当前模型的详细信息
+        self.initialization_callbacks = []  # 初始化完成回调函数列表
         
         # 根据模型类型设置路径
         self._set_model_paths()
         
     def _set_model_paths(self):
         """根据模型类型设置模型路径"""
-        if self.model_type == "libritts_high":
-            self.model_path = project_root / "model" / "vits-piper-en_US-libritts-high" / "en_US-libritts-high.onnx"
-            self.config_path = project_root / "model" / "vits-piper-en_US-libritts-high" / "en_US-libritts-high.onnx.json"
-            self.max_speaker_id = 903  # LibriTTS高质量模型有904个说话人 (0-903)
-        else:  # standard
-            self.model_path = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx"
-            self.config_path = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx.json"
-            self.max_speaker_id = 108  # VCTK模型有109个说话人 (0-108)
+        model_configs = self._get_model_configs()
+        
+        if self.model_type in model_configs:
+            config = model_configs[self.model_type]
+            self.model_path = config["model_path"]
+            self.config_path = config["config_path"]
+            self.max_speaker_id = config["max_speaker_id"]
+            self.model_info = config.copy()
+        else:
+            # 默认使用标准模型
+            self.model_type = "standard"
+            config = model_configs["standard"]
+            self.model_path = config["model_path"]
+            self.config_path = config["config_path"]
+            self.max_speaker_id = config["max_speaker_id"]
+            self.model_info = config.copy()
+    
+    def _get_model_configs(self):
+        """获取所有模型配置"""
+        return {
+            "standard": {
+                "name": "VCTK Medium (英式英语)",
+                "model_path": project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx",
+                "config_path": project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx.json",
+                "max_speaker_id": 108,
+                "speakers": 109,
+                "quality": "medium",
+                "language": "en_GB",
+                "description": "英式英语中等质量模型，支持109个不同说话人"
+            },
+            "libritts_high": {
+                "name": "LibriTTS High (美式英语)",
+                "model_path": project_root / "model" / "vits-piper-en_US-libritts-high" / "en_US-libritts-high.onnx",
+                "config_path": project_root / "model" / "vits-piper-en_US-libritts-high" / "en_US-libritts-high.onnx.json",
+                "max_speaker_id": 903,
+                "speakers": 904,
+                "quality": "high",
+                "language": "en_US",
+                "description": "美式英语高质量模型，支持904个不同说话人"
+            }
+        }
     
     def get_available_models(self):
         """获取可用的模型列表"""
         models = {}
+        model_configs = self._get_model_configs()
         
-        # 检查标准模型
-        standard_model = project_root / "model" / "piper-standard" / "en_GB-vctk-medium.onnx"
-        if standard_model.exists():
-            models["standard"] = {
-                "name": "VCTK Medium (英式英语)",
-                "speakers": 109,
-                "quality": "medium",
-                "language": "en_GB"
-            }
-        
-        # 检查LibriTTS高质量模型
-        libritts_model = project_root / "model" / "vits-piper-en_US-libritts-high" / "en_US-libritts-high.onnx"
-        if libritts_model.exists():
-            models["libritts_high"] = {
-                "name": "LibriTTS High (美式英语)",
-                "speakers": 904,
-                "quality": "high",
-                "language": "en_US"
-            }
+        for model_key, config in model_configs.items():
+            if config["model_path"].exists() and config["config_path"].exists():
+                models[model_key] = {
+                    "name": config["name"],
+                    "speakers": config["speakers"],
+                    "quality": config["quality"],
+                    "language": config["language"],
+                    "description": config["description"]
+                }
         
         return models
+    
+    def get_model_info(self, model_type=None):
+        """获取指定模型的详细信息"""
+        if model_type is None:
+            model_type = self.model_type
+        
+        model_configs = self._get_model_configs()
+        return model_configs.get(model_type, {})
+    
+    def add_initialization_callback(self, callback):
+        """添加初始化完成回调函数"""
+        if callback not in self.initialization_callbacks:
+            self.initialization_callbacks.append(callback)
+    
+    def remove_initialization_callback(self, callback):
+        """移除初始化完成回调函数"""
+        if callback in self.initialization_callbacks:
+            self.initialization_callbacks.remove(callback)
+    
+    def _notify_initialization_complete(self, success):
+        """通知所有回调函数初始化完成"""
+        for callback in self.initialization_callbacks:
+            try:
+                callback(success, self.model_type, self.model_info)
+            except Exception as e:
+                self.logger.error(f"回调函数执行失败: {e}")
     
     def set_model_type(self, model_type):
         """设置模型类型"""
         if model_type != self.model_type:
+            old_model_type = self.model_type
             self.model_type = model_type
             self._set_model_paths()
+            
+            self.logger.info(f"切换模型: {old_model_type} -> {model_type}")
+            
             # 如果已经初始化过，需要重新初始化
             if self.voice is not None:
                 self.voice = None
@@ -288,13 +344,18 @@ class TTSEngine:
                 self.logger.warning(f"读取模型配置失败，使用默认值: {e}")
             
             self.logger.info(f"TTS引擎初始化成功 - 模型: {self.model_type}, 采样率: {self.sample_rate}, 说话人: 0-{self.max_speaker_id}")
+            
+            # 通知初始化完成
+            self._notify_initialization_complete(True)
             return True
             
         except ImportError:
             self.logger.error("Piper TTS未安装，请运行: pip install piper-tts")
+            self._notify_initialization_complete(False)
             return False
         except Exception as e:
             self.logger.error(f"TTS引擎初始化失败: {e}")
+            self._notify_initialization_complete(False)
             return False
     
     def synthesize(self, text: str, speaker_id: int = 0, output_file: str = None) -> bool:
@@ -2086,32 +2147,108 @@ class ModernKWSFrame(wx.Frame):
         
         sizer.Add(speaker_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
         
-        # 说话人选择
-        speaker_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        # 说话人模式选择
+        mode_sizer = wx.BoxSizer(wx.HORIZONTAL)
         
-        speaker_id_label = wx.StaticText(parent, label="说话人ID:")
+        self.single_speaker_radio = wx.RadioButton(parent, label="单说话人模式", style=wx.RB_GROUP)
+        self.multi_speaker_radio = wx.RadioButton(parent, label="多说话人模式")
+        
+        self.single_speaker_radio.SetValue(True)
+        self.single_speaker_radio.Bind(wx.EVT_RADIOBUTTON, self.on_speaker_mode_change)
+        self.multi_speaker_radio.Bind(wx.EVT_RADIOBUTTON, self.on_speaker_mode_change)
+        
+        mode_sizer.Add(self.single_speaker_radio, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 20)
+        mode_sizer.Add(self.multi_speaker_radio, 0, wx.ALIGN_CENTER_VERTICAL)
+        
+        sizer.Add(mode_sizer, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 单说话人选择区域
+        self.single_speaker_panel = wx.Panel(parent)
+        single_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        speaker_id_label = wx.StaticText(self.single_speaker_panel, label="说话人ID:")
         speaker_id_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
         
         # 初始化时使用默认范围，后续会根据模型动态更新
         max_speaker = self.tts_engine.get_speaker_range()[1] if hasattr(self, 'tts_engine') and self.tts_engine else 108
-        self.speaker_id_ctrl = wx.SpinCtrl(parent, value="0", min=0, max=max_speaker)
-        self.speaker_id_ctrl.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE))
+        self.speaker_spin = wx.SpinCtrl(self.single_speaker_panel, value="0", min=0, max=max_speaker)
+        self.speaker_spin.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE))
+        self.speaker_spin.Bind(wx.EVT_SPINCTRL, self.on_speaker_id_change)
         
-        speaker_sizer.Add(speaker_id_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
-        speaker_sizer.Add(self.speaker_id_ctrl, 0, wx.ALIGN_CENTER_VERTICAL)
+        # 随机选择按钮
+        self.random_speaker_btn = ModernButton(self.single_speaker_panel, label="随机选择")
+        self.random_speaker_btn.Bind(wx.EVT_BUTTON, self.on_random_speaker)
         
-        sizer.Add(speaker_sizer, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        # 预览按钮
+        self.preview_speaker_btn = ModernButton(self.single_speaker_panel, label="预览声音")
+        self.preview_speaker_btn.Bind(wx.EVT_BUTTON, self.on_preview_speaker)
         
-        # 多说话人模式（占位符）
-        multi_speaker_label = wx.StaticText(parent, label="多说话人模式（待实现）")
-        multi_speaker_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_DISABLED))
+        single_sizer.Add(speaker_id_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        single_sizer.Add(self.speaker_spin, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        single_sizer.Add(self.random_speaker_btn, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        single_sizer.Add(self.preview_speaker_btn, 0, wx.ALIGN_CENTER_VERTICAL)
         
-        self.multi_speaker_check = wx.CheckBox(parent, label="启用多说话人模式")
-        self.multi_speaker_check.SetForegroundColour(wx.Colour(ModernTheme.TEXT_DISABLED))
-        self.multi_speaker_check.Enable(False)
+        self.single_speaker_panel.SetSizer(single_sizer)
+        sizer.Add(self.single_speaker_panel, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 20)
         
-        sizer.Add(multi_speaker_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 20)
-        sizer.Add(self.multi_speaker_check, 0, wx.LEFT | wx.RIGHT | wx.TOP, 10)
+        # 多说话人选择区域
+        self.multi_speaker_panel = wx.Panel(parent)
+        multi_sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 说话人数量选择
+        count_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        count_label = wx.StaticText(self.multi_speaker_panel, label="说话人数量:")
+        count_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        
+        self.speaker_count_spin = wx.SpinCtrl(self.multi_speaker_panel, value="3", min=2, max=10)
+        self.speaker_count_spin.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE))
+        self.speaker_count_spin.Bind(wx.EVT_SPINCTRL, self.on_speaker_count_change)
+        
+        # 生成随机说话人按钮
+        self.generate_speakers_btn = ModernButton(self.multi_speaker_panel, label="生成随机说话人")
+        self.generate_speakers_btn.Bind(wx.EVT_BUTTON, self.on_generate_random_speakers)
+        
+        count_sizer.Add(count_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        count_sizer.Add(self.speaker_count_spin, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        count_sizer.Add(self.generate_speakers_btn, 0, wx.ALIGN_CENTER_VERTICAL)
+        
+        multi_sizer.Add(count_sizer, 0, wx.EXPAND | wx.BOTTOM, 10)
+        
+        # 说话人列表
+        list_label = wx.StaticText(self.multi_speaker_panel, label="选中的说话人:")
+        list_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
+        multi_sizer.Add(list_label, 0, wx.BOTTOM, 5)
+        
+        self.speaker_list = wx.ListBox(self.multi_speaker_panel, size=(200, 80))
+        self.speaker_list.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE))
+        multi_sizer.Add(self.speaker_list, 0, wx.EXPAND | wx.BOTTOM, 10)
+        
+        # 手动添加/删除按钮
+        list_btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        self.add_speaker_btn = ModernButton(self.multi_speaker_panel, label="添加说话人")
+        self.add_speaker_btn.Bind(wx.EVT_BUTTON, self.on_add_speaker_manual)
+        
+        self.remove_speaker_btn = ModernButton(self.multi_speaker_panel, label="删除选中")
+        self.remove_speaker_btn.Bind(wx.EVT_BUTTON, self.on_remove_speaker_manual)
+        
+        self.clear_speakers_btn = ModernButton(self.multi_speaker_panel, label="清空列表")
+        self.clear_speakers_btn.Bind(wx.EVT_BUTTON, self.on_clear_speakers)
+        
+        list_btn_sizer.Add(self.add_speaker_btn, 0, wx.RIGHT, 5)
+        list_btn_sizer.Add(self.remove_speaker_btn, 0, wx.RIGHT, 5)
+        list_btn_sizer.Add(self.clear_speakers_btn, 0)
+        
+        multi_sizer.Add(list_btn_sizer, 0, wx.EXPAND)
+        
+        self.multi_speaker_panel.SetSizer(multi_sizer)
+        sizer.Add(self.multi_speaker_panel, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 20)
+        
+        # 初始状态：显示单说话人模式
+        self.multi_speaker_panel.Hide()
+        
+        # 初始化多说话人列表
+        self.selected_speakers = []
     
     def create_placeholder_panel(self, parent, sizer):
         """创建功能占位符面板"""
@@ -2315,22 +2452,73 @@ class ModernKWSFrame(wx.Frame):
         if selection >= 0 and selection < len(self.model_keys):
             model_key = self.model_keys[selection]
             
-            if model_key != "none":
+            if model_key != "none" and model_key != self.tts_engine.model_type:
                 self.add_log("INFO", f"切换TTS模型: {model_key}")
+                self.update_status(f"正在切换模型到 {model_key}...")
+                
+                # 禁用UI控件，防止在切换过程中操作
+                self.model_choice.Enable(False)
                 
                 # 切换模型
+                old_model = self.tts_engine.model_type
                 success = self.tts_engine.set_model_type(model_key)
+                
                 if success:
-                    self.add_log("INFO", f"模型切换成功: {model_key}")
-                    # 更新说话人范围显示
-                    self.update_speaker_range_display()
+                    self.add_log("INFO", f"模型路径切换成功: {model_key}")
                     
-                    # 如果TTS引擎已初始化，需要重新初始化
-                    if self.tts_engine.voice is not None:
-                        self.initialize_tts()
+                    # 重新初始化TTS引擎
+                    def on_model_init_complete(init_success):
+                        wx.CallAfter(self._on_model_switch_complete, init_success, model_key, old_model)
+                    
+                    # 添加初始化回调
+                    self.tts_engine.add_initialization_callback(on_model_init_complete)
+                    
+                    # 异步初始化TTS引擎
+                    def init_tts():
+                        try:
+                            init_success = self.tts_engine.initialize()
+                            if not init_success:
+                                wx.CallAfter(self._on_model_switch_complete, False, model_key, old_model)
+                        except Exception as e:
+                            self.add_log("ERROR", f"模型初始化异常: {e}")
+                            wx.CallAfter(self._on_model_switch_complete, False, model_key, old_model)
+                    
+                    # 在后台线程中初始化
+                    threading.Thread(target=init_tts, daemon=True).start()
+                    
                 else:
-                    self.add_log("ERROR", f"模型切换失败: {model_key}")
-                    wx.MessageBox("模型切换失败", "错误", wx.OK | wx.ICON_ERROR)
+                    self.add_log("ERROR", f"模型路径切换失败: {model_key}")
+                    self._on_model_switch_complete(False, model_key, old_model)
+    
+    def _on_model_switch_complete(self, success, new_model, old_model):
+        """模型切换完成回调"""
+        # 重新启用UI控件
+        self.model_choice.Enable(True)
+        
+        if success:
+            self.add_log("INFO", f"模型切换完成: {old_model} -> {new_model}")
+            self.update_status(f"模型已切换到 {new_model}")
+            
+            # 更新说话人范围显示
+            self.update_speaker_range_display()
+            
+            # 更新说话人控件的最大值
+            if hasattr(self, 'speaker_spin'):
+                min_val, max_val = self.tts_engine.get_speaker_range()
+                self.speaker_spin.SetRange(min_val, max_val)
+                if self.speaker_spin.GetValue() > max_val:
+                    self.speaker_spin.SetValue(min_val)
+            
+        else:
+            self.add_log("ERROR", f"模型切换失败: {new_model}")
+            self.update_status(f"模型切换失败，保持使用 {old_model}")
+            
+            # 恢复到原来的选择
+            if hasattr(self, 'model_keys') and old_model in self.model_keys:
+                old_index = self.model_keys.index(old_model)
+                self.model_choice.SetSelection(old_index)
+            
+            wx.MessageBox(f"模型切换失败，请检查模型文件是否存在", "错误", wx.OK | wx.ICON_ERROR)
     
     def update_speaker_range_display(self):
         """更新说话人范围显示"""
@@ -2338,14 +2526,14 @@ class ModernKWSFrame(wx.Frame):
         self.speaker_range_label.SetLabel(f"说话人范围: {min_speaker}-{max_speaker}")
         
         # 更新说话人选择控件的范围
-        if hasattr(self, 'speaker_id_ctrl'):
-            self.speaker_id_ctrl.SetRange(min_speaker, max_speaker)
+        if hasattr(self, 'speaker_spin'):
+            self.speaker_spin.SetRange(min_speaker, max_speaker)
             # 确保当前值在有效范围内
-            current_value = self.speaker_id_ctrl.GetValue()
+            current_value = self.speaker_spin.GetValue()
             if current_value > max_speaker:
-                self.speaker_id_ctrl.SetValue(max_speaker)
+                self.speaker_spin.SetValue(max_speaker)
             elif current_value < min_speaker:
-                self.speaker_id_ctrl.SetValue(min_speaker)
+                self.speaker_spin.SetValue(min_speaker)
         
         # 更新所有打开的说话人设置对话框
         for child in self.GetChildren():
@@ -3723,10 +3911,54 @@ class ModernKWSFrame(wx.Frame):
     def play_audio_file(self, file_path):
         """播放音频文件"""
         try:
+            # 首先尝试直接播放
             pygame.mixer.music.load(file_path)
             pygame.mixer.music.play()
         except Exception as e:
-            self.add_log("ERROR", f"音频播放失败: {str(e)}")
+            # 如果直接播放失败，尝试转换格式
+            self.add_log("WARNING", f"直接播放失败: {str(e)}，尝试格式转换...")
+            try:
+                converted_file = self._convert_audio_for_playback(file_path)
+                if converted_file:
+                    pygame.mixer.music.load(converted_file)
+                    pygame.mixer.music.play()
+                    self.add_log("INFO", "音频格式转换后播放成功")
+                else:
+                    self.add_log("ERROR", "音频格式转换失败")
+            except Exception as e2:
+                self.add_log("ERROR", f"音频播放失败: {str(e2)}")
+    
+    def _convert_audio_for_playback(self, file_path):
+        """转换音频文件为pygame兼容的格式"""
+        try:
+            from pydub import AudioSegment
+            import tempfile
+            import os
+            
+            # 检测文件格式
+            file_ext = os.path.splitext(file_path)[1].lower()
+            
+            if file_ext == '.mp3':
+                # 转换MP3到WAV
+                audio = AudioSegment.from_mp3(file_path)
+                temp_fd, temp_wav = tempfile.mkstemp(suffix='.wav', prefix='converted_')
+                os.close(temp_fd)
+                audio.export(temp_wav, format="wav")
+                return temp_wav
+            elif file_ext in ['.m4a', '.aac']:
+                # 转换其他格式到WAV
+                audio = AudioSegment.from_file(file_path)
+                temp_fd, temp_wav = tempfile.mkstemp(suffix='.wav', prefix='converted_')
+                os.close(temp_fd)
+                audio.export(temp_wav, format="wav")
+                return temp_wav
+            else:
+                # 已经是WAV或其他pygame支持的格式
+                return None
+                
+        except Exception as e:
+            self.add_log("ERROR", f"音频格式转换失败: {str(e)}")
+            return None
     
     def save_realtime_results(self):
         """保存实时播放结果到文件"""
@@ -3876,6 +4108,213 @@ class ModernKWSFrame(wx.Frame):
             self.update_status("设置已更新")
         dlg.Destroy()
     
+    def on_speaker_mode_change(self, event):
+        """处理说话人模式切换"""
+        try:
+            if self.single_speaker_radio.GetValue():
+                # 切换到单说话人模式
+                self.single_speaker_panel.Show()
+                self.multi_speaker_panel.Hide()
+                self.add_log("INFO", "切换到单说话人模式")
+            else:
+                # 切换到多说话人模式
+                self.single_speaker_panel.Hide()
+                self.multi_speaker_panel.Show()
+                self.add_log("INFO", "切换到多说话人模式")
+            
+            # 重新布局
+            self.Layout()
+            
+        except Exception as e:
+            self.add_log("ERROR", f"切换说话人模式失败: {e}")
+    
+    def on_speaker_id_change(self, event):
+        """处理说话人ID变化"""
+        try:
+            speaker_id = self.speaker_spin.GetValue()
+            self.add_log("INFO", f"说话人ID已更改为: {speaker_id}")
+        except Exception as e:
+            self.add_log("ERROR", f"处理说话人ID变化失败: {e}")
+    
+    def on_random_speaker(self, event):
+        """随机选择说话人"""
+        try:
+            if hasattr(self, 'tts_engine') and self.tts_engine:
+                min_speaker, max_speaker = self.tts_engine.get_speaker_range()
+                import random
+                random_id = random.randint(min_speaker, max_speaker)
+                self.speaker_spin.SetValue(random_id)
+                self.add_log("INFO", f"随机选择说话人ID: {random_id}")
+            else:
+                wx.MessageBox("TTS引擎未初始化", "错误", wx.OK | wx.ICON_ERROR)
+        except Exception as e:
+            self.add_log("ERROR", f"随机选择说话人失败: {e}")
+            wx.MessageBox(f"随机选择说话人失败: {e}", "错误", wx.OK | wx.ICON_ERROR)
+    
+    def on_preview_speaker(self, event):
+        """预览当前说话人声音"""
+        try:
+            if hasattr(self, 'tts_engine') and self.tts_engine:
+                speaker_id = self.speaker_spin.GetValue()
+                preview_text = "这是说话人声音预览。"
+                
+                # 使用TTS引擎合成预览音频
+                audio_data = self.tts_engine.synthesize(preview_text, speaker_id)
+                if audio_data:
+                    # 播放音频
+                    self.play_audio_data(audio_data)
+                    self.add_log("INFO", f"预览说话人 {speaker_id} 的声音")
+                else:
+                    wx.MessageBox("音频合成失败", "错误", wx.OK | wx.ICON_ERROR)
+            else:
+                wx.MessageBox("TTS引擎未初始化", "错误", wx.OK | wx.ICON_ERROR)
+        except Exception as e:
+            self.add_log("ERROR", f"预览说话人声音失败: {e}")
+            wx.MessageBox(f"预览说话人声音失败: {e}", "错误", wx.OK | wx.ICON_ERROR)
+    
+    def on_speaker_count_change(self, event):
+        """处理说话人数量变化"""
+        try:
+            count = self.speaker_count_spin.GetValue()
+            self.add_log("INFO", f"说话人数量已更改为: {count}")
+        except Exception as e:
+            self.add_log("ERROR", f"处理说话人数量变化失败: {e}")
+    
+    def on_generate_random_speakers(self, event):
+        """生成随机说话人列表"""
+        try:
+            if hasattr(self, 'tts_engine') and self.tts_engine:
+                min_speaker, max_speaker = self.tts_engine.get_speaker_range()
+                count = self.speaker_count_spin.GetValue()
+                
+                import random
+                # 生成不重复的随机说话人ID
+                available_speakers = list(range(min_speaker, max_speaker + 1))
+                if len(available_speakers) < count:
+                    count = len(available_speakers)
+                    self.speaker_count_spin.SetValue(count)
+                
+                random_speakers = random.sample(available_speakers, count)
+                random_speakers.sort()
+                
+                # 更新说话人列表
+                self.selected_speakers = random_speakers
+                self.update_speaker_list_display()
+                
+                self.add_log("INFO", f"生成了 {count} 个随机说话人: {random_speakers}")
+            else:
+                wx.MessageBox("TTS引擎未初始化", "错误", wx.OK | wx.ICON_ERROR)
+        except Exception as e:
+            self.add_log("ERROR", f"生成随机说话人失败: {e}")
+            wx.MessageBox(f"生成随机说话人失败: {e}", "错误", wx.OK | wx.ICON_ERROR)
+    
+    def on_add_speaker_manual(self, event):
+        """手动添加说话人"""
+        try:
+            if hasattr(self, 'tts_engine') and self.tts_engine:
+                min_speaker, max_speaker = self.tts_engine.get_speaker_range()
+                
+                # 弹出对话框让用户输入说话人ID
+                dlg = wx.NumberEntryDialog(
+                    self, 
+                    f"请输入说话人ID ({min_speaker}-{max_speaker}):",
+                    "添加说话人",
+                    "说话人ID",
+                    min_speaker,
+                    min_speaker,
+                    max_speaker
+                )
+                
+                if dlg.ShowModal() == wx.ID_OK:
+                    speaker_id = dlg.GetValue()
+                    if speaker_id not in self.selected_speakers:
+                        self.selected_speakers.append(speaker_id)
+                        self.selected_speakers.sort()
+                        self.update_speaker_list_display()
+                        self.add_log("INFO", f"手动添加说话人: {speaker_id}")
+                    else:
+                        wx.MessageBox("该说话人已存在于列表中", "提示", wx.OK | wx.ICON_INFORMATION)
+                
+                dlg.Destroy()
+            else:
+                wx.MessageBox("TTS引擎未初始化", "错误", wx.OK | wx.ICON_ERROR)
+        except Exception as e:
+            self.add_log("ERROR", f"手动添加说话人失败: {e}")
+            wx.MessageBox(f"手动添加说话人失败: {e}", "错误", wx.OK | wx.ICON_ERROR)
+    
+    def on_remove_speaker_manual(self, event):
+        """删除选中的说话人"""
+        try:
+            selection = self.speaker_list.GetSelection()
+            if selection != wx.NOT_FOUND:
+                speaker_id = self.selected_speakers[selection]
+                self.selected_speakers.remove(speaker_id)
+                self.update_speaker_list_display()
+                self.add_log("INFO", f"删除说话人: {speaker_id}")
+            else:
+                wx.MessageBox("请先选择要删除的说话人", "提示", wx.OK | wx.ICON_INFORMATION)
+        except Exception as e:
+            self.add_log("ERROR", f"删除说话人失败: {e}")
+            wx.MessageBox(f"删除说话人失败: {e}", "错误", wx.OK | wx.ICON_ERROR)
+    
+    def on_clear_speakers(self, event):
+        """清空说话人列表"""
+        try:
+            self.selected_speakers.clear()
+            self.update_speaker_list_display()
+            self.add_log("INFO", "已清空说话人列表")
+        except Exception as e:
+            self.add_log("ERROR", f"清空说话人列表失败: {e}")
+    
+    def update_speaker_list_display(self):
+        """更新说话人列表显示"""
+        try:
+            self.speaker_list.Clear()
+            for speaker_id in self.selected_speakers:
+                self.speaker_list.Append(f"说话人 {speaker_id}")
+        except Exception as e:
+            self.add_log("ERROR", f"更新说话人列表显示失败: {e}")
+    
+    def play_audio_data(self, audio_data):
+        """播放音频数据"""
+        try:
+            import io
+            import pygame
+            
+            # 初始化pygame mixer
+            if not pygame.mixer.get_init():
+                pygame.mixer.init()
+            
+            # 将音频数据转换为BytesIO对象
+            audio_io = io.BytesIO(audio_data)
+            
+            # 加载并播放音频
+            pygame.mixer.music.load(audio_io)
+            pygame.mixer.music.play()
+            
+            self.add_log("INFO", "音频播放成功")
+            
+        except Exception as e:
+            self.add_log("ERROR", f"播放音频失败: {e}")
+            # 如果pygame播放失败，尝试保存到临时文件并用系统播放器播放
+            try:
+                import tempfile
+                import os
+                
+                with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as temp_file:
+                    temp_file.write(audio_data)
+                    temp_path = temp_file.name
+                
+                # 使用系统默认播放器播放
+                os.startfile(temp_path)
+                
+                # 延迟删除临时文件
+                wx.CallLater(5000, lambda: os.unlink(temp_path) if os.path.exists(temp_path) else None)
+                
+            except Exception as e2:
+                self.add_log("ERROR", f"备用音频播放方法也失败: {e2}")
+                wx.MessageBox(f"音频播放失败: {e}", "错误", wx.OK | wx.ICON_ERROR)
+
     def on_about(self, event):
         """关于对话框"""
         info = wx.adv.AboutDialogInfo()

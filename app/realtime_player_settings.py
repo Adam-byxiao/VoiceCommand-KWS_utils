@@ -33,7 +33,16 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
             'play_mode': 'continuous',  # 'continuous' 或 'timed'
             'timed_duration': '00:05:00',  # 默认5分钟，格式 HH:MM:SS
             'speaker_mode': 'multi',  # 'single' 或 'multi'
-            'single_speaker_id': 0  # 单说话人模式下的说话人ID
+            'single_speaker_id': 0,  # 单说话人模式下的说话人ID
+            # ElevenLabs TTS 设置
+            'elevenlabs_enabled': False,
+            'elevenlabs_api_key': '9dcaaeb5c83435ec2ce5468807d3ab835746eb6903ba9114df5a5bdc4b2df847',
+            'elevenlabs_voice_id': '21m00Tcm4TlvDq8ikWAM',  # Rachel (默认)
+            'elevenlabs_model': 'eleven_multilingual_v2',
+            'elevenlabs_stability': 0.5,
+            'elevenlabs_similarity_boost': 0.8,
+            'elevenlabs_style': 0.0,
+            'elevenlabs_use_speaker_boost': True
         }
         
         # 当前设置
@@ -230,6 +239,110 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
             self.duration_scaling_max_ctrl
         ]
         
+        # ElevenLabs TTS 设置
+        elevenlabs_box = wx.StaticBox(panel, label="ElevenLabs 在线TTS设置")
+        elevenlabs_sizer = wx.StaticBoxSizer(elevenlabs_box, wx.VERTICAL)
+        
+        # ElevenLabs 启用
+        self.elevenlabs_enabled_cb = wx.CheckBox(panel, label="启用 ElevenLabs TTS")
+        self.elevenlabs_enabled_cb.Bind(wx.EVT_CHECKBOX, self.on_elevenlabs_enabled_changed)
+        elevenlabs_sizer.Add(self.elevenlabs_enabled_cb, 0, wx.ALL, 10)
+        
+        # API Key 设置
+        api_key_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        api_key_sizer.Add(wx.StaticText(panel, label="API Key:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        self.elevenlabs_api_key_ctrl = wx.TextCtrl(panel, value="", size=(300, -1), style=wx.TE_PASSWORD)
+        self.elevenlabs_api_key_ctrl.SetToolTip("输入您的ElevenLabs API密钥")
+        api_key_sizer.Add(self.elevenlabs_api_key_ctrl, 1, wx.ALIGN_CENTER_VERTICAL)
+        elevenlabs_sizer.Add(api_key_sizer, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # 语音选择
+        voice_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        voice_sizer.Add(wx.StaticText(panel, label="语音:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        
+        # 预定义的常用语音
+        voice_choices = [
+            "Rachel (英文女声)",
+            "Adam (英文男声)", 
+            "Bella (英文女声-年轻)",
+            "Antoni (英文男声-温暖)",
+            "自定义Voice ID"
+        ]
+        self.elevenlabs_voice_choice = wx.Choice(panel, choices=voice_choices, size=(200, -1))
+        self.elevenlabs_voice_choice.SetSelection(0)  # 默认选择Rachel
+        self.elevenlabs_voice_choice.Bind(wx.EVT_CHOICE, self.on_voice_choice_changed)
+        voice_sizer.Add(self.elevenlabs_voice_choice, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        
+        # 自定义Voice ID输入
+        self.elevenlabs_custom_voice_ctrl = wx.TextCtrl(panel, value="", size=(200, -1))
+        self.elevenlabs_custom_voice_ctrl.SetToolTip("输入自定义Voice ID")
+        self.elevenlabs_custom_voice_ctrl.Enable(False)  # 默认禁用
+        voice_sizer.Add(self.elevenlabs_custom_voice_ctrl, 0, wx.ALIGN_CENTER_VERTICAL)
+        elevenlabs_sizer.Add(voice_sizer, 0, wx.ALL, 10)
+        
+        # 模型选择
+        model_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        model_sizer.Add(wx.StaticText(panel, label="模型:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        model_choices = [
+            "eleven_multilingual_v2 (多语言)",
+            "eleven_monolingual_v1 (英文)",
+            "eleven_turbo_v2 (快速)"
+        ]
+        self.elevenlabs_model_choice = wx.Choice(panel, choices=model_choices, size=(200, -1))
+        self.elevenlabs_model_choice.SetSelection(0)  # 默认选择多语言模型
+        model_sizer.Add(self.elevenlabs_model_choice, 0, wx.ALIGN_CENTER_VERTICAL)
+        elevenlabs_sizer.Add(model_sizer, 0, wx.ALL, 10)
+        
+        # 语音参数设置
+        params_label = wx.StaticText(panel, label="语音参数:")
+        params_label.SetFont(params_label.GetFont().Bold())
+        elevenlabs_sizer.Add(params_label, 0, wx.ALL, 10)
+        
+        # 稳定性
+        stability_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        stability_sizer.Add(wx.StaticText(panel, label="稳定性:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        self.elevenlabs_stability_ctrl = wx.SpinCtrlDouble(panel, value="0.5", min=0.0, max=1.0, inc=0.1, size=(80, -1))
+        self.elevenlabs_stability_ctrl.SetDigits(2)
+        self.elevenlabs_stability_ctrl.SetToolTip("控制语音的稳定性 (0.0-1.0)")
+        stability_sizer.Add(self.elevenlabs_stability_ctrl, 0, wx.ALIGN_CENTER_VERTICAL)
+        elevenlabs_sizer.Add(stability_sizer, 0, wx.ALL | wx.LEFT, 20)
+        
+        # 相似度增强
+        similarity_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        similarity_sizer.Add(wx.StaticText(panel, label="相似度增强:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        self.elevenlabs_similarity_ctrl = wx.SpinCtrlDouble(panel, value="0.8", min=0.0, max=1.0, inc=0.1, size=(80, -1))
+        self.elevenlabs_similarity_ctrl.SetDigits(2)
+        self.elevenlabs_similarity_ctrl.SetToolTip("增强语音与原始声音的相似度 (0.0-1.0)")
+        similarity_sizer.Add(self.elevenlabs_similarity_ctrl, 0, wx.ALIGN_CENTER_VERTICAL)
+        elevenlabs_sizer.Add(similarity_sizer, 0, wx.ALL | wx.LEFT, 20)
+        
+        # 风格
+        style_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        style_sizer.Add(wx.StaticText(panel, label="风格:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
+        self.elevenlabs_style_ctrl = wx.SpinCtrlDouble(panel, value="0.0", min=0.0, max=1.0, inc=0.1, size=(80, -1))
+        self.elevenlabs_style_ctrl.SetDigits(2)
+        self.elevenlabs_style_ctrl.SetToolTip("控制语音的风格化程度 (0.0-1.0)")
+        style_sizer.Add(self.elevenlabs_style_ctrl, 0, wx.ALIGN_CENTER_VERTICAL)
+        elevenlabs_sizer.Add(style_sizer, 0, wx.ALL | wx.LEFT, 20)
+        
+        # 说话人增强
+        self.elevenlabs_speaker_boost_cb = wx.CheckBox(panel, label="启用说话人增强")
+        self.elevenlabs_speaker_boost_cb.SetValue(True)
+        self.elevenlabs_speaker_boost_cb.SetToolTip("增强说话人的特征")
+        elevenlabs_sizer.Add(self.elevenlabs_speaker_boost_cb, 0, wx.ALL | wx.LEFT, 20)
+        
+        # 存储ElevenLabs控件引用
+        self.elevenlabs_controls = [
+            self.elevenlabs_api_key_ctrl,
+            self.elevenlabs_voice_choice,
+            self.elevenlabs_custom_voice_ctrl,
+            self.elevenlabs_model_choice,
+            self.elevenlabs_stability_ctrl,
+            self.elevenlabs_similarity_ctrl,
+            self.elevenlabs_style_ctrl,
+            self.elevenlabs_speaker_boost_cb
+        ]
+        
         # 按钮
         btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
         reset_btn = wx.Button(panel, label="重置为默认")
@@ -248,6 +361,7 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
         main_sizer.Add(basic_sizer, 0, wx.EXPAND | wx.ALL, 10)
         main_sizer.Add(noise_sizer, 0, wx.EXPAND | wx.ALL, 10)
         main_sizer.Add(duration_sizer, 0, wx.EXPAND | wx.ALL, 10)
+        main_sizer.Add(elevenlabs_sizer, 0, wx.EXPAND | wx.ALL, 10)
         main_sizer.Add(btn_sizer, 0, wx.EXPAND | wx.ALL, 10)
         
         panel.SetSizer(main_sizer)
@@ -271,6 +385,21 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
         """说话人模式切换事件处理"""
         self.update_speaker_control_states()
     
+    def on_elevenlabs_enabled_changed(self, event):
+        """ElevenLabs启用状态改变"""
+        self.update_control_states()
+    
+    def on_voice_choice_changed(self, event):
+        """语音选择改变"""
+        selection = self.elevenlabs_voice_choice.GetSelection()
+        # 如果选择了"自定义Voice ID"，启用自定义输入框
+        is_custom = (selection == len(self.elevenlabs_voice_choice.GetItems()) - 1)
+        self.elevenlabs_custom_voice_ctrl.Enable(is_custom)
+        
+        if not is_custom:
+            # 清空自定义输入框
+            self.elevenlabs_custom_voice_ctrl.SetValue("")
+    
     def update_speaker_control_states(self):
         """更新说话人控件状态"""
         is_single_mode = self.single_speaker_radio.GetValue()
@@ -293,6 +422,7 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
     def update_speaker_controls(self):
         """更新说话人控件的范围"""
         min_speaker, max_speaker = self.get_speaker_range()
+        is_single_mode = self.single_speaker_radio.GetValue()
         
         # 更新单说话人选择控件
         if hasattr(self, 'single_speaker_choice'):
@@ -332,6 +462,11 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
         # 更新定时播放控件状态
         timed_mode = self.timed_radio.GetValue()
         self.time_input_ctrl.Enable(timed_mode)
+        
+        # 更新ElevenLabs控件状态
+        elevenlabs_enabled = self.elevenlabs_enabled_cb.GetValue()
+        for control in self.elevenlabs_controls:
+            control.Enable(elevenlabs_enabled)
         
         # 说话人控件状态
         self.update_speaker_control_states()
@@ -378,6 +513,30 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
         self.duration_scaling_min_ctrl.SetValue(self.settings['duration_scaling_min'])
         self.duration_scaling_max_ctrl.SetValue(self.settings['duration_scaling_max'])
         
+        # 加载ElevenLabs设置
+        self.elevenlabs_enabled_cb.SetValue(self.settings['elevenlabs_enabled'])
+        self.elevenlabs_api_key_ctrl.SetValue(self.settings['elevenlabs_api_key'])
+        
+        # 设置语音选择
+        voice_id = self.settings['elevenlabs_voice_id']
+        voice_found = False
+        for i, (name, id_val) in enumerate(self.voice_options):
+            if id_val == voice_id:
+                self.elevenlabs_voice_choice.SetSelection(i)
+                voice_found = True
+                break
+        
+        if not voice_found:
+            # 如果没找到匹配的预设语音，选择"自定义Voice ID"并设置值
+            self.elevenlabs_voice_choice.SetSelection(len(self.voice_options))
+            self.elevenlabs_custom_voice_ctrl.SetValue(voice_id)
+        
+        self.elevenlabs_model_choice.SetSelection(0 if self.settings['elevenlabs_model'] == 'eleven_multilingual_v2' else 1)
+        self.elevenlabs_stability_ctrl.SetValue(self.settings['elevenlabs_stability'])
+        self.elevenlabs_similarity_ctrl.SetValue(self.settings['elevenlabs_similarity_boost'])
+        self.elevenlabs_style_ctrl.SetValue(self.settings['elevenlabs_style'])
+        self.elevenlabs_speaker_boost_cb.SetValue(self.settings['elevenlabs_use_speaker_boost'])
+        
         self.update_control_states()
     
     def get_settings(self):
@@ -403,8 +562,27 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
             'duration_scaling_enabled': self.duration_scaling_enabled_cb.GetValue(),
             'duration_scaling_probability': self.duration_scaling_probability_ctrl.GetValue(),
             'duration_scaling_min': self.duration_scaling_min_ctrl.GetValue(),
-            'duration_scaling_max': self.duration_scaling_max_ctrl.GetValue()
+            'duration_scaling_max': self.duration_scaling_max_ctrl.GetValue(),
+            # ElevenLabs设置
+            'elevenlabs_enabled': self.elevenlabs_enabled_cb.GetValue(),
+            'elevenlabs_api_key': self.elevenlabs_api_key_ctrl.GetValue(),
+            'elevenlabs_voice_id': self._get_selected_voice_id(),
+            'elevenlabs_model': 'eleven_multilingual_v2' if self.elevenlabs_model_choice.GetSelection() == 0 else 'eleven_turbo_v2',
+            'elevenlabs_stability': self.elevenlabs_stability_ctrl.GetValue(),
+            'elevenlabs_similarity_boost': self.elevenlabs_similarity_ctrl.GetValue(),
+            'elevenlabs_style': self.elevenlabs_style_ctrl.GetValue(),
+            'elevenlabs_use_speaker_boost': self.elevenlabs_speaker_boost_cb.GetValue()
         }
+    
+    def _get_selected_voice_id(self):
+        """获取选中的语音ID"""
+        selection = self.elevenlabs_voice_choice.GetSelection()
+        if selection < len(self.voice_options):
+            # 选择了预设语音
+            return self.voice_options[selection][1]
+        else:
+            # 选择了自定义Voice ID
+            return self.elevenlabs_custom_voice_ctrl.GetValue().strip()
     
     def validate_settings(self):
         """验证设置的有效性"""
