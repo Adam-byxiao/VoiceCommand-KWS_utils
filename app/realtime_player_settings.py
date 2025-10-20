@@ -135,17 +135,19 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
         single_speaker_sizer = wx.BoxSizer(wx.HORIZONTAL)
         single_speaker_sizer.Add(wx.StaticText(panel, label="选择说话人:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
         
-        # 创建说话人选择下拉菜单 (0-108)
-        speaker_choices = [str(i) for i in range(109)]
+        # 创建说话人选择下拉菜单，动态获取范围
+        min_speaker, max_speaker = self.get_speaker_range()
+        speaker_choices = [str(i) for i in range(min_speaker, max_speaker + 1)]
         self.single_speaker_choice = wx.Choice(panel, choices=speaker_choices, size=(100, -1))
-        self.single_speaker_choice.SetSelection(0)  # 默认选择说话人0
+        self.single_speaker_choice.SetSelection(0)  # 默认选择第一个说话人
         single_speaker_sizer.Add(self.single_speaker_choice, 0, wx.ALIGN_CENTER_VERTICAL)
         
         speaker_sizer.Add(single_speaker_sizer, 0, wx.ALL | wx.LEFT, 20)
         
         # 多说话人范围显示
         multi_speaker_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        multi_speaker_sizer.Add(wx.StaticText(panel, label="随机范围: 0-108"), 0, wx.ALIGN_CENTER_VERTICAL)
+        self.multi_speaker_label = wx.StaticText(panel, label=f"随机范围: {min_speaker}-{max_speaker}")
+        multi_speaker_sizer.Add(self.multi_speaker_label, 0, wx.ALIGN_CENTER_VERTICAL)
         speaker_sizer.Add(multi_speaker_sizer, 0, wx.ALL | wx.LEFT, 20)
         
         # 存储说话人控件引用
@@ -276,6 +278,40 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
         # 单说话人控件状态
         for ctrl in self.single_speaker_controls:
             ctrl.Enable(is_single_mode)
+    
+    def get_speaker_range(self):
+        """获取说话人范围"""
+        # 尝试从父窗口获取TTS引擎的说话人范围
+        if hasattr(self.parent, 'tts_engine') and self.parent.tts_engine:
+            try:
+                return self.parent.tts_engine.get_speaker_range()
+            except:
+                pass
+        # 默认范围
+        return 0, 108
+    
+    def update_speaker_controls(self):
+        """更新说话人控件的范围"""
+        min_speaker, max_speaker = self.get_speaker_range()
+        
+        # 更新单说话人选择控件
+        if hasattr(self, 'single_speaker_choice'):
+            current_selection = self.single_speaker_choice.GetSelection()
+            current_speaker_id = min_speaker + current_selection if current_selection >= 0 else min_speaker
+            
+            self.single_speaker_choice.Clear()
+            for i in range(min_speaker, max_speaker + 1):
+                self.single_speaker_choice.Append(str(i))
+            
+            # 恢复选择，如果超出范围则选择第一个
+            if min_speaker <= current_speaker_id <= max_speaker:
+                self.single_speaker_choice.SetSelection(current_speaker_id - min_speaker)
+            else:
+                self.single_speaker_choice.SetSelection(0)
+        
+        # 更新多说话人范围显示
+        if hasattr(self, 'multi_speaker_label'):
+            self.multi_speaker_label.SetLabel(f"随机范围: {min_speaker}-{max_speaker}")
         
         # 多说话人控件状态（目前没有额外控件，但保留接口）
         for ctrl in self.multi_speaker_controls:
@@ -323,7 +359,14 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
         else:
             self.multi_speaker_radio.SetValue(True)
         
-        self.single_speaker_choice.SetSelection(self.settings.get('single_speaker_id', 0))
+        # 将实际说话人ID转换为选择框索引
+        min_speaker, max_speaker = self.get_speaker_range()
+        actual_speaker_id = self.settings.get('single_speaker_id', min_speaker)
+        if min_speaker <= actual_speaker_id <= max_speaker:
+            selection_index = actual_speaker_id - min_speaker
+        else:
+            selection_index = 0  # 如果超出范围，选择第一个
+        self.single_speaker_choice.SetSelection(selection_index)
         
         self.noise_enabled_cb.SetValue(self.settings['noise_enabled'])
         self.noise_probability_ctrl.SetValue(self.settings['noise_probability'])
@@ -339,6 +382,11 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
     
     def get_settings(self):
         """获取当前设置"""
+        # 获取实际的说话人ID，而不是选择框索引
+        min_speaker, max_speaker = self.get_speaker_range()
+        selected_index = self.single_speaker_choice.GetSelection()
+        actual_speaker_id = min_speaker + selected_index if selected_index >= 0 else min_speaker
+        
         return {
             'positive_prob': self.positive_prob_ctrl.GetValue(),
             'interval': self.interval_ctrl.GetValue(),
@@ -347,7 +395,7 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
             'play_mode': 'continuous' if self.continuous_radio.GetValue() else 'timed',
             'timed_duration': self.time_input_ctrl.GetValue(),
             'speaker_mode': 'single' if self.single_speaker_radio.GetValue() else 'multi',
-            'single_speaker_id': self.single_speaker_choice.GetSelection(),
+            'single_speaker_id': actual_speaker_id,
             'noise_enabled': self.noise_enabled_cb.GetValue(),
             'noise_probability': self.noise_probability_ctrl.GetValue(),
             'noise_level_min': self.noise_level_min_ctrl.GetValue(),

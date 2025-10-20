@@ -1,0 +1,18 @@
+{
+  "positive_prob": 0.5,
+  "interval": 2.0,
+  "volume_min": 0.5,
+  "volume_max": 1.0,
+  "play_mode": "continuous",
+  "timed_duration": "00:05:00",
+  "speaker_mode": "multi",
+  "single_speaker_id": 28,
+  "noise_enabled": true,
+  "noise_probability": 0.3,
+  "noise_level_min": 0.01,
+  "noise_level_max": 0.05,
+  "duration_scaling_enabled": false,
+  "duration_scaling_probability": 0.3,
+  "duration_scaling_min": 0.8,
+  "duration_scaling_max": 1.2
+}

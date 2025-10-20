@@ -406,7 +406,12 @@ class SpeakerSettingsDialog(wx.Dialog):
         
         single_speaker_sizer = wx.BoxSizer(wx.HORIZONTAL)
         single_speaker_label = wx.StaticText(panel, label="选择说话人:")
-        self.single_speaker_choice = wx.Choice(panel, choices=[str(i) for i in range(109)])
+        # 动态获取说话人范围
+        max_speaker = 108  # 默认值
+        if self.main_frame and hasattr(self.main_frame, 'tts_engine') and self.main_frame.tts_engine:
+            _, max_speaker = self.main_frame.tts_engine.get_speaker_range()
+        
+        self.single_speaker_choice = wx.Choice(panel, choices=[str(i) for i in range(max_speaker + 1)])
         self.single_speaker_choice.SetSelection(self.settings.get('single_speaker_id', 0))
         
         single_speaker_sizer.Add(single_speaker_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
@@ -420,7 +425,7 @@ class SpeakerSettingsDialog(wx.Dialog):
         # 添加说话人
         add_speaker_sizer = wx.BoxSizer(wx.HORIZONTAL)
         add_speaker_label = wx.StaticText(panel, label="添加说话人:")
-        self.add_speaker_choice = wx.Choice(panel, choices=[str(i) for i in range(109)])
+        self.add_speaker_choice = wx.Choice(panel, choices=[str(i) for i in range(max_speaker + 1)])
         self.add_speaker_btn = wx.Button(panel, label="添加")
         self.add_speaker_btn.Bind(wx.EVT_BUTTON, self.on_add_speaker)
         
@@ -664,6 +669,50 @@ class SpeakerSettingsDialog(wx.Dialog):
         except Exception as e:
             wx.MessageBox(f"生成随机说话人失败: {str(e)}", "错误", wx.OK | wx.ICON_ERROR)
     
+    def update_speaker_controls(self):
+        """更新说话人控件的范围"""
+        if hasattr(self, 'main_frame') and self.main_frame and hasattr(self.main_frame, 'tts_engine') and self.main_frame.tts_engine:
+            min_speaker, max_speaker = self.main_frame.tts_engine.get_speaker_range()
+        else:
+            min_speaker, max_speaker = 0, 108  # 默认值
+        
+        # 更新单说话人选择控件
+        if hasattr(self, 'single_speaker_choice'):
+            current_selection = self.single_speaker_choice.GetSelection()
+            self.single_speaker_choice.Clear()
+            for i in range(min_speaker, max_speaker + 1):
+                self.single_speaker_choice.Append(f"说话人 {i}")
+            # 恢复选择，如果超出范围则选择最后一个
+            if min_speaker <= current_selection <= max_speaker:
+                self.single_speaker_choice.SetSelection(current_selection - min_speaker)
+            else:
+                self.single_speaker_choice.SetSelection(max_speaker - min_speaker)
+        
+        # 更新添加说话人选择控件
+        if hasattr(self, 'add_speaker_choice'):
+            current_selection = self.add_speaker_choice.GetSelection()
+            self.add_speaker_choice.Clear()
+            for i in range(min_speaker, max_speaker + 1):
+                self.add_speaker_choice.Append(f"说话人 {i}")
+            # 恢复选择，如果超出范围则选择第一个
+            if min_speaker <= current_selection <= max_speaker:
+                self.add_speaker_choice.SetSelection(current_selection - min_speaker)
+            else:
+                self.add_speaker_choice.SetSelection(0)
+        
+        # 清理说话人列表中超出范围的说话人
+        if hasattr(self, 'speaker_listbox'):
+            items_to_remove = []
+            for i in range(self.speaker_listbox.GetCount()):
+                text = self.speaker_listbox.GetString(i)
+                speaker_id = int(text.split()[1])  # 提取 "说话人 X" 中的 X
+                if speaker_id > max_speaker:
+                    items_to_remove.append(i)
+            
+            # 从后往前删除，避免索引变化
+            for i in reversed(items_to_remove):
+                self.speaker_listbox.Delete(i)
+
     def on_ok(self, event):
         """确定按钮事件"""
         # 保存设置
@@ -2043,7 +2092,9 @@ class ModernKWSFrame(wx.Frame):
         speaker_id_label = wx.StaticText(parent, label="说话人ID:")
         speaker_id_label.SetForegroundColour(wx.Colour(ModernTheme.TEXT_SECONDARY))
         
-        self.speaker_id_ctrl = wx.SpinCtrl(parent, value="0", min=0, max=108)
+        # 初始化时使用默认范围，后续会根据模型动态更新
+        max_speaker = self.tts_engine.get_speaker_range()[1] if hasattr(self, 'tts_engine') and self.tts_engine else 108
+        self.speaker_id_ctrl = wx.SpinCtrl(parent, value="0", min=0, max=max_speaker)
         self.speaker_id_ctrl.SetBackgroundColour(wx.Colour(ModernTheme.SURFACE))
         
         speaker_sizer.Add(speaker_id_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
@@ -2295,6 +2346,16 @@ class ModernKWSFrame(wx.Frame):
                 self.speaker_id_ctrl.SetValue(max_speaker)
             elif current_value < min_speaker:
                 self.speaker_id_ctrl.SetValue(min_speaker)
+        
+        # 更新所有打开的说话人设置对话框
+        for child in self.GetChildren():
+            if isinstance(child, SpeakerSettingsDialog):
+                child.update_speaker_controls()
+        
+        # 更新所有打开的实时播放器设置对话框
+        for child in self.GetChildren():
+            if isinstance(child, RealtimePlayerSettings):
+                child.update_speaker_controls()
                 
         self.add_log("INFO", f"说话人范围已更新: {min_speaker}-{max_speaker}")
 
@@ -3376,8 +3437,13 @@ class ModernKWSFrame(wx.Frame):
                 # 单说话人模式
                 speaker_id = settings.get("single_speaker_id", 0)
             else:
-                # 随机多说话人模式（0-108）
-                speaker_id = random.randint(0, 108)
+                # 随机多说话人模式，动态获取说话人范围
+                if self.tts_engine:
+                    min_speaker, max_speaker = self.tts_engine.get_speaker_range()
+                    speaker_id = random.randint(min_speaker, max_speaker)
+                else:
+                    # 如果TTS引擎不可用，使用默认范围
+                    speaker_id = random.randint(0, 108)
             
             # 根据概率选择正负样本
             is_positive = random.random() < self.positive_prob
