@@ -11,10 +11,10 @@ torch>=2.0.0
 torchaudio>=2.0.0
 
 # Azure TTS
-azure-cognitiveservices-speech>=1.34.0
+azure-cognitiveservices-speech>=1.46.0
 
 # ElevenLabs TTS
-elevenlabs>=0.2.26
+elevenlabs>=2.18.0
 
 # Piper TTS (VITS2 ONNX模型支持)
 piper-tts>=1.2.0
@@ -44,15 +44,14 @@ sounddevice>=0.4.6
 pygame>=2.5.0
 
 # Web应用框架
-streamlit>=1.28.0
-plotly>=5.17.0
+
 
 # HTTP请求
-requests>=2.31.0
+requests>=2.32.0
 
 # 可选：深度学习框架（如果需要自定义模型）
 # tensorflow>=2.13.0
 # onnxruntime>=1.15.0
 
 # 桌面GUI
-wxPython>=4.2.1
+wxPython>=4.2.3
