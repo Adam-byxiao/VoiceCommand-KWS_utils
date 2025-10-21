@@ -8,7 +8,7 @@ import tempfile
 import logging
 from typing import Optional, List, Dict, Any
 from elevenlabs.client import ElevenLabs
-from elevenlabs import VoiceSettings
+from elevenlabs import VoiceSettings, generate
 from pydub import AudioSegment
 
 class ElevenLabsTTSService:
