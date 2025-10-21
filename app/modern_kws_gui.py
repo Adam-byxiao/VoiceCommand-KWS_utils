@@ -3477,7 +3477,7 @@ class ModernKWSFrame(wx.Frame):
         
         # 获取设置 - 直接从配置文件加载
         try:
-            config_path = Path(__file__).parent / "realtime_player_settings.json"
+            config_path = Path(__file__).parent / "configs" / "realtime_player_settings.json"
             if config_path.exists():
                 with open(config_path, 'r', encoding='utf-8') as f:
                     settings = json.load(f)

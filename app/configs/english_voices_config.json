@@ -1,0 +1,1206 @@
+{
+  "en-AU": {
+    "NatashaNeural": {
+      "voice_name": "en-AU-NatashaNeural",
+      "display_name": "Natasha",
+      "gender": "女声",
+      "description": "澳式英语女声 (神经语音) - Crisp, Bright",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "WilliamNeural": {
+      "voice_name": "en-AU-WilliamNeural",
+      "display_name": "William",
+      "gender": "男声",
+      "description": "澳式英语男声 (神经语音) - Engaging, Strong",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "WilliamMultilingualNeural": {
+      "voice_name": "en-AU-WilliamMultilingualNeural",
+      "display_name": "William Multilingual",
+      "gender": "男声",
+      "description": "澳式英语男声 (神经语音) - Warm, Cheerful",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "AnnetteNeural": {
+      "voice_name": "en-AU-AnnetteNeural",
+      "display_name": "Annette",
+      "gender": "女声",
+      "description": "澳式英语女声 (神经语音)",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "CarlyNeural": {
+      "voice_name": "en-AU-CarlyNeural",
+      "display_name": "Carly",
+      "gender": "女声",
+      "description": "澳式英语女声 (神经语音) - Crisp, Cheerful",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "DarrenNeural": {
+      "voice_name": "en-AU-DarrenNeural",
+      "display_name": "Darren",
+      "gender": "男声",
+      "description": "澳式英语男声 (神经语音)",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "DuncanNeural": {
+      "voice_name": "en-AU-DuncanNeural",
+      "display_name": "Duncan",
+      "gender": "男声",
+      "description": "澳式英语男声 (神经语音)",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "ElsieNeural": {
+      "voice_name": "en-AU-ElsieNeural",
+      "display_name": "Elsie",
+      "gender": "女声",
+      "description": "澳式英语女声 (神经语音)",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "FreyaNeural": {
+      "voice_name": "en-AU-FreyaNeural",
+      "display_name": "Freya",
+      "gender": "女声",
+      "description": "澳式英语女声 (神经语音)",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "JoanneNeural": {
+      "voice_name": "en-AU-JoanneNeural",
+      "display_name": "Joanne",
+      "gender": "女声",
+      "description": "澳式英语女声 (神经语音)",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "KenNeural": {
+      "voice_name": "en-AU-KenNeural",
+      "display_name": "Ken",
+      "gender": "男声",
+      "description": "澳式英语男声 (神经语音)",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "KimNeural": {
+      "voice_name": "en-AU-KimNeural",
+      "display_name": "Kim",
+      "gender": "女声",
+      "description": "澳式英语女声 (神经语音)",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "NeilNeural": {
+      "voice_name": "en-AU-NeilNeural",
+      "display_name": "Neil",
+      "gender": "男声",
+      "description": "澳式英语男声 (神经语音)",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "TimNeural": {
+      "voice_name": "en-AU-TimNeural",
+      "display_name": "Tim",
+      "gender": "男声",
+      "description": "澳式英语男声 (神经语音)",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    },
+    "TinaNeural": {
+      "voice_name": "en-AU-TinaNeural",
+      "display_name": "Tina",
+      "gender": "女声",
+      "description": "澳式英语女声 (神经语音)",
+      "locale": "en-AU",
+      "voice_type": "Neural"
+    }
+  },
+  "en-CA": {
+    "ClaraNeural": {
+      "voice_name": "en-CA-ClaraNeural",
+      "display_name": "Clara",
+      "gender": "女声",
+      "description": "加拿大英语女声 (神经语音) - Crisp, Bright",
+      "locale": "en-CA",
+      "voice_type": "Neural"
+    },
+    "LiamNeural": {
+      "voice_name": "en-CA-LiamNeural",
+      "display_name": "Liam",
+      "gender": "男声",
+      "description": "加拿大英语男声 (神经语音)",
+      "locale": "en-CA",
+      "voice_type": "Neural"
+    }
+  },
+  "en-GB": {
+    "SoniaNeural": {
+      "voice_name": "en-GB-SoniaNeural",
+      "display_name": "Sonia",
+      "gender": "女声",
+      "description": "英式英语女声 (神经语音) - Gentle, Soft",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "RyanNeural": {
+      "voice_name": "en-GB-RyanNeural",
+      "display_name": "Ryan",
+      "gender": "男声",
+      "description": "英式英语男声 (神经语音) - Bright, Engaging",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "LibbyNeural": {
+      "voice_name": "en-GB-LibbyNeural",
+      "display_name": "Libby",
+      "gender": "女声",
+      "description": "英式英语女声 (神经语音) - Crisp, Bright",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "AdaMultilingualNeural": {
+      "voice_name": "en-GB-AdaMultilingualNeural",
+      "display_name": "Ada Multilingual",
+      "gender": "女声",
+      "description": "英式英语女声 (神经语音) - Cheerful, Warm",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "OllieMultilingualNeural": {
+      "voice_name": "en-GB-OllieMultilingualNeural",
+      "display_name": "Ollie Multilingual",
+      "gender": "男声",
+      "description": "英式英语男声 (神经语音) - Warm, Cheerful",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "AbbiNeural": {
+      "voice_name": "en-GB-AbbiNeural",
+      "display_name": "Abbi",
+      "gender": "女声",
+      "description": "英式英语女声 (神经语音)",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "AlfieNeural": {
+      "voice_name": "en-GB-AlfieNeural",
+      "display_name": "Alfie",
+      "gender": "男声",
+      "description": "英式英语男声 (神经语音)",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "BellaNeural": {
+      "voice_name": "en-GB-BellaNeural",
+      "display_name": "Bella",
+      "gender": "女声",
+      "description": "英式英语女声 (神经语音)",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "ElliotNeural": {
+      "voice_name": "en-GB-ElliotNeural",
+      "display_name": "Elliot",
+      "gender": "男声",
+      "description": "英式英语男声 (神经语音)",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "EthanNeural": {
+      "voice_name": "en-GB-EthanNeural",
+      "display_name": "Ethan",
+      "gender": "男声",
+      "description": "英式英语男声 (神经语音)",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "HollieNeural": {
+      "voice_name": "en-GB-HollieNeural",
+      "display_name": "Hollie",
+      "gender": "女声",
+      "description": "英式英语女声 (神经语音)",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "MaisieNeural": {
+      "voice_name": "en-GB-MaisieNeural",
+      "display_name": "Maisie",
+      "gender": "女声",
+      "description": "英式英语女声 (神经语音) - Crisp, Cheerful",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "NoahNeural": {
+      "voice_name": "en-GB-NoahNeural",
+      "display_name": "Noah",
+      "gender": "男声",
+      "description": "英式英语男声 (神经语音)",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "OliverNeural": {
+      "voice_name": "en-GB-OliverNeural",
+      "display_name": "Oliver",
+      "gender": "男声",
+      "description": "英式英语男声 (神经语音)",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "OliviaNeural": {
+      "voice_name": "en-GB-OliviaNeural",
+      "display_name": "Olivia",
+      "gender": "女声",
+      "description": "英式英语女声 (神经语音)",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "ThomasNeural": {
+      "voice_name": "en-GB-ThomasNeural",
+      "display_name": "Thomas",
+      "gender": "男声",
+      "description": "英式英语男声 (神经语音)",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    },
+    "MiaNeural": {
+      "voice_name": "en-GB-MiaNeural",
+      "display_name": "Mia",
+      "gender": "女声",
+      "description": "英式英语女声 (神经语音)",
+      "locale": "en-GB",
+      "voice_type": "Neural"
+    }
+  },
+  "en-HK": {
+    "YanNeural": {
+      "voice_name": "en-HK-YanNeural",
+      "display_name": "Yan",
+      "gender": "女声",
+      "description": "香港英语女声 (神经语音)",
+      "locale": "en-HK",
+      "voice_type": "Neural"
+    },
+    "SamNeural": {
+      "voice_name": "en-HK-SamNeural",
+      "display_name": "Sam",
+      "gender": "男声",
+      "description": "香港英语男声 (神经语音)",
+      "locale": "en-HK",
+      "voice_type": "Neural"
+    }
+  },
+  "en-IE": {
+    "EmilyNeural": {
+      "voice_name": "en-IE-EmilyNeural",
+      "display_name": "Emily",
+      "gender": "女声",
+      "description": "爱尔兰英语女声 (神经语音)",
+      "locale": "en-IE",
+      "voice_type": "Neural"
+    },
+    "ConnorNeural": {
+      "voice_name": "en-IE-ConnorNeural",
+      "display_name": "Connor",
+      "gender": "男声",
+      "description": "爱尔兰英语男声 (神经语音) - Light-Hearted, Whimsical",
+      "locale": "en-IE",
+      "voice_type": "Neural"
+    }
+  },
+  "en-IN": {
+    "AartiIndicNeural": {
+      "voice_name": "en-IN-AartiIndicNeural",
+      "display_name": "Aarti Indic",
+      "gender": "女声",
+      "description": "印度英语女声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "ArjunIndicNeural": {
+      "voice_name": "en-IN-ArjunIndicNeural",
+      "display_name": "Arjun Indic",
+      "gender": "男声",
+      "description": "印度英语男声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "NeerjaIndicNeural": {
+      "voice_name": "en-IN-NeerjaIndicNeural",
+      "display_name": "Neerja Indic",
+      "gender": "女声",
+      "description": "印度英语女声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "PrabhatIndicNeural": {
+      "voice_name": "en-IN-PrabhatIndicNeural",
+      "display_name": "Prabhat Indic",
+      "gender": "男声",
+      "description": "印度英语男声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "AaravNeural": {
+      "voice_name": "en-IN-AaravNeural",
+      "display_name": "Aarav",
+      "gender": "男声",
+      "description": "印度英语男声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "AashiNeural": {
+      "voice_name": "en-IN-AashiNeural",
+      "display_name": "Aashi",
+      "gender": "女声",
+      "description": "印度英语女声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "AartiNeural": {
+      "voice_name": "en-IN-AartiNeural",
+      "display_name": "Aarti",
+      "gender": "女声",
+      "description": "印度英语女声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "ArjunNeural": {
+      "voice_name": "en-IN-ArjunNeural",
+      "display_name": "Arjun",
+      "gender": "男声",
+      "description": "印度英语男声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "AnanyaNeural": {
+      "voice_name": "en-IN-AnanyaNeural",
+      "display_name": "Ananya",
+      "gender": "女声",
+      "description": "印度英语女声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "KavyaNeural": {
+      "voice_name": "en-IN-KavyaNeural",
+      "display_name": "Kavya",
+      "gender": "女声",
+      "description": "印度英语女声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "KunalNeural": {
+      "voice_name": "en-IN-KunalNeural",
+      "display_name": "Kunal",
+      "gender": "男声",
+      "description": "印度英语男声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "NeerjaNeural": {
+      "voice_name": "en-IN-NeerjaNeural",
+      "display_name": "Neerja",
+      "gender": "女声",
+      "description": "印度英语女声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "PrabhatNeural": {
+      "voice_name": "en-IN-PrabhatNeural",
+      "display_name": "Prabhat",
+      "gender": "男声",
+      "description": "印度英语男声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    },
+    "RehaanNeural": {
+      "voice_name": "en-IN-RehaanNeural",
+      "display_name": "Rehaan",
+      "gender": "男声",
+      "description": "印度英语男声 (神经语音)",
+      "locale": "en-IN",
+      "voice_type": "Neural"
+    }
+  },
+  "en-KE": {
+    "AsiliaNeural": {
+      "voice_name": "en-KE-AsiliaNeural",
+      "display_name": "Asilia",
+      "gender": "女声",
+      "description": "肯尼亚英语女声 (神经语音)",
+      "locale": "en-KE",
+      "voice_type": "Neural"
+    },
+    "ChilembaNeural": {
+      "voice_name": "en-KE-ChilembaNeural",
+      "display_name": "Chilemba",
+      "gender": "男声",
+      "description": "肯尼亚英语男声 (神经语音)",
+      "locale": "en-KE",
+      "voice_type": "Neural"
+    }
+  },
+  "en-NG": {
+    "EzinneNeural": {
+      "voice_name": "en-NG-EzinneNeural",
+      "display_name": "Ezinne",
+      "gender": "女声",
+      "description": "尼日利亚英语女声 (神经语音)",
+      "locale": "en-NG",
+      "voice_type": "Neural"
+    },
+    "AbeoNeural": {
+      "voice_name": "en-NG-AbeoNeural",
+      "display_name": "Abeo",
+      "gender": "男声",
+      "description": "尼日利亚英语男声 (神经语音)",
+      "locale": "en-NG",
+      "voice_type": "Neural"
+    }
+  },
+  "en-NZ": {
+    "MollyNeural": {
+      "voice_name": "en-NZ-MollyNeural",
+      "display_name": "Molly",
+      "gender": "女声",
+      "description": "新西兰英语女声 (神经语音)",
+      "locale": "en-NZ",
+      "voice_type": "Neural"
+    },
+    "MitchellNeural": {
+      "voice_name": "en-NZ-MitchellNeural",
+      "display_name": "Mitchell",
+      "gender": "男声",
+      "description": "新西兰英语男声 (神经语音)",
+      "locale": "en-NZ",
+      "voice_type": "Neural"
+    }
+  },
+  "en-PH": {
+    "RosaNeural": {
+      "voice_name": "en-PH-RosaNeural",
+      "display_name": "Rosa",
+      "gender": "女声",
+      "description": "菲律宾英语女声 (神经语音)",
+      "locale": "en-PH",
+      "voice_type": "Neural"
+    },
+    "JamesNeural": {
+      "voice_name": "en-PH-JamesNeural",
+      "display_name": "James",
+      "gender": "男声",
+      "description": "菲律宾英语男声 (神经语音)",
+      "locale": "en-PH",
+      "voice_type": "Neural"
+    }
+  },
+  "en-SG": {
+    "LunaNeural": {
+      "voice_name": "en-SG-LunaNeural",
+      "display_name": "Luna",
+      "gender": "女声",
+      "description": "新加坡英语女声 (神经语音)",
+      "locale": "en-SG",
+      "voice_type": "Neural"
+    },
+    "WayneNeural": {
+      "voice_name": "en-SG-WayneNeural",
+      "display_name": "Wayne",
+      "gender": "男声",
+      "description": "新加坡英语男声 (神经语音)",
+      "locale": "en-SG",
+      "voice_type": "Neural"
+    }
+  },
+  "en-TZ": {
+    "ImaniNeural": {
+      "voice_name": "en-TZ-ImaniNeural",
+      "display_name": "Imani",
+      "gender": "女声",
+      "description": "坦桑尼亚英语女声 (神经语音)",
+      "locale": "en-TZ",
+      "voice_type": "Neural"
+    },
+    "ElimuNeural": {
+      "voice_name": "en-TZ-ElimuNeural",
+      "display_name": "Elimu",
+      "gender": "男声",
+      "description": "坦桑尼亚英语男声 (神经语音)",
+      "locale": "en-TZ",
+      "voice_type": "Neural"
+    }
+  },
+  "en-US": {
+    "AvaMultilingualNeural": {
+      "voice_name": "en-US-AvaMultilingualNeural",
+      "display_name": "Ava Multilingual",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Pleasant, Friendly",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AndrewMultilingualNeural": {
+      "voice_name": "en-US-AndrewMultilingualNeural",
+      "display_name": "Andrew Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Confident, Casual",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AmandaMultilingualNeural": {
+      "voice_name": "en-US-AmandaMultilingualNeural",
+      "display_name": "Amanda Multilingual",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - clear, bright",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AdamMultilingualNeural": {
+      "voice_name": "en-US-AdamMultilingualNeural",
+      "display_name": "Adam Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - warm, engaging",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "EmmaMultilingualNeural": {
+      "voice_name": "en-US-EmmaMultilingualNeural",
+      "display_name": "Emma Multilingual",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Cheerful, Light-Hearted",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "PhoebeMultilingualNeural": {
+      "voice_name": "en-US-PhoebeMultilingualNeural",
+      "display_name": "Phoebe Multilingual",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - youthful, upbeat",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AlloyTurboMultilingualNeural": {
+      "voice_name": "en-US-AlloyTurboMultilingualNeural",
+      "display_name": "Alloy Turbo Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Versatile",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "EchoTurboMultilingualNeural": {
+      "voice_name": "en-US-EchoTurboMultilingualNeural",
+      "display_name": "Echo Turbo Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音)",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "FableTurboMultilingualNeural": {
+      "voice_name": "en-US-FableTurboMultilingualNeural",
+      "display_name": "Fable Turbo Multilingual",
+      "gender": "Neutral",
+      "description": "美式英语Neutral (神经语音)",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "OnyxTurboMultilingualNeural": {
+      "voice_name": "en-US-OnyxTurboMultilingualNeural",
+      "display_name": "Onyx Turbo Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音)",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "NovaTurboMultilingualNeural": {
+      "voice_name": "en-US-NovaTurboMultilingualNeural",
+      "display_name": "Nova Turbo Multilingual",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Deep, Resonant",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "ShimmerTurboMultilingualNeural": {
+      "voice_name": "en-US-ShimmerTurboMultilingualNeural",
+      "display_name": "Shimmer Turbo Multilingual",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音)",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "BrianMultilingualNeural": {
+      "voice_name": "en-US-BrianMultilingualNeural",
+      "display_name": "Brian Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Sincere, Calm",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AvaNeural": {
+      "voice_name": "en-US-AvaNeural",
+      "display_name": "Ava",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Pleasant, Caring",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AndrewNeural": {
+      "voice_name": "en-US-AndrewNeural",
+      "display_name": "Andrew",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Confident, Authentic",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "EmmaNeural": {
+      "voice_name": "en-US-EmmaNeural",
+      "display_name": "Emma",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Cheerful, Light-Hearted",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "BrianNeural": {
+      "voice_name": "en-US-BrianNeural",
+      "display_name": "Brian",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Sincere, Calm",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "JennyNeural": {
+      "voice_name": "en-US-JennyNeural",
+      "display_name": "Jenny",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Sincere, Pleasant",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "GuyNeural": {
+      "voice_name": "en-US-GuyNeural",
+      "display_name": "Guy",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Light-Hearted, Whimsical",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AriaNeural": {
+      "voice_name": "en-US-AriaNeural",
+      "display_name": "Aria",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Crisp, Bright",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "DavisNeural": {
+      "voice_name": "en-US-DavisNeural",
+      "display_name": "Davis",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Soothing, Calm",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "JaneNeural": {
+      "voice_name": "en-US-JaneNeural",
+      "display_name": "Jane",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Serious, Approachable",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "JasonNeural": {
+      "voice_name": "en-US-JasonNeural",
+      "display_name": "Jason",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Gentle, Shy",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "KaiNeural": {
+      "voice_name": "en-US-KaiNeural",
+      "display_name": "Kai",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Sincere, Pleasant",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "LunaNeural": {
+      "voice_name": "en-US-LunaNeural",
+      "display_name": "Luna",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Sincere, Pleasant",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "SaraNeural": {
+      "voice_name": "en-US-SaraNeural",
+      "display_name": "Sara",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Sincere, Calm",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "TonyNeural": {
+      "voice_name": "en-US-TonyNeural",
+      "display_name": "Tony",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Thoughtful, Authentic",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "NancyNeural": {
+      "voice_name": "en-US-NancyNeural",
+      "display_name": "Nancy",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Confident, Serious",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "CoraMultilingualNeural": {
+      "voice_name": "en-US-CoraMultilingualNeural",
+      "display_name": "Cora Multilingual",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Empathetic, Formal",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "ChristopherMultilingualNeural": {
+      "voice_name": "en-US-ChristopherMultilingualNeural",
+      "display_name": "Christopher Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Deep, Warm",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "BrandonMultilingualNeural": {
+      "voice_name": "en-US-BrandonMultilingualNeural",
+      "display_name": "Brandon Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Warm, Engaging",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AmberNeural": {
+      "voice_name": "en-US-AmberNeural",
+      "display_name": "Amber",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Whimsical, Upbeat",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AnaNeural": {
+      "voice_name": "en-US-AnaNeural",
+      "display_name": "Ana",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Curious, Cheerful",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AshleyNeural": {
+      "voice_name": "en-US-AshleyNeural",
+      "display_name": "Ashley",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Sincere, Approachable",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "BrandonNeural": {
+      "voice_name": "en-US-BrandonNeural",
+      "display_name": "Brandon",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Warm, Engaging",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "ChristopherNeural": {
+      "voice_name": "en-US-ChristopherNeural",
+      "display_name": "Christopher",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Deep, Warm",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "CoraNeural": {
+      "voice_name": "en-US-CoraNeural",
+      "display_name": "Cora",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Empathetic, Formal",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "DavisMultilingualNeural": {
+      "voice_name": "en-US-DavisMultilingualNeural",
+      "display_name": "Davis Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - soothing, calm",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "DerekMultilingualNeural": {
+      "voice_name": "en-US-DerekMultilingualNeural",
+      "display_name": "Derek Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - confident, knowledgable",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "DustinMultilingualNeural": {
+      "voice_name": "en-US-DustinMultilingualNeural",
+      "display_name": "Dustin Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - youthful, clear",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "ElizabethNeural": {
+      "voice_name": "en-US-ElizabethNeural",
+      "display_name": "Elizabeth",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Authoritative, Formal",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "EricNeural": {
+      "voice_name": "en-US-EricNeural",
+      "display_name": "Eric",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Confident, Sincere",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "JacobNeural": {
+      "voice_name": "en-US-JacobNeural",
+      "display_name": "Jacob",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Sincere, Formal",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "JennyMultilingualNeural": {
+      "voice_name": "en-US-JennyMultilingualNeural",
+      "display_name": "Jenny Multilingual",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Sincere, Pleasant",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "LewisMultilingualNeural": {
+      "voice_name": "en-US-LewisMultilingualNeural",
+      "display_name": "Lewis Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - knowledgable, formal",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "LolaMultilingualNeural": {
+      "voice_name": "en-US-LolaMultilingualNeural",
+      "display_name": "Lola Multilingual",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - sincere, calm",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "MichelleNeural": {
+      "voice_name": "en-US-MichelleNeural",
+      "display_name": "Michelle",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Confident, Authentic",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "MonicaNeural": {
+      "voice_name": "en-US-MonicaNeural",
+      "display_name": "Monica",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Mature, Authentic",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "NancyMultilingualNeural": {
+      "voice_name": "en-US-NancyMultilingualNeural",
+      "display_name": "Nancy Multilingual",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - casual, youthful",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "RogerNeural": {
+      "voice_name": "en-US-RogerNeural",
+      "display_name": "Roger",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Serious, Formal",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "RyanMultilingualNeural": {
+      "voice_name": "en-US-RyanMultilingualNeural",
+      "display_name": "Ryan Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Professional, Authentic",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "SamuelMultilingualNeural": {
+      "voice_name": "en-US-SamuelMultilingualNeural",
+      "display_name": "Samuel Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - sincere, warm",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "SerenaMultilingualNeural": {
+      "voice_name": "en-US-SerenaMultilingualNeural",
+      "display_name": "Serena Multilingual",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - formal, confident",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "SteffanMultilingualNeural": {
+      "voice_name": "en-US-SteffanMultilingualNeural",
+      "display_name": "Steffan Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Casual, Thoughtful",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "SteffanNeural": {
+      "voice_name": "en-US-SteffanNeural",
+      "display_name": "Steffan",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Mature, Authentic",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AIGenerate1Neural": {
+      "voice_name": "en-US-AIGenerate1Neural",
+      "display_name": "AIGenerate1",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音) - Serious, Clear",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AIGenerate2Neural": {
+      "voice_name": "en-US-AIGenerate2Neural",
+      "display_name": "AIGenerate2",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Serious, Mature",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "AshTurboMultilingualNeural": {
+      "voice_name": "en-US-AshTurboMultilingualNeural",
+      "display_name": "Ash Turbo Multilingual",
+      "gender": "男声",
+      "description": "美式英语男声 (神经语音)",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "BlueNeural": {
+      "voice_name": "en-US-BlueNeural",
+      "display_name": "Blue",
+      "gender": "Neutral",
+      "description": "美式英语Neutral (神经语音) - Formal, Serious",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "EvelynMultilingualNeural": {
+      "voice_name": "en-US-EvelynMultilingualNeural",
+      "display_name": "Evelyn Multilingual",
+      "gender": "女声",
+      "description": "美式英语女声 (神经语音) - Youthful, Crisp",
+      "locale": "en-US",
+      "voice_type": "Neural"
+    },
+    "Adam:DragonHDLatestNeural": {
+      "voice_name": "en-US-Adam:DragonHDLatestNeural",
+      "display_name": "Adam Dragon HD Latest",
+      "gender": "男声",
+      "description": "美式英语男声",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Andrew:DragonHDLatestNeural": {
+      "voice_name": "en-US-Andrew:DragonHDLatestNeural",
+      "display_name": "Andrew Dragon HD Latest",
+      "gender": "男声",
+      "description": "美式英语男声 - Confident, Casual",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Andrew2:DragonHDLatestNeural": {
+      "voice_name": "en-US-Andrew2:DragonHDLatestNeural",
+      "display_name": "Andrew2 Dragon HD Latest",
+      "gender": "男声",
+      "description": "美式英语男声 - Confident, Casual",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Ava:DragonHDLatestNeural": {
+      "voice_name": "en-US-Ava:DragonHDLatestNeural",
+      "display_name": "Ava Dragon HD Latest",
+      "gender": "女声",
+      "description": "美式英语女声 - Pleasant, Friendly",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Brian:DragonHDLatestNeural": {
+      "voice_name": "en-US-Brian:DragonHDLatestNeural",
+      "display_name": "Brian Dragon HD Latest",
+      "gender": "男声",
+      "description": "美式英语男声 - Sincere, Calm",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Davis:DragonHDLatestNeural": {
+      "voice_name": "en-US-Davis:DragonHDLatestNeural",
+      "display_name": "Davis Dragon HD Latest",
+      "gender": "男声",
+      "description": "美式英语男声 - Calm, Smooth",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Emma:DragonHDLatestNeural": {
+      "voice_name": "en-US-Emma:DragonHDLatestNeural",
+      "display_name": "Emma Dragon HD Latest",
+      "gender": "女声",
+      "description": "美式英语女声 - Cheerful, Light-Hearted",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Emma2:DragonHDLatestNeural": {
+      "voice_name": "en-US-Emma2:DragonHDLatestNeural",
+      "display_name": "Emma2 Dragon HD Latest",
+      "gender": "女声",
+      "description": "美式英语女声 - Light-Hearted, Casual",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Steffan:DragonHDLatestNeural": {
+      "voice_name": "en-US-Steffan:DragonHDLatestNeural",
+      "display_name": "Steffan Dragon HD Latest",
+      "gender": "男声",
+      "description": "美式英语男声 - Mature, Authentic",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Alloy:DragonHDLatestNeural": {
+      "voice_name": "en-US-Alloy:DragonHDLatestNeural",
+      "display_name": "Alloy Dragon HD Latest",
+      "gender": "男声",
+      "description": "美式英语男声",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Andrew3:DragonHDLatestNeural": {
+      "voice_name": "en-US-Andrew3:DragonHDLatestNeural",
+      "display_name": "Andrew3 Dragon HD Latest",
+      "gender": "男声",
+      "description": "美式英语男声",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Aria:DragonHDLatestNeural": {
+      "voice_name": "en-US-Aria:DragonHDLatestNeural",
+      "display_name": "Aria Dragon HD Latest",
+      "gender": "女声",
+      "description": "美式英语女声 - Confident, Authentic",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Ava3:DragonHDLatestNeural": {
+      "voice_name": "en-US-Ava3:DragonHDLatestNeural",
+      "display_name": "Ava3 Dragon HD Latest",
+      "gender": "女声",
+      "description": "美式英语女声",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Bree:DragonHDLatestNeural": {
+      "voice_name": "en-US-Bree:DragonHDLatestNeural",
+      "display_name": "Bree Dragon HD Latest",
+      "gender": "女声",
+      "description": "美式英语女声 - Sincere, Calm",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Jane:DragonHDLatestNeural": {
+      "voice_name": "en-US-Jane:DragonHDLatestNeural",
+      "display_name": "Jane Dragon HD Latest",
+      "gender": "女声",
+      "description": "美式英语女声",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Jenny:DragonHDLatestNeural": {
+      "voice_name": "en-US-Jenny:DragonHDLatestNeural",
+      "display_name": "Jenny Dragon HD Latest",
+      "gender": "女声",
+      "description": "美式英语女声 - Sincere, Pleasant",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "MultiTalker-Ava-Andrew:DragonHDLatestNeural": {
+      "voice_name": "en-US-MultiTalker-Ava-Andrew:DragonHDLatestNeural",
+      "display_name": "Ava & Andrew MultiTalker Dragon HD Latest",
+      "gender": "Neutral",
+      "description": "美式英语Neutral",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "MultiTalker-Ava-Steffan:DragonHDLatestNeural": {
+      "voice_name": "en-US-MultiTalker-Ava-Steffan:DragonHDLatestNeural",
+      "display_name": "Ava & Steffan MultiTalker Dragon HD Latest",
+      "gender": "Neutral",
+      "description": "美式英语Neutral",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Nova:DragonHDLatestNeural": {
+      "voice_name": "en-US-Nova:DragonHDLatestNeural",
+      "display_name": "Nova Dragon HD Latest",
+      "gender": "女声",
+      "description": "美式英语女声",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Phoebe:DragonHDLatestNeural": {
+      "voice_name": "en-US-Phoebe:DragonHDLatestNeural",
+      "display_name": "Phoebe Dragon HD Latest",
+      "gender": "女声",
+      "description": "美式英语女声",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    },
+    "Serena:DragonHDLatestNeural": {
+      "voice_name": "en-US-Serena:DragonHDLatestNeural",
+      "display_name": "Serena Dragon HD Latest",
+      "gender": "女声",
+      "description": "美式英语女声",
+      "locale": "en-US",
+      "voice_type": "NeuralHD"
+    }
+  },
+  "en-ZA": {
+    "LeahNeural": {
+      "voice_name": "en-ZA-LeahNeural",
+      "display_name": "Leah",
+      "gender": "女声",
+      "description": "南非英语女声 (神经语音)",
+      "locale": "en-ZA",
+      "voice_type": "Neural"
+    },
+    "LukeNeural": {
+      "voice_name": "en-ZA-LukeNeural",
+      "display_name": "Luke",
+      "gender": "男声",
+      "description": "南非英语男声 (神经语音)",
+      "locale": "en-ZA",
+      "voice_type": "Neural"
+    }
+  }
+}

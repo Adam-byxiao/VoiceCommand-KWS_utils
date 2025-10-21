@@ -10,6 +10,9 @@ numpy>=1.24.0
 torch>=2.0.0
 torchaudio>=2.0.0
 
+# Azure TTS
+azure-cognitiveservices-speech>=1.34.0
+
 # Piper TTS (VITS2 ONNX模型支持)
 piper-tts>=1.2.0
 onnxruntime>=1.15.0

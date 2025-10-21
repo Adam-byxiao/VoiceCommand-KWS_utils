@@ -1,0 +1,289 @@
+{
+  "test_time": "2025-10-21T13:53:55.377922",
+  "basic_tests": {
+    "connection": {
+      "status": "success"
+    },
+    "synthesis": {
+      "status": "success"
+    }
+  },
+  "accent_tests": {
+    "en-US": [
+      {
+        "voice": "en-US-AriaNeural",
+        "display_name": "Aria",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-US_en-US-Aria_accent_test.wav"
+      },
+      {
+        "voice": "en-US-DavisNeural",
+        "display_name": "Davis",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-US_en-US-Davis_accent_test.wav"
+      }
+    ],
+    "en-GB": [
+      {
+        "voice": "en-GB-SoniaNeural",
+        "display_name": "Sonia",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-GB_en-GB-Sonia_accent_test.wav"
+      },
+      {
+        "voice": "en-GB-RyanNeural",
+        "display_name": "Ryan",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-GB_en-GB-Ryan_accent_test.wav"
+      }
+    ],
+    "en-AU": [
+      {
+        "voice": "en-AU-NatashaNeural",
+        "display_name": "Natasha",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-AU_en-AU-Natasha_accent_test.wav"
+      },
+      {
+        "voice": "en-AU-WilliamNeural",
+        "display_name": "William",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-AU_en-AU-William_accent_test.wav"
+      }
+    ],
+    "en-CA": [
+      {
+        "voice": "en-CA-ClaraNeural",
+        "display_name": "Clara",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-CA_en-CA-Clara_accent_test.wav"
+      },
+      {
+        "voice": "en-CA-LiamNeural",
+        "display_name": "Liam",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-CA_en-CA-Liam_accent_test.wav"
+      }
+    ],
+    "en-IN": [
+      {
+        "voice": "en-IN-NeerjaNeural",
+        "display_name": "Neerja",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-IN_en-IN-Neerja_accent_test.wav"
+      },
+      {
+        "voice": "en-IN-PrabhatNeural",
+        "display_name": "Prabhat",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-IN_en-IN-Prabhat_accent_test.wav"
+      }
+    ],
+    "en-IE": [
+      {
+        "voice": "en-IE-EmilyNeural",
+        "display_name": "Emily",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-IE_en-IE-Emily_accent_test.wav"
+      },
+      {
+        "voice": "en-IE-ConnorNeural",
+        "display_name": "Connor",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-IE_en-IE-Connor_accent_test.wav"
+      }
+    ],
+    "en-ZA": [
+      {
+        "voice": "en-ZA-LeahNeural",
+        "display_name": "Leah",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-ZA_en-ZA-Leah_accent_test.wav"
+      },
+      {
+        "voice": "en-ZA-LukeNeural",
+        "display_name": "Luke",
+        "status": "success",
+        "audio_file": "output\\english_tests\\en-ZA_en-ZA-Luke_accent_test.wav"
+      }
+    ]
+  },
+  "parameter_tests": {
+    "normal": {
+      "status": "success",
+      "parameters": {
+        "name": "normal",
+        "rate": "1.0",
+        "pitch": "+0Hz",
+        "volume": "+0%"
+      },
+      "audio_file": "output\\english_tests\\parameter_normal.wav"
+    },
+    "fast_speech": {
+      "status": "success",
+      "parameters": {
+        "name": "fast_speech",
+        "rate": "1.5",
+        "pitch": "+0Hz",
+        "volume": "+0%"
+      },
+      "audio_file": "output\\english_tests\\parameter_fast_speech.wav"
+    },
+    "slow_speech": {
+      "status": "success",
+      "parameters": {
+        "name": "slow_speech",
+        "rate": "0.7",
+        "pitch": "+0Hz",
+        "volume": "+0%"
+      },
+      "audio_file": "output\\english_tests\\parameter_slow_speech.wav"
+    },
+    "high_pitch": {
+      "status": "success",
+      "parameters": {
+        "name": "high_pitch",
+        "rate": "1.0",
+        "pitch": "+20Hz",
+        "volume": "+0%"
+      },
+      "audio_file": "output\\english_tests\\parameter_high_pitch.wav"
+    },
+    "low_pitch": {
+      "status": "success",
+      "parameters": {
+        "name": "low_pitch",
+        "rate": "1.0",
+        "pitch": "-20Hz",
+        "volume": "+0%"
+      },
+      "audio_file": "output\\english_tests\\parameter_low_pitch.wav"
+    },
+    "loud_volume": {
+      "status": "success",
+      "parameters": {
+        "name": "loud_volume",
+        "rate": "1.0",
+        "pitch": "+0Hz",
+        "volume": "+30%"
+      },
+      "audio_file": "output\\english_tests\\parameter_loud_volume.wav"
+    },
+    "soft_volume": {
+      "status": "success",
+      "parameters": {
+        "name": "soft_volume",
+        "rate": "1.0",
+        "pitch": "+0Hz",
+        "volume": "-30%"
+      },
+      "audio_file": "output\\english_tests\\parameter_soft_volume.wav"
+    }
+  },
+  "ssml_tests": {
+    "basic_ssml": {
+      "status": "success",
+      "description": "基本SSML标记",
+      "audio_file": "output\\english_tests\\ssml_basic_ssml.wav"
+    },
+    "prosody_control": {
+      "status": "success",
+      "description": "韵律控制",
+      "audio_file": "output\\english_tests\\ssml_prosody_control.wav"
+    },
+    "phoneme_test": {
+      "status": "success",
+      "description": "音素控制",
+      "audio_file": "output\\english_tests\\ssml_phoneme_test.wav"
+    },
+    "say_as_test": {
+      "status": "success",
+      "description": "数字和日期处理",
+      "audio_file": "output\\english_tests\\ssml_say_as_test.wav"
+    }
+  },
+  "emotion_style_tests": {
+    "en-US-AriaNeural_cheerful": {
+      "status": "success",
+      "voice": "en-US-AriaNeural",
+      "style": "cheerful",
+      "text": "I'm so excited to announce our amazing new product launch!",
+      "audio_file": "output\\english_tests\\emotion_en-US-AriaNeural_cheerful.wav"
+    },
+    "en-US-AriaNeural_sad": {
+      "status": "success",
+      "voice": "en-US-AriaNeural",
+      "style": "sad",
+      "text": "Unfortunately, we have to deliver some disappointing news today.",
+      "audio_file": "output\\english_tests\\emotion_en-US-AriaNeural_sad.wav"
+    },
+    "en-US-AriaNeural_angry": {
+      "status": "success",
+      "voice": "en-US-AriaNeural",
+      "style": "angry",
+      "text": "This is completely unacceptable and needs to be fixed immediately!",
+      "audio_file": "output\\english_tests\\emotion_en-US-AriaNeural_angry.wav"
+    },
+    "en-US-AriaNeural_newscast": {
+      "status": "success",
+      "voice": "en-US-AriaNeural",
+      "style": "newscast",
+      "text": "Good evening, I'm reporting live from the scene of this breaking news story.",
+      "audio_file": "output\\english_tests\\emotion_en-US-AriaNeural_newscast.wav"
+    },
+    "en-US-AriaNeural_customerservice": {
+      "status": "success",
+      "voice": "en-US-AriaNeural",
+      "style": "customerservice",
+      "text": "Thank you for calling our customer service. How may I assist you today?",
+      "audio_file": "output\\english_tests\\emotion_en-US-AriaNeural_customerservice.wav"
+    },
+    "en-US-DavisNeural_chat": {
+      "status": "success",
+      "voice": "en-US-DavisNeural",
+      "style": "chat",
+      "text": "Hey there! How's your day going? I hope everything is awesome!",
+      "audio_file": "output\\english_tests\\emotion_en-US-DavisNeural_chat.wav"
+    }
+  },
+  "scenario_tests": {
+    "news_broadcast": {
+      "status": "success",
+      "voice": "en-US-AriaNeural",
+      "style": "newscast",
+      "audio_file": "output\\english_tests\\scenario_news_broadcast.wav"
+    },
+    "audiobook_narration": {
+      "status": "success",
+      "voice": "en-US-GuyNeural",
+      "style": "narration-professional",
+      "audio_file": "output\\english_tests\\scenario_audiobook_narration.wav"
+    },
+    "business_meeting": {
+      "status": "success",
+      "voice": "en-US-JennyNeural",
+      "style": "professional",
+      "audio_file": "output\\english_tests\\scenario_business_meeting.wav"
+    },
+    "voice_assistant": {
+      "status": "success",
+      "voice": "en-US-AriaNeural",
+      "style": "assistant",
+      "audio_file": "output\\english_tests\\scenario_voice_assistant.wav"
+    }
+  },
+  "summary": {
+    "total_tests": 44,
+    "passed_tests": 37,
+    "failed_tests": 7,
+    "success_rate": "84.1%",
+    "test_categories": {
+      "basic_functionality": 2,
+      "english_accents": 14,
+      "voice_parameters": 7,
+      "ssml_features": 4,
+      "emotions_styles": 6,
+      "application_scenarios": 4
+    }
+  }
+}

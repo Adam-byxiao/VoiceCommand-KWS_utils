@@ -37,6 +37,12 @@ try:
 except ImportError:
     ELEVENLABS_AVAILABLE = False
 
+try:
+    from azure_tts_service import AzureTTSService
+    AZURE_AVAILABLE = True
+except ImportError:
+    AZURE_AVAILABLE = False
+
 
 class ModernTheme:
     """现代UI主题配置"""
@@ -113,7 +119,7 @@ class TTSEngine:
         self.logger = get_logger("TTSEngine")
         self.voice = None
         self.model_type = model_type
-        self.engine_type = engine_type  # "piper" 或 "elevenlabs"
+        self.engine_type = engine_type  # "piper", "elevenlabs" 或 "azure"
         self.sample_rate = 22050
         self.max_speaker_id = 0
         self.initialization_callbacks = []  # 初始化回调函数列表
@@ -122,10 +128,16 @@ class TTSEngine:
         self.elevenlabs_service = None
         self.elevenlabs_settings = {}
         
+        # Azure相关属性
+        self.azure_service = None
+        self.azure_settings = {}
+        
         if engine_type == "piper":
             self._set_model_paths()
         elif engine_type == "elevenlabs":
             self._init_elevenlabs_settings()
+        elif engine_type == "azure":
+            self._init_azure_settings()
     
     def _set_model_paths(self):
         """设置模型路径"""
@@ -199,8 +211,21 @@ class TTSEngine:
             'style': 0.0,
             'use_speaker_boost': True
         }
-        # ElevenLabs没有传统意义上的说话人ID，但我们可以通过不同的voice_id来模拟
-        self.max_speaker_id = 0  # 将通过voice_id来处理
+    
+    def _init_azure_settings(self):
+        """初始化Azure TTS设置"""
+        self.azure_settings = {
+            'enabled': False,
+            'subscription_key': '',
+            'region': 'eastus',
+            'endpoint': '',
+            'voice_name': 'zh-CN-XiaoxiaoNeural',
+            'language': 'zh-CN',
+            'speaking_rate': '1.0',
+            'speaking_pitch': '0Hz',
+            'speaking_volume': '100'
+        }
+
     
     def get_model_info(self, model_type=None):
         """获取模型详细信息"""
@@ -261,6 +286,8 @@ class TTSEngine:
                 return self._initialize_piper()
             elif self.engine_type == "elevenlabs":
                 return self._initialize_elevenlabs()
+            elif self.engine_type == "azure":
+                return self._initialize_azure()
             else:
                 self.logger.error(f"不支持的引擎类型: {self.engine_type}")
                 return False
@@ -346,6 +373,43 @@ class TTSEngine:
             self.logger.error(f"ElevenLabs TTS引擎初始化失败: {e}")
             return False
     
+    def _initialize_azure(self) -> bool:
+        """初始化Azure TTS引擎"""
+        try:
+            if not AZURE_AVAILABLE:
+                self.logger.error("Azure TTS服务不可用，请检查azure_tts_service模块")
+                return False
+            
+            # 检查订阅密钥
+            if not self.azure_settings.get('subscription_key'):
+                self.logger.error("Azure订阅密钥未设置")
+                return False
+            
+            # 创建Azure TTS服务实例，传递配置文件路径
+            config_path = os.path.join(os.path.dirname(__file__), "configs", "azure_config.json")
+            self.azure_service = AzureTTSService(config_path)
+            
+            # 测试连接
+            if not self.azure_service.is_available():
+                self.logger.error("Azure TTS服务连接测试失败")
+                return False
+            
+            # 设置语音
+            voice_name = self.azure_settings.get('voice_name', 'zh-CN-XiaoxiaoNeural')
+            self.azure_service.set_voice(voice_name)
+            
+            # 设置为已初始化状态
+            self.voice = True  # 用于兼容性检查
+            self.sample_rate = 24000  # Azure TTS默认采样率
+            
+            self.logger.info("Azure TTS引擎初始化成功")
+            return True
+            
+        except Exception as e:
+            self.logger.error(f"Azure TTS引擎初始化失败: {e}")
+            return False
+
+    
     def synthesize(self, text: str, speaker_id: int = 0, output_file: str = None) -> bool:
         """合成语音"""
         if not self.voice:
@@ -357,6 +421,8 @@ class TTSEngine:
                 return self._synthesize_piper(text, speaker_id, output_file)
             elif self.engine_type == "elevenlabs":
                 return self._synthesize_elevenlabs(text, speaker_id, output_file)
+            elif self.engine_type == "azure":
+                return self._synthesize_azure(text, speaker_id, output_file)
             else:
                 self.logger.error(f"不支持的引擎类型: {self.engine_type}")
                 return False
@@ -473,6 +539,51 @@ class TTSEngine:
         except Exception as e:
             self.logger.error(f"ElevenLabs语音合成失败: {e}")
             return False
+    
+    def _synthesize_azure(self, text: str, speaker_id: int = 0, output_file: str = None) -> bool:
+        """使用Azure TTS合成语音"""
+        try:
+            if not self.azure_service:
+                self.logger.error("Azure TTS服务未初始化")
+                return False
+            
+            # 确定输出文件路径
+            if output_file is None:
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
+                output_file = f"azure_tts_{timestamp}.wav"
+            
+            output_path = Path(output_file)
+            
+            # 创建输出目录
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            
+            self.logger.info(f"开始Azure语音合成: {text[:50]}...")
+            
+            # 获取当前Azure设置
+            azure_settings = self.azure_settings
+            voice_name = azure_settings.get('voice_name')
+            style = azure_settings.get('style')
+            
+            # 调用Azure TTS服务进行合成
+            success = self.azure_service.synthesize_to_file(
+                text=text,
+                output_path=str(output_path),
+                voice_name=voice_name,
+                style=style
+            )
+            
+            if success and output_path.exists():
+                file_size = output_path.stat().st_size
+                self.logger.info(f"✓ Azure语音合成完成: {output_path} ({file_size:,} 字节)")
+                return True
+            else:
+                self.logger.error("Azure语音合成失败")
+                return False
+                
+        except Exception as e:
+            self.logger.error(f"Azure语音合成失败: {e}")
+            return False
+
 
 
 class LongTextTTSPlayerFrame(wx.Frame):
@@ -495,11 +606,10 @@ class LongTextTTSPlayerFrame(wx.Frame):
         
         # 说话人选择相关属性
         self.current_speaker_id = 0
-        self.speaker_mode = "single"  # "single" 或 "multi"
-        self.selected_speakers = []  # 多说话人模式下的说话人列表
         
-        # 初始化pygame音频
-        pygame.mixer.init()
+        # 初始化pygame音频，添加错误处理
+        self.audio_initialized = False
+        self._init_audio_system()
         
         # 创建UI
         self.create_ui()
@@ -695,6 +805,50 @@ class LongTextTTSPlayerFrame(wx.Frame):
         """创建状态栏"""
         self.statusbar = self.CreateStatusBar()
         self.statusbar.SetStatusText("就绪")
+    
+    def _init_audio_system(self):
+        """初始化音频系统，包含错误处理和备用方案"""
+        try:
+            # 尝试使用默认设置初始化pygame音频
+            pygame.mixer.init()
+            self.audio_initialized = True
+            self.logger.info("音频系统初始化成功")
+        except pygame.error as e:
+            self.logger.warning(f"默认音频初始化失败: {e}")
+            
+            # 尝试备用音频设置
+            audio_configs = [
+                # 配置1: 降低采样率和缓冲区大小
+                {'frequency': 22050, 'size': -16, 'channels': 2, 'buffer': 512},
+                # 配置2: 更低的采样率
+                {'frequency': 16000, 'size': -16, 'channels': 2, 'buffer': 1024},
+                # 配置3: 单声道
+                {'frequency': 22050, 'size': -16, 'channels': 1, 'buffer': 512},
+                # 配置4: 最基本配置
+                {'frequency': 11025, 'size': -16, 'channels': 1, 'buffer': 2048}
+            ]
+            
+            for i, config in enumerate(audio_configs):
+                try:
+                    pygame.mixer.quit()  # 清理之前的初始化
+                    pygame.mixer.init(**config)
+                    self.audio_initialized = True
+                    self.logger.info(f"音频系统使用备用配置{i+1}初始化成功: {config}")
+                    break
+                except pygame.error as e:
+                    self.logger.warning(f"备用音频配置{i+1}失败: {e}")
+                    continue
+            
+            if not self.audio_initialized:
+                # 所有音频配置都失败，使用无音频模式
+                self.logger.error("所有音频配置都失败，将以无音频模式运行")
+                wx.MessageBox(
+                    "音频系统初始化失败，应用程序将以无音频模式运行。\n"
+                    "您仍然可以生成音频文件，但无法直接播放。\n\n"
+                    "建议检查音频设备设置或重启应用程序。",
+                    "音频初始化警告",
+                    wx.OK | wx.ICON_WARNING
+                )
     
     def bind_events(self):
         """绑定事件"""
@@ -1003,6 +1157,12 @@ class LongTextTTSPlayerFrame(wx.Frame):
             audio_path = self.generate_sentence_audio(current_sentence, self.current_sentence_index)
             
             if audio_path:
+                # 检查音频系统是否初始化
+                if not self.audio_initialized:
+                    wx.CallAfter(self.update_status, f"音频已生成: {audio_path} (无音频播放)")
+                    wx.CallAfter(self.on_sentence_finished)
+                    return
+                
                 # 播放音频
                 try:
                     pygame.mixer.music.load(audio_path)
@@ -1049,13 +1209,8 @@ class LongTextTTSPlayerFrame(wx.Frame):
             str: 音频文件路径，失败返回None
         """
         try:
-            # 确定说话人ID
-            if self.speaker_mode == "multi" and self.selected_speakers:
-                # 多说话人模式：循环使用选定的说话人
-                speaker_id = self.selected_speakers[sentence_index % len(self.selected_speakers)]
-            else:
-                # 单说话人模式：使用当前选择的说话人
-                speaker_id = self.current_speaker_id
+            # 使用当前选择的说话人
+            speaker_id = self.current_speaker_id
             
             # 检查缓存（包含说话人ID）
             cache_key = f"sentence_{sentence_index}_speaker_{speaker_id}"
@@ -1237,14 +1392,16 @@ class LongTextTTSPlayerFrame(wx.Frame):
     def on_pause(self, event):
         """暂停按钮事件"""
         self.is_playing = False
-        pygame.mixer.music.stop()
+        if self.audio_initialized:
+            pygame.mixer.music.stop()
         self.update_button_states()
         self.update_status("已暂停")
     
     def on_stop(self, event):
         """停止按钮事件"""
         self.is_playing = False
-        pygame.mixer.music.stop()
+        if self.audio_initialized:
+            pygame.mixer.music.stop()
         self.current_sentence_index = self.selected_sentence_index
         self.update_button_states()
         self.update_sentences_list()
@@ -1337,9 +1494,7 @@ class LongTextTTSPlayerFrame(wx.Frame):
             dialog = TTSConfigDialog(self, self.tts_engine)
             self.logger.info("配置对话框创建成功，显示对话框")
             if dialog.ShowModal() == wx.ID_OK:
-                self.logger.info(f"TTS配置已更新: 模式={self.speaker_mode}, 说话人ID={self.current_speaker_id}")
-                if self.speaker_mode == "multi" and self.selected_speakers:
-                    self.logger.info(f"选中的说话人: {self.selected_speakers}")
+                self.logger.info(f"TTS配置已更新: 说话人ID={self.current_speaker_id}")
             dialog.Destroy()
         except Exception as e:
             self.logger.error(f"创建或显示TTS配置对话框时出错: {str(e)}")
@@ -1348,7 +1503,7 @@ class LongTextTTSPlayerFrame(wx.Frame):
     def on_close(self, event):
         """窗口关闭事件"""
         # 停止播放
-        if self.is_playing:
+        if self.is_playing and self.audio_initialized:
             pygame.mixer.music.stop()
         
         # 清理临时音频文件
@@ -1360,7 +1515,8 @@ class LongTextTTSPlayerFrame(wx.Frame):
                 self.logger.warning(f"清理临时文件失败: {str(e)}")
         
         # 关闭pygame
-        pygame.mixer.quit()
+        if self.audio_initialized:
+            pygame.mixer.quit()
         
         self.Destroy()
 
@@ -1373,10 +1529,11 @@ class TTSConfigDialog(wx.Dialog):
         self.parent_frame = parent
         
         # 初始化配置
+        # 优先从tts_engine获取engine_type，如果没有则从parent获取，最后默认为piper
+        self.engine_type = getattr(tts_engine, 'engine_type', getattr(parent, 'engine_type', 'piper'))
+        
+        # 初始化当前说话人ID，从父窗口获取
         self.current_speaker_id = getattr(parent, 'current_speaker_id', 0)
-        self.speaker_mode = getattr(parent, 'speaker_mode', 'single')
-        self.selected_speakers = getattr(parent, 'selected_speakers', [])
-        self.engine_type = getattr(parent, 'engine_type', 'piper')
         
         # 设置最小尺寸，确保所有内容都能正常显示
         self.SetMinSize((550, 500))
@@ -1386,7 +1543,6 @@ class TTSConfigDialog(wx.Dialog):
         
         self.create_ui()
         self.bind_events()
-        self.update_speaker_info()
         self.init_ui_state()
         
         # 居中显示
@@ -1414,24 +1570,58 @@ class TTSConfigDialog(wx.Dialog):
         
         self.piper_radio = wx.RadioButton(engine_panel, label="Piper TTS", style=wx.RB_GROUP)
         self.elevenlabs_radio = wx.RadioButton(engine_panel, label="ElevenLabs TTS")
+        self.azure_radio = wx.RadioButton(engine_panel, label="Azure TTS")
         
         # 根据ElevenLabs可用性设置状态
         if not ELEVENLABS_AVAILABLE:
             self.elevenlabs_radio.Enable(False)
             self.elevenlabs_radio.SetToolTip("ElevenLabs TTS 不可用")
         
+        # 根据Azure可用性设置状态
+        if not AZURE_AVAILABLE:
+            self.azure_radio.Enable(False)
+            self.azure_radio.SetToolTip("Azure TTS 不可用")
+        
         engine_panel_sizer.Add(self.piper_radio, 0, wx.ALL, 5)
         engine_panel_sizer.Add(self.elevenlabs_radio, 0, wx.ALL, 5)
+        engine_panel_sizer.Add(self.azure_radio, 0, wx.ALL, 5)
         engine_panel.SetSizer(engine_panel_sizer)
         
         engine_sizer.Add(engine_panel, 0, wx.EXPAND | wx.ALL, 5)
         
+        # Piper TTS配置
+        self.piper_panel = wx.Panel(panel)
+        self.piper_box = wx.StaticBox(self.piper_panel, label="Piper TTS配置")
+        piper_sizer = wx.StaticBoxSizer(self.piper_box, wx.VERTICAL)
+        
+        # 说话人ID选择
+        speaker_panel = wx.Panel(self.piper_panel)
+        speaker_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        speaker_sizer.Add(wx.StaticText(speaker_panel, label="说话人ID:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 5)
+        
+        # 获取说话人范围
+        min_speaker, max_speaker = self.tts_engine.get_speaker_range()
+        self.speaker_spin = wx.SpinCtrl(speaker_panel, value=str(self.current_speaker_id), 
+                                       min=min_speaker, max=max_speaker, size=(100, -1))
+        speaker_sizer.Add(self.speaker_spin, 0, wx.ALL, 5)
+        
+        # 说话人范围信息
+        range_info = wx.StaticText(speaker_panel, label=f"(范围: {min_speaker}-{max_speaker})")
+        speaker_sizer.Add(range_info, 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 5)
+        
+        speaker_panel.SetSizer(speaker_sizer)
+        piper_sizer.Add(speaker_panel, 0, wx.EXPAND | wx.ALL, 5)
+        
+        # 设置Piper面板的布局器
+        self.piper_panel.SetSizer(piper_sizer)
+        
         # ElevenLabs配置（将在后面添加到布局中）
-        self.elevenlabs_box = wx.StaticBox(panel, label="ElevenLabs配置")
+        self.elevenlabs_panel = wx.Panel(panel)
+        self.elevenlabs_box = wx.StaticBox(self.elevenlabs_panel, label="ElevenLabs配置")
         elevenlabs_sizer = wx.StaticBoxSizer(self.elevenlabs_box, wx.VERTICAL)
         
         # API密钥配置
-        api_panel = wx.Panel(panel)
+        api_panel = wx.Panel(self.elevenlabs_panel)
         api_panel_sizer = wx.BoxSizer(wx.VERTICAL)
         
         # API密钥标签
@@ -1459,7 +1649,7 @@ class TTSConfigDialog(wx.Dialog):
         elevenlabs_sizer.Add(api_panel, 0, wx.EXPAND | wx.ALL, 5)
         
         # 说话人选择配置
-        voice_panel = wx.Panel(panel)
+        voice_panel = wx.Panel(self.elevenlabs_panel)
         voice_panel_sizer = wx.BoxSizer(wx.VERTICAL)
         
         # 说话人标签
@@ -1503,69 +1693,112 @@ class TTSConfigDialog(wx.Dialog):
         voice_panel.SetSizer(voice_panel_sizer)
         elevenlabs_sizer.Add(voice_panel, 0, wx.EXPAND | wx.ALL, 5)
         
-        # 说话人范围显示
-        self.speaker_range_label = wx.StaticText(panel, label="说话人范围: 未知")
+        # 设置ElevenLabs面板的布局器
+        self.elevenlabs_panel.SetSizer(elevenlabs_sizer)
         
-        # 说话人模式选择
-        self.speaker_mode_box = wx.StaticBox(panel, label="说话人模式")
-        mode_sizer = wx.StaticBoxSizer(self.speaker_mode_box, wx.VERTICAL)
+        # Azure TTS配置
+        self.azure_panel = wx.Panel(panel)
+        self.azure_box = wx.StaticBox(self.azure_panel, label="Azure TTS配置")
+        azure_sizer = wx.StaticBoxSizer(self.azure_box, wx.VERTICAL)
         
-        mode_panel = wx.Panel(panel)
-        mode_panel_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        # 订阅密钥配置
+        key_panel = wx.Panel(self.azure_panel)
+        key_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        key_sizer.Add(wx.StaticText(key_panel, label="订阅密钥:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 5)
+        self.azure_subscription_key = wx.TextCtrl(key_panel, style=wx.TE_PASSWORD, size=(200, -1))
+        key_sizer.Add(self.azure_subscription_key, 1, wx.EXPAND | wx.ALL, 5)
+        key_panel.SetSizer(key_sizer)
+        azure_sizer.Add(key_panel, 0, wx.EXPAND | wx.ALL, 5)
         
-        self.single_speaker_radio = wx.RadioButton(mode_panel, label="单说话人", style=wx.RB_GROUP)
-        self.multi_speaker_radio = wx.RadioButton(mode_panel, label="多说话人")
+        # 区域配置
+        region_panel = wx.Panel(self.azure_panel)
+        region_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        region_sizer.Add(wx.StaticText(region_panel, label="区域:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 5)
+        self.azure_region = wx.TextCtrl(region_panel, size=(200, -1))
+        region_sizer.Add(self.azure_region, 1, wx.EXPAND | wx.ALL, 5)
+        region_panel.SetSizer(region_sizer)
+        azure_sizer.Add(region_panel, 0, wx.EXPAND | wx.ALL, 5)
         
-        mode_panel_sizer.Add(self.single_speaker_radio, 0, wx.ALL, 5)
-        mode_panel_sizer.Add(self.multi_speaker_radio, 0, wx.ALL, 5)
-        mode_panel.SetSizer(mode_panel_sizer)
+        # 语音选择
+        azure_voice_panel = wx.Panel(self.azure_panel)
+        azure_voice_sizer = wx.BoxSizer(wx.VERTICAL)
         
-        mode_sizer.Add(mode_panel, 0, wx.EXPAND | wx.ALL, 5)
+        # 语音选择标题
+        azure_voice_sizer.Add(wx.StaticText(azure_voice_panel, label="语音选择:"), 0, wx.ALL, 5)
         
-        # 单说话人配置
-        self.speaker_config_box = wx.StaticBox(panel, label="单说话人配置")
-        single_sizer = wx.StaticBoxSizer(self.speaker_config_box, wx.VERTICAL)
+        # 语音列表
+        self.azure_voice_choice = wx.Choice(azure_voice_panel, size=(300, -1))
+        azure_voice_sizer.Add(self.azure_voice_choice, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 5)
         
-        single_panel = wx.Panel(panel)
-        single_panel_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        # 语音操作按钮
+        azure_voice_buttons_panel = wx.Panel(azure_voice_panel)
+        azure_voice_buttons_sizer = wx.BoxSizer(wx.HORIZONTAL)
         
-        single_panel_sizer.Add(wx.StaticText(single_panel, label="说话人ID:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 5)
-        self.speaker_spin = wx.SpinCtrl(single_panel, value="0", min=0, max=100)
-        single_panel_sizer.Add(self.speaker_spin, 0, wx.ALL, 5)
+        self.azure_test_btn = wx.Button(azure_voice_buttons_panel, label="测试连接")
+        azure_voice_buttons_sizer.Add(self.azure_test_btn, 0, wx.RIGHT, 10)
         
-        self.random_speaker_btn = wx.Button(single_panel, label="随机")
-        self.preview_speaker_btn = wx.Button(single_panel, label="预览")
-        single_panel_sizer.Add(self.random_speaker_btn, 0, wx.ALL, 5)
-        single_panel_sizer.Add(self.preview_speaker_btn, 0, wx.ALL, 5)
+        self.azure_refresh_voices_btn = wx.Button(azure_voice_buttons_panel, label="刷新语音")
+        azure_voice_buttons_sizer.Add(self.azure_refresh_voices_btn, 0, wx.RIGHT, 10)
         
-        single_panel.SetSizer(single_panel_sizer)
-        single_sizer.Add(single_panel, 0, wx.EXPAND | wx.ALL, 5)
+        self.azure_preview_voice_btn = wx.Button(azure_voice_buttons_panel, label="预览语音")
+        azure_voice_buttons_sizer.Add(self.azure_preview_voice_btn, 0)
         
-        # 多说话人配置
-        multi_box = wx.StaticBox(panel, label="多说话人配置")
-        multi_sizer = wx.StaticBoxSizer(multi_box, wx.VERTICAL)
+        # 添加弹性空间，让按钮居左对齐
+        azure_voice_buttons_sizer.AddStretchSpacer()
         
-        multi_panel = wx.Panel(panel)
-        multi_panel_sizer = wx.BoxSizer(wx.VERTICAL)
+        azure_voice_buttons_panel.SetSizer(azure_voice_buttons_sizer)
+        azure_voice_sizer.Add(azure_voice_buttons_panel, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 5)
         
-        # 说话人数量选择
-        count_panel = wx.Panel(multi_panel)
-        count_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        count_sizer.Add(wx.StaticText(count_panel, label="说话人数量:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 5)
-        self.speaker_count_spin = wx.SpinCtrl(count_panel, value="3", min=1, max=50)
-        count_sizer.Add(self.speaker_count_spin, 0, wx.ALL, 5)
-        self.generate_speakers_btn = wx.Button(count_panel, label="生成随机说话人")
-        count_sizer.Add(self.generate_speakers_btn, 0, wx.ALL, 5)
-        count_panel.SetSizer(count_sizer)
+        # Azure语音信息显示
+        self.azure_voice_info = wx.TextCtrl(azure_voice_panel, value="请先设置订阅密钥和区域并测试连接", 
+                                          style=wx.TE_MULTILINE | wx.TE_READONLY, size=(300, 80))
+        azure_voice_sizer.Add(self.azure_voice_info, 0, wx.EXPAND | wx.ALL, 5)
         
-        # 选中的说话人显示
-        self.selected_speakers_label = wx.StaticText(multi_panel, label="已选择的说话人: 无")
+        # 语音风格选择
+        style_panel = wx.Panel(azure_voice_panel)
+        style_sizer = wx.BoxSizer(wx.VERTICAL)
         
-        multi_panel_sizer.Add(count_panel, 0, wx.EXPAND | wx.ALL, 5)
-        multi_panel_sizer.Add(self.selected_speakers_label, 0, wx.ALL, 5)
-        multi_panel.SetSizer(multi_panel_sizer)
+        # 风格选择标题
+        style_sizer.Add(wx.StaticText(style_panel, label="语音风格:"), 0, wx.ALL, 5)
         
-        multi_sizer.Add(multi_panel, 0, wx.EXPAND | wx.ALL, 5)
+        # 风格列表
+        self.azure_style_choice = wx.Choice(style_panel, size=(300, -1))
+        style_sizer.Add(self.azure_style_choice, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 5)
+        
+        # 风格描述
+        self.azure_style_info = wx.StaticText(style_panel, label="选择语音后将显示可用风格")
+        style_sizer.Add(self.azure_style_info, 0, wx.ALL, 5)
+        
+        style_panel.SetSizer(style_sizer)
+        azure_voice_sizer.Add(style_panel, 0, wx.EXPAND | wx.ALL, 5)
+        
+        # 语音个性化标签显示
+        personality_panel = wx.Panel(azure_voice_panel)
+        personality_sizer = wx.BoxSizer(wx.VERTICAL)
+        
+        # 个性化标签标题
+        personality_sizer.Add(wx.StaticText(personality_panel, label="语音特性:"), 0, wx.ALL, 5)
+        
+        # 适用场景
+        self.azure_scenarios_label = wx.StaticText(personality_panel, label="适用场景: 未选择语音")
+        personality_sizer.Add(self.azure_scenarios_label, 0, wx.ALL, 5)
+        
+        # 语音个性
+        self.azure_personalities_label = wx.StaticText(personality_panel, label="语音个性: 未选择语音")
+        personality_sizer.Add(self.azure_personalities_label, 0, wx.ALL, 5)
+        
+        # 语音详细信息
+        self.azure_voice_details = wx.StaticText(personality_panel, label="语音详情: 未选择语音")
+        personality_sizer.Add(self.azure_voice_details, 0, wx.ALL, 5)
+        
+        personality_panel.SetSizer(personality_sizer)
+        azure_voice_sizer.Add(personality_panel, 0, wx.EXPAND | wx.ALL, 5)
+        
+        azure_voice_panel.SetSizer(azure_voice_sizer)
+        azure_sizer.Add(azure_voice_panel, 0, wx.EXPAND | wx.ALL, 5)
+        
+        # 设置Azure面板的布局器
+        self.azure_panel.SetSizer(azure_sizer)
         
         # 按钮
         button_panel = wx.Panel(panel)
@@ -1582,14 +1815,14 @@ class TTSConfigDialog(wx.Dialog):
         main_sizer.Add(title_label, 0, wx.ALL | wx.ALIGN_CENTER, 10)
         main_sizer.Add(engine_sizer, 0, wx.EXPAND | wx.ALL, 10)
         
-        # ElevenLabs配置（只在选择ElevenLabs引擎时显示）
-        main_sizer.Add(elevenlabs_sizer, 0, wx.EXPAND | wx.ALL, 10)
+        # Piper TTS配置（只在选择Piper引擎时显示）
+        main_sizer.Add(self.piper_panel, 0, wx.EXPAND | wx.ALL, 10)
         
-        # Piper TTS配置
-        main_sizer.Add(self.speaker_range_label, 0, wx.ALL | wx.ALIGN_CENTER, 5)
-        main_sizer.Add(mode_sizer, 0, wx.EXPAND | wx.ALL, 10)
-        main_sizer.Add(single_sizer, 0, wx.EXPAND | wx.ALL, 10)
-        main_sizer.Add(multi_sizer, 0, wx.EXPAND | wx.ALL, 10)
+        # ElevenLabs配置（只在选择ElevenLabs引擎时显示）
+        main_sizer.Add(self.elevenlabs_panel, 0, wx.EXPAND | wx.ALL, 10)
+        
+        # Azure TTS配置（只在选择Azure引擎时显示）
+        main_sizer.Add(self.azure_panel, 0, wx.EXPAND | wx.ALL, 10)
         
         main_sizer.Add(button_panel, 0, wx.ALIGN_CENTER | wx.ALL, 10)
         
@@ -1601,61 +1834,37 @@ class TTSConfigDialog(wx.Dialog):
         self.SetSizer(dialog_sizer)
         
         # 设置初始状态
-        if self.speaker_mode == "single":
-            self.single_speaker_radio.SetValue(True)
-        else:
-            self.multi_speaker_radio.SetValue(True)
-        
-        self.speaker_spin.SetValue(self.current_speaker_id)
         self.update_mode_display()
     
     def bind_events(self):
         """绑定事件"""
         self.piper_radio.Bind(wx.EVT_RADIOBUTTON, self.on_engine_changed)
         self.elevenlabs_radio.Bind(wx.EVT_RADIOBUTTON, self.on_engine_changed)
-        self.single_speaker_radio.Bind(wx.EVT_RADIOBUTTON, self.on_speaker_mode_changed)
-        self.multi_speaker_radio.Bind(wx.EVT_RADIOBUTTON, self.on_speaker_mode_changed)
-        self.speaker_spin.Bind(wx.EVT_SPINCTRL, self.on_speaker_changed)
-        self.random_speaker_btn.Bind(wx.EVT_BUTTON, self.on_random_speaker)
-        self.preview_speaker_btn.Bind(wx.EVT_BUTTON, self.on_preview_speaker)
-        self.generate_speakers_btn.Bind(wx.EVT_BUTTON, self.on_generate_speakers)
+        self.azure_radio.Bind(wx.EVT_RADIOBUTTON, self.on_engine_changed)
         self.test_api_btn.Bind(wx.EVT_BUTTON, self.on_test_api)
         self.refresh_voices_btn.Bind(wx.EVT_BUTTON, self.on_refresh_voices)
         self.preview_voice_btn.Bind(wx.EVT_BUTTON, self.on_preview_voice)
         self.voice_choice.Bind(wx.EVT_CHOICE, self.on_voice_changed)
+        # Azure事件绑定
+        self.azure_test_btn.Bind(wx.EVT_BUTTON, self.on_azure_test)
+        self.azure_refresh_voices_btn.Bind(wx.EVT_BUTTON, self.on_azure_refresh_voices)
+        self.azure_preview_voice_btn.Bind(wx.EVT_BUTTON, self.on_azure_preview_voice)
+        self.azure_voice_choice.Bind(wx.EVT_CHOICE, self.on_azure_voice_changed)
+        self.azure_style_choice.Bind(wx.EVT_CHOICE, self.on_azure_style_changed)
         self.ok_btn.Bind(wx.EVT_BUTTON, self.on_ok)
         self.cancel_btn.Bind(wx.EVT_BUTTON, self.on_cancel)
     
-    def update_speaker_info(self):
-        """更新说话人信息"""
-        if self.tts_engine and self.tts_engine.voice:
-            speaker_range = self.tts_engine.get_speaker_range()
-            if speaker_range:
-                min_id, max_id = speaker_range
-                self.speaker_range_label.SetLabel(f"说话人范围: {min_id}-{max_id}")
-                self.speaker_spin.SetRange(min_id, max_id)
-                self.speaker_count_spin.SetRange(1, max_id - min_id + 1)
-            else:
-                self.speaker_range_label.SetLabel("说话人范围: 无")
-        else:
-            self.speaker_range_label.SetLabel("说话人范围: 未知")
+
     
     def init_ui_state(self):
         """初始化UI状态"""
         # 设置引擎选择
         if self.engine_type == "elevenlabs":
             self.elevenlabs_radio.SetValue(True)
+        elif self.engine_type == "azure":
+            self.azure_radio.SetValue(True)
         else:
             self.piper_radio.SetValue(True)
-        
-        # 设置说话人模式
-        if self.speaker_mode == "multi":
-            self.multi_speaker_radio.SetValue(True)
-        else:
-            self.single_speaker_radio.SetValue(True)
-        
-        # 设置说话人ID
-        self.speaker_spin.SetValue(self.current_speaker_id)
         
         # 设置API密钥
         if hasattr(self.tts_engine, 'elevenlabs_settings') and self.tts_engine.elevenlabs_settings:
@@ -1671,6 +1880,13 @@ class TTSConfigDialog(wx.Dialog):
                 # 如果有API密钥和选中的说话人，尝试加载说话人列表
                 wx.CallAfter(self.load_voices_list)
         
+        # 初始化Azure配置
+        if hasattr(self.tts_engine, 'azure_settings'):
+            subscription_key = self.tts_engine.azure_settings.get('subscription_key', '')
+            region = self.tts_engine.azure_settings.get('region', 'eastus')
+            self.azure_subscription_key.SetValue(subscription_key)
+            self.azure_region.SetValue(region)
+        
         # 更新显示
         self.update_mode_display()
     
@@ -1678,8 +1894,13 @@ class TTSConfigDialog(wx.Dialog):
         """引擎切换事件"""
         if self.piper_radio.GetValue():
             new_engine_type = "piper"
-        else:
+        elif self.elevenlabs_radio.GetValue():
             new_engine_type = "elevenlabs"
+        elif self.azure_radio.GetValue():
+            new_engine_type = "azure"
+        else:
+            # 默认使用piper
+            new_engine_type = "piper"
         
         if new_engine_type != self.engine_type:
             self.engine_type = new_engine_type
@@ -1688,63 +1909,70 @@ class TTSConfigDialog(wx.Dialog):
             try:
                 self.tts_engine = TTSEngine("standard", self.engine_type)
                 self.tts_engine.initialize()
-                self.update_speaker_info()
                 self.update_mode_display()
             except Exception as e:
                 wx.MessageBox(f"切换引擎失败: {str(e)}", "错误", wx.OK | wx.ICON_ERROR)
                 # 恢复到之前的选择
                 if self.engine_type == "piper":
                     self.piper_radio.SetValue(True)
-                else:
+                elif self.engine_type == "elevenlabs":
                     self.elevenlabs_radio.SetValue(True)
+                elif self.engine_type == "azure":
+                    self.azure_radio.SetValue(True)
         else:
             # 即使引擎类型没有改变，也要更新显示
             self.update_mode_display()
     
     def update_mode_display(self):
         """更新模式显示"""
-        if self.single_speaker_radio.GetValue():
-            self.speaker_mode = "single"
-        else:
-            self.speaker_mode = "multi"
-        
-        # 控制配置框的显示和启用状态
-        show_elevenlabs = self.elevenlabs_radio.GetValue()
-        show_piper = self.piper_radio.GetValue()
+        # 首先隐藏所有引擎配置区域，避免重叠
+        # Piper配置区域
+        self.piper_panel.Show(False)
+        self.piper_panel.Enable(False)
+        self._set_controls_enabled(self.piper_panel, False)
         
         # ElevenLabs配置区域
-        self.elevenlabs_box.Show(show_elevenlabs)
-        self.elevenlabs_box.Enable(show_elevenlabs)
+        self.elevenlabs_panel.Show(False)
+        self.elevenlabs_panel.Enable(False)
+        self._set_controls_enabled(self.elevenlabs_panel, False)
         
-        # 递归设置ElevenLabs区域内所有控件的启用状态
-        self._set_controls_enabled(self.elevenlabs_box, show_elevenlabs)
+        # Azure配置区域
+        self.azure_panel.Show(False)
+        self.azure_panel.Enable(False)
+        self._set_controls_enabled(self.azure_panel, False)
         
-        # Piper TTS相关控件的显示和启用
-        piper_controls = [
-            self.speaker_range_label,
-            self.speaker_mode_box,
-            self.speaker_config_box,
-            self.selected_speakers_label
-        ]
-        
-        for control in piper_controls:
-            control.Show(show_piper)
-            control.Enable(show_piper)
-        
-        # 递归设置Piper区域内所有控件的启用状态
-        self._set_controls_enabled(self.speaker_mode_box, show_piper)
-        self._set_controls_enabled(self.speaker_config_box, show_piper)
-        
-        # 更新选中说话人显示（仅在Piper模式下）
-        if show_piper:
-            if self.speaker_mode == "multi" and self.selected_speakers:
-                speakers_str = ", ".join(map(str, self.selected_speakers))
-                self.selected_speakers_label.SetLabel(f"已选择的说话人: {speakers_str}")
-            else:
-                self.selected_speakers_label.SetLabel("已选择的说话人: 无")
-        
-        # 重新布局
+        # 强制刷新布局，确保隐藏的控件完全消失
         self.Layout()
+        self.Refresh()
+        
+        # 然后根据选中的引擎显示对应的配置区域
+        if self.piper_radio.GetValue():
+            # 显示Piper配置
+            self.piper_panel.Show(True)
+            self.piper_panel.Enable(True)
+            self._set_controls_enabled(self.piper_panel, True)
+            
+        elif self.elevenlabs_radio.GetValue():
+            # 显示ElevenLabs配置
+            self.elevenlabs_panel.Show(True)
+            self.elevenlabs_panel.Enable(True)
+            self._set_controls_enabled(self.elevenlabs_panel, True)
+            
+        elif self.azure_radio.GetValue():
+            # 显示Azure配置
+            self.azure_panel.Show(True)
+            self.azure_panel.Enable(True)
+            self._set_controls_enabled(self.azure_panel, True)
+        
+        # 再次强制刷新布局，确保新显示的控件正确布局
+        self.Layout()
+        self.Refresh()
+        
+        # 调整对话框大小以适应内容
+        self.Fit()
+        
+        # 强制更新显示
+        self.Update()
     
     def _set_controls_enabled(self, parent, enabled):
         """递归设置控件及其子控件的启用状态"""
@@ -1752,14 +1980,14 @@ class TTSConfigDialog(wx.Dialog):
             return
             
         # 设置父控件状态（但不影响引擎选择单选按钮）
-        if hasattr(parent, 'Enable') and parent not in [self.piper_radio, self.elevenlabs_radio]:
+        if hasattr(parent, 'Enable') and parent not in [self.piper_radio, self.elevenlabs_radio, self.azure_radio]:
             parent.Enable(enabled)
         
         # 递归设置所有子控件
         if hasattr(parent, 'GetChildren'):
             for child in parent.GetChildren():
                 # 确保引擎选择的单选按钮始终保持可用
-                if child in [self.piper_radio, self.elevenlabs_radio]:
+                if child in [self.piper_radio, self.elevenlabs_radio, self.azure_radio]:
                     continue
                     
                 if hasattr(child, 'Enable'):
@@ -1767,67 +1995,7 @@ class TTSConfigDialog(wx.Dialog):
                 # 递归处理子控件的子控件
                 self._set_controls_enabled(child, enabled)
     
-    def on_speaker_mode_changed(self, event):
-        """说话人模式改变"""
-        self.update_mode_display()
-    
-    def on_speaker_changed(self, event):
-        """说话人ID改变"""
-        self.current_speaker_id = self.speaker_spin.GetValue()
-    
-    def on_random_speaker(self, event):
-        """随机选择说话人"""
-        if self.tts_engine and self.tts_engine.is_initialized:
-            speaker_range = self.tts_engine.get_speaker_range()
-            if speaker_range:
-                min_id, max_id = speaker_range
-                random_id = random.randint(min_id, max_id)
-                self.speaker_spin.SetValue(random_id)
-                self.current_speaker_id = random_id
-    
-    def on_preview_speaker(self, event):
-        """预览说话人"""
-        if not self.tts_engine or not self.tts_engine.is_initialized:
-            wx.MessageBox("TTS引擎未初始化", "警告", wx.OK | wx.ICON_WARNING)
-            return
-        
-        speaker_id = self.speaker_spin.GetValue()
-        preview_text = f"你好，我是说话人{speaker_id}。"
-        
-        def generate_preview():
-            try:
-                output_path = self.tts_engine.synthesize(preview_text, speaker_id=speaker_id)
-                if output_path and os.path.exists(output_path):
-                    wx.CallAfter(self.play_preview_audio, output_path)
-                else:
-                    wx.CallAfter(lambda: wx.MessageBox("预览音频生成失败", "错误", wx.OK | wx.ICON_ERROR))
-            except Exception as e:
-                wx.CallAfter(lambda: wx.MessageBox(f"预览失败: {str(e)}", "错误", wx.OK | wx.ICON_ERROR))
-        
-        threading.Thread(target=generate_preview, daemon=True).start()
-    
-    def on_generate_speakers(self, event):
-        """生成随机说话人"""
-        if not self.tts_engine or not self.tts_engine.is_initialized:
-            wx.MessageBox("TTS引擎未初始化", "警告", wx.OK | wx.ICON_WARNING)
-            return
-        
-        speaker_range = self.tts_engine.get_speaker_range()
-        if not speaker_range:
-            wx.MessageBox("无可用说话人", "警告", wx.OK | wx.ICON_WARNING)
-            return
-        
-        min_id, max_id = speaker_range
-        count = self.speaker_count_spin.GetValue()
-        max_speakers = max_id - min_id + 1
-        
-        if count >= max_speakers:
-            self.selected_speakers = list(range(min_id, max_id + 1))
-        else:
-            self.selected_speakers = random.sample(range(min_id, max_id + 1), count)
-        
-        self.update_mode_display()
-        wx.MessageBox(f"已生成{len(self.selected_speakers)}个随机说话人", "信息", wx.OK | wx.ICON_INFORMATION)
+
     
     def play_preview_audio(self, audio_path):
         """播放预览音频"""
@@ -2010,12 +2178,419 @@ class TTSConfigDialog(wx.Dialog):
             progress_dialog.Destroy()
             wx.MessageBox(f"预览失败: {str(e)}", "错误", wx.OK | wx.ICON_ERROR)
     
+    def on_azure_test(self, event):
+        """测试Azure TTS连接"""
+        subscription_key = self.azure_subscription_key.GetValue().strip()
+        region = self.azure_region.GetValue().strip()
+        
+        if not subscription_key:
+            wx.MessageBox("请输入订阅密钥", "错误", wx.OK | wx.ICON_ERROR)
+            return
+            
+        if not region:
+            wx.MessageBox("请输入区域", "错误", wx.OK | wx.ICON_ERROR)
+            return
+        
+        # 创建进度对话框
+        progress_dialog = wx.ProgressDialog(
+            "测试连接",
+            "正在测试Azure TTS连接...",
+            maximum=100,
+            parent=self,
+            style=wx.PD_APP_MODAL | wx.PD_AUTO_HIDE
+        )
+        progress_dialog.Pulse()
+        
+        def test_connection():
+            try:
+                # 创建临时Azure TTS服务实例，传递配置文件路径
+                config_path = os.path.join(os.path.dirname(__file__), "configs", "azure_config.json")
+                azure_service = AzureTTSService(config_path)
+                
+                # 测试连接
+                voices = azure_service.get_available_voices()
+                
+                wx.CallAfter(progress_dialog.Destroy)
+                if voices:
+                    wx.CallAfter(wx.MessageBox, f"连接成功！找到 {len(voices)} 个语音", "成功", wx.OK | wx.ICON_INFORMATION)
+                    # 更新语音列表
+                    wx.CallAfter(self.update_azure_voices, voices)
+                else:
+                    wx.CallAfter(wx.MessageBox, "连接成功，但未找到可用语音", "警告", wx.OK | wx.ICON_WARNING)
+                    
+            except Exception as e:
+                wx.CallAfter(progress_dialog.Destroy)
+                wx.CallAfter(wx.MessageBox, f"连接失败: {str(e)}", "错误", wx.OK | wx.ICON_ERROR)
+        
+        threading.Thread(target=test_connection, daemon=True).start()
+    
+    def on_azure_refresh_voices(self, event):
+        """刷新Azure语音列表"""
+        subscription_key = self.azure_subscription_key.GetValue().strip()
+        region = self.azure_region.GetValue().strip()
+        
+        if not subscription_key or not region:
+            wx.MessageBox("请先输入订阅密钥和区域", "错误", wx.OK | wx.ICON_ERROR)
+            return
+        
+        # 创建进度对话框
+        progress_dialog = wx.ProgressDialog(
+            "刷新语音",
+            "正在获取Azure语音列表...",
+            maximum=100,
+            parent=self,
+            style=wx.PD_APP_MODAL | wx.PD_AUTO_HIDE
+        )
+        progress_dialog.Pulse()
+        
+        def refresh_voices():
+            try:
+                config_path = os.path.join(os.path.dirname(__file__), "configs", "azure_config.json")
+                azure_service = AzureTTSService(config_path)
+                voices = azure_service.get_available_voices()
+                
+                wx.CallAfter(progress_dialog.Destroy)
+                if voices:
+                    wx.CallAfter(self.update_azure_voices, voices)
+                    wx.CallAfter(wx.MessageBox, f"成功获取 {len(voices)} 个语音", "成功", wx.OK | wx.ICON_INFORMATION)
+                else:
+                    wx.CallAfter(wx.MessageBox, "未找到可用语音", "警告", wx.OK | wx.ICON_WARNING)
+                    
+            except Exception as e:
+                wx.CallAfter(progress_dialog.Destroy)
+                wx.CallAfter(wx.MessageBox, f"获取语音失败: {str(e)}", "错误", wx.OK | wx.ICON_ERROR)
+        
+        threading.Thread(target=refresh_voices, daemon=True).start()
+    
+    def update_azure_voices(self, voices):
+        """更新Azure语音选择框"""
+        self.azure_voice_choice.Clear()
+        
+        # 加载Azure API配置文件以获取完整的语音信息
+        api_config_path = os.path.join(os.path.dirname(__file__), "configs", "azure_voices_api.json")
+        api_voices = {}
+        try:
+            if os.path.exists(api_config_path):
+                with open(api_config_path, 'r', encoding='utf-8') as f:
+                    api_data = json.load(f)
+                    # 将API数据转换为以ShortName为键的字典
+                    for voice in api_data:
+                        short_name = voice.get('ShortName', '')
+                        if short_name:
+                            api_voices[short_name] = voice
+        except Exception as e:
+            print(f"加载API配置文件失败: {e}")
+        
+        # 加载本地配置文件以获取基本信息
+        config_path = os.path.join(os.path.dirname(__file__), "configs", "azure_config.json")
+        voice_config = {}
+        try:
+            if os.path.exists(config_path):
+                with open(config_path, 'r', encoding='utf-8') as f:
+                    config_data = json.load(f)
+                    voice_config = config_data.get('SupportedVoices', {})
+        except Exception as e:
+            print(f"加载配置文件失败: {e}")
+        
+        # 处理嵌套字典格式的语音数据
+        voice_list = []
+        if isinstance(voices, dict):
+            for language, voice_dict in voices.items():
+                if isinstance(voice_dict, dict):
+                    for voice_key, voice_name in voice_dict.items():
+                        # 从本地配置文件中获取基本信息
+                        voice_details = voice_config.get(language, {}).get(voice_key, {})
+                        
+                        # 从API配置文件中获取完整信息
+                        api_voice_info = api_voices.get(voice_name, {})
+                        
+                        # 创建语音对象，优先使用API信息
+                        voice_obj = {
+                            'locale': api_voice_info.get('Locale', language),
+                            'name': voice_key,
+                            'shortName': voice_name,
+                            'displayName': api_voice_info.get('DisplayName', voice_details.get('display_name', voice_key)),
+                            'localName': api_voice_info.get('LocalName', ''),
+                            'fullName': api_voice_info.get('Name', voice_name),
+                            'gender': api_voice_info.get('Gender', voice_details.get('gender', 'Unknown')),
+                            'description': voice_details.get('description', ''),
+                            'styleList': api_voice_info.get('StyleList', voice_details.get('styleList', voice_details.get('styles', []))),
+                            'voiceTag': api_voice_info.get('VoiceTag', {}),
+                            'rolePlayList': api_voice_info.get('RolePlayList', []),
+                            'wordsPerMinute': api_voice_info.get('WordsPerMinute', ''),
+                            'sampleRate': api_voice_info.get('SampleRateHertz', ''),
+                            'voiceType': api_voice_info.get('VoiceType', 'Neural')
+                        }
+                        
+                        voice_list.append(voice_obj)
+        else:
+            # 如果已经是列表格式，直接使用
+            voice_list = voices if isinstance(voices, list) else []
+        
+        # 按语言和性别分组
+        voice_groups = {}
+        for voice in voice_list:
+            lang = voice.get('locale', 'Unknown')
+            gender = voice.get('gender', 'Unknown')
+            group_key = f"{lang} - {gender}"
+            
+            if group_key not in voice_groups:
+                voice_groups[group_key] = []
+            voice_groups[group_key].append(voice)
+        
+        # 添加到选择框
+        for group_key in sorted(voice_groups.keys()):
+            for voice in voice_groups[group_key]:
+                display_name = f"{voice.get('displayName', voice.get('name', 'Unknown'))} ({voice.get('locale', 'Unknown')})"
+                self.azure_voice_choice.Append(display_name, voice)
+        
+        # 选择第一个语音
+        if self.azure_voice_choice.GetCount() > 0:
+            self.azure_voice_choice.SetSelection(0)
+            self.on_azure_voice_changed(None)
+    
+    def on_azure_voice_changed(self, event):
+        """Azure语音选择改变"""
+        selection = self.azure_voice_choice.GetSelection()
+        if selection != wx.NOT_FOUND:
+            voice_data = self.azure_voice_choice.GetClientData(selection)
+            if voice_data:
+                # 更新语音信息显示
+                info_text = f"语音名称: {voice_data.get('displayName', 'Unknown')}\n"
+                info_text += f"本地名称: {voice_data.get('localName', '')}\n"
+                info_text += f"语言: {voice_data.get('locale', 'Unknown')}\n"
+                info_text += f"性别: {voice_data.get('gender', 'Unknown')}\n"
+                info_text += f"语音类型: {voice_data.get('voiceType', 'Neural')}\n"
+                
+                # 添加语速信息
+                wpm = voice_data.get('wordsPerMinute', '')
+                if wpm:
+                    info_text += f"语速: {wpm} 词/分钟\n"
+                
+                # 添加采样率信息
+                sample_rate = voice_data.get('sampleRate', '')
+                if sample_rate:
+                    info_text += f"采样率: {sample_rate} Hz\n"
+                
+                self.azure_voice_info.SetValue(info_text)
+                
+                # 更新风格选择框
+                style_list = voice_data.get('styleList', [])
+                self.azure_style_choice.Clear()
+                self.azure_style_choice.Append("默认", "")  # 添加默认选项
+                
+                # 过滤和验证风格列表
+                valid_styles = []
+                for style in style_list:
+                    if style and isinstance(style, str) and style.strip():
+                        valid_styles.append(style.strip())
+                
+                for style in valid_styles:
+                    self.azure_style_choice.Append(style, style)
+                
+                if self.azure_style_choice.GetCount() > 0:
+                    self.azure_style_choice.SetSelection(0)
+                    self.on_azure_style_changed(None)
+                
+                # 更新个性化标签显示
+                voice_tag = voice_data.get('voiceTag', {})
+                
+                # 显示适应场景，处理可能的异常情况
+                scenarios = voice_tag.get('TailoredScenarios', [])
+                try:
+                    if scenarios and isinstance(scenarios, list):
+                        # 过滤无效的场景
+                        valid_scenarios = [s for s in scenarios if s and isinstance(s, str) and s.strip()]
+                        if valid_scenarios:
+                            scenarios_text = "适应场景: " + ", ".join(valid_scenarios)
+                            self.azure_scenarios_label.SetLabel(scenarios_text)
+                        else:
+                            self.azure_scenarios_label.SetLabel("适应场景: 无")
+                    else:
+                        self.azure_scenarios_label.SetLabel("适应场景: 无")
+                except Exception as e:
+                    self.logger.warning(f"处理适应场景时出错: {e}")
+                    self.azure_scenarios_label.SetLabel("适应场景: 数据异常")
+                
+                # 显示个性化标签，处理可能的异常情况
+                personalities = voice_tag.get('VoicePersonalities', [])
+                try:
+                    if personalities and isinstance(personalities, list):
+                        # 过滤无效的个性标签
+                        valid_personalities = [p for p in personalities if p and isinstance(p, str) and p.strip()]
+                        if valid_personalities:
+                            personalities_text = "个性标签: " + ", ".join(valid_personalities)
+                            self.azure_personalities_label.SetLabel(personalities_text)
+                        else:
+                            self.azure_personalities_label.SetLabel("个性标签: 无")
+                    else:
+                        self.azure_personalities_label.SetLabel("个性标签: 无")
+                except Exception as e:
+                    self.logger.warning(f"处理个性标签时出错: {e}")
+                    self.azure_personalities_label.SetLabel("个性标签: 数据异常")
+                
+                # 显示详细信息，处理可能的异常情况
+                details_text = ""
+                try:
+                    # 处理内容类别
+                    content_categories = voice_tag.get('ContentCategories', [])
+                    if content_categories and isinstance(content_categories, list):
+                        valid_categories = [c for c in content_categories if c and isinstance(c, str) and c.strip()]
+                        if valid_categories:
+                            details_text += f"内容类别: {', '.join(valid_categories)}\n"
+                    
+                    # 处理声音特点
+                    voice_personalities = voice_tag.get('VoicePersonalities', [])
+                    if voice_personalities and isinstance(voice_personalities, list):
+                        valid_personalities = [p for p in voice_personalities if p and isinstance(p, str) and p.strip()]
+                        if valid_personalities:
+                            details_text += f"声音特点: {', '.join(valid_personalities)}\n"
+                    
+                    # 处理推荐场景
+                    tailored_scenarios = voice_tag.get('TailoredScenarios', [])
+                    if tailored_scenarios and isinstance(tailored_scenarios, list):
+                        valid_scenarios = [s for s in tailored_scenarios if s and isinstance(s, str) and s.strip()]
+                        if valid_scenarios:
+                            details_text += f"推荐场景: {', '.join(valid_scenarios)}\n"
+                    
+                    # 添加角色扮演信息
+                    role_play_list = voice_data.get('rolePlayList', [])
+                    if role_play_list and isinstance(role_play_list, list):
+                        valid_roles = [r for r in role_play_list if r and isinstance(r, str) and r.strip()]
+                        if valid_roles:
+                            details_text += f"角色扮演: {', '.join(valid_roles)}\n"
+                    
+                    self.azure_voice_details.SetLabel(details_text.strip() if details_text else "无详细信息")
+                except Exception as e:
+                    self.logger.warning(f"处理语音详细信息时出错: {e}")
+                    self.azure_voice_details.SetLabel("详细信息: 数据异常")
+                
+                # 刷新布局
+                self.azure_panel.Layout()
+     
+    def on_azure_style_changed(self, event):
+        """Azure风格选择改变"""
+        selection = self.azure_style_choice.GetSelection()
+        if selection != wx.NOT_FOUND:
+            style = self.azure_style_choice.GetClientData(selection)
+            if style:
+                # 显示风格描述
+                style_descriptions = {
+                    "chat": "聊天风格 - 轻松随意的对话语调",
+                    "customerservice": "客服风格 - 友好专业的服务语调",
+                    "newscast": "新闻播报 - 正式清晰的播报语调",
+                    "newscast-casual": "轻松新闻 - 相对轻松的新闻语调",
+                    "newscast-formal": "正式新闻 - 严肃正式的新闻语调",
+                    "assistant": "助手风格 - 友好有用的助手语调",
+                    "cheerful": "愉快风格 - 积极开朗的语调",
+                    "sad": "悲伤风格 - 低沉忧郁的语调",
+                    "angry": "愤怒风格 - 激动愤怒的语调",
+                    "fearful": "恐惧风格 - 紧张害怕的语调",
+                    "disgruntled": "不满风格 - 抱怨不满的语调",
+                    "serious": "严肃风格 - 庄重严肃的语调",
+                    "affectionate": "亲切风格 - 温暖亲切的语调",
+                    "gentle": "温和风格 - 柔和温和的语调",
+                    "lyrical": "抒情风格 - 富有感情的语调",
+                    "narration-professional": "专业叙述 - 专业的叙述语调",
+                    "poetry-reading": "诗歌朗读 - 适合诗歌朗读的语调",
+                    "sports_commentary": "体育解说 - 激动的体育解说语调",
+                    "sports_commentary_excited": "激动体育解说 - 非常激动的体育解说",
+                    "whispering": "耳语风格 - 轻声细语的语调",
+                    "terrified": "恐惧风格 - 极度恐惧的语调",
+                    "shouting": "呼喊风格 - 大声呼喊的语调"
+                }
+                
+                description = style_descriptions.get(style, f"{style} 风格")
+                self.azure_style_info.SetLabel(f"风格说明: {description}")
+            else:
+                self.azure_style_info.SetLabel("风格说明: 默认语调，自然流畅")
+     
+    def on_azure_preview_voice(self, event):
+        """预览Azure语音"""
+        subscription_key = self.azure_subscription_key.GetValue().strip()
+        region = self.azure_region.GetValue().strip()
+        
+        if not subscription_key or not region:
+            wx.MessageBox("请先输入订阅密钥和区域", "错误", wx.OK | wx.ICON_ERROR)
+            return
+        
+        selection = self.azure_voice_choice.GetSelection()
+        if selection == wx.NOT_FOUND:
+            wx.MessageBox("请先选择一个语音", "错误", wx.OK | wx.ICON_ERROR)
+            return
+        
+        voice_data = self.azure_voice_choice.GetClientData(selection)
+        if not voice_data:
+            wx.MessageBox("语音数据无效", "错误", wx.OK | wx.ICON_ERROR)
+            return
+        
+        # 创建进度对话框
+        progress_dialog = wx.ProgressDialog(
+            "语音预览",
+            "正在生成预览音频...",
+            maximum=100,
+            parent=self,
+            style=wx.PD_APP_MODAL | wx.PD_AUTO_HIDE
+        )
+        progress_dialog.Pulse()
+        
+        def generate_preview():
+            try:
+                config_path = os.path.join(os.path.dirname(__file__), "configs", "azure_config.json")
+                azure_service = AzureTTSService(config_path)
+                
+                # 获取语音信息
+                voice_name = voice_data.get('shortName', voice_data.get('name', ''))
+                language = voice_data.get('locale', 'zh-CN')
+                
+                # 获取选中的风格
+                style = None
+                style_selection = self.azure_style_choice.GetSelection()
+                if style_selection != wx.NOT_FOUND:
+                    style = self.azure_style_choice.GetClientData(style_selection)
+                
+                # 设置语音
+                azure_service.set_voice(voice_name, language)
+                
+                # 生成预览文本
+                if style:
+                    preview_text = f"你好，这是{style}风格的Azure语音合成预览。Hello, this is a preview of Azure speech synthesis with {style} style."
+                else:
+                    preview_text = "你好，这是Azure语音合成的预览。Hello, this is a preview of Azure speech synthesis."
+                
+                # 创建临时文件
+                with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as temp_file:
+                    temp_path = temp_file.name
+                
+                # 合成语音（使用风格参数）
+                success = azure_service.synthesize_to_file(
+                    text=preview_text, 
+                    output_path=temp_path,
+                    voice_name=voice_name,
+                    style=style
+                )
+                
+                wx.CallAfter(progress_dialog.Destroy)
+                
+                if success and os.path.exists(temp_path):
+                    # 播放预览音频
+                    wx.CallAfter(self.play_preview_audio, temp_path)
+                else:
+                    wx.CallAfter(wx.MessageBox, "预览生成失败", "错误", wx.OK | wx.ICON_ERROR)
+                        
+            except Exception as e:
+                wx.CallAfter(progress_dialog.Destroy)
+                wx.CallAfter(wx.MessageBox, f"预览失败: {str(e)}", "错误", wx.OK | wx.ICON_ERROR)
+        
+        threading.Thread(target=generate_preview, daemon=True).start()
+    
     def on_ok(self, event):
         """确定按钮"""
-        # 保存配置到父窗口
-        self.parent_frame.current_speaker_id = self.current_speaker_id
-        self.parent_frame.speaker_mode = self.speaker_mode
-        self.parent_frame.selected_speakers = self.selected_speakers.copy()
+        # 保存Piper TTS说话人ID
+        if hasattr(self, 'speaker_spin'):
+            self.parent_frame.current_speaker_id = self.speaker_spin.GetValue()
+        else:
+            self.parent_frame.current_speaker_id = self.current_speaker_id
         
         # 保存ElevenLabs配置
         api_key = self.api_key_text.GetValue().strip()
@@ -2029,14 +2604,59 @@ class TTSConfigDialog(wx.Dialog):
                 self.parent_frame.tts_engine.elevenlabs_settings['voice_id'] = selected_voice['voice_id']
                 self.parent_frame.tts_engine.elevenlabs_settings['voice_name'] = selected_voice['name']
         
+        # 保存Azure配置
+        if hasattr(self.parent_frame.tts_engine, 'azure_settings'):
+            azure_key = self.azure_subscription_key.GetValue().strip()
+            azure_region = self.azure_region.GetValue().strip()
+            
+            self.parent_frame.tts_engine.azure_settings['subscription_key'] = azure_key
+            self.parent_frame.tts_engine.azure_settings['region'] = azure_region
+            
+            # 保存选中的语音
+            selected_voice_index = self.azure_voice_choice.GetSelection()
+            if selected_voice_index != wx.NOT_FOUND:
+                voice_data = self.azure_voice_choice.GetClientData(selected_voice_index)
+                if voice_data:
+                    # 优先使用完整的语音名称（name），而非短名称（shortName）
+                    voice_name = voice_data.get('name', voice_data.get('shortName', ''))
+                    self.parent_frame.tts_engine.azure_settings['voice_name'] = voice_name
+                    self.parent_frame.tts_engine.azure_settings['language'] = voice_data.get('locale', 'zh-CN')
+            
+            # 保存选中的风格
+            selected_style_index = self.azure_style_choice.GetSelection()
+            if selected_style_index != wx.NOT_FOUND:
+                style_data = self.azure_style_choice.GetClientData(selected_style_index)
+                self.parent_frame.tts_engine.azure_settings['style'] = style_data if style_data else None
+            else:
+                self.parent_frame.tts_engine.azure_settings['style'] = None
+        
         # 如果引擎类型改变，需要重新创建TTS引擎
         if self.engine_type != self.parent_frame.engine_type:
             self.parent_frame.engine_type = self.engine_type
             try:
                 self.parent_frame.tts_engine = TTSEngine("standard", self.engine_type)
-                # 设置API密钥
+                
+                # 设置ElevenLabs API密钥
                 if hasattr(self.parent_frame.tts_engine, 'elevenlabs_settings'):
                     self.parent_frame.tts_engine.elevenlabs_settings['api_key'] = api_key
+                
+                # 设置Azure配置
+                if hasattr(self.parent_frame.tts_engine, 'azure_settings'):
+                    azure_key = self.azure_subscription_key.GetValue().strip()
+                    azure_region = self.azure_region.GetValue().strip()
+                    self.parent_frame.tts_engine.azure_settings['subscription_key'] = azure_key
+                    self.parent_frame.tts_engine.azure_settings['region'] = azure_region
+                    
+                    # 设置选中的语音
+                    selected_voice_index = self.azure_voice_choice.GetSelection()
+                    if selected_voice_index != wx.NOT_FOUND:
+                        voice_data = self.azure_voice_choice.GetClientData(selected_voice_index)
+                        if voice_data:
+                            # 优先使用完整的语音名称（name），而非短名称（shortName）
+                            voice_name = voice_data.get('name', voice_data.get('shortName', ''))
+                            self.parent_frame.tts_engine.azure_settings['voice_name'] = voice_name
+                            self.parent_frame.tts_engine.azure_settings['language'] = voice_data.get('locale', 'zh-CN')
+                
                 self.parent_frame.tts_engine.initialize()
             except Exception as e:
                 wx.MessageBox(f"切换引擎失败: {str(e)}", "错误", wx.OK | wx.ICON_ERROR)

@@ -1,0 +1,114 @@
+{
+  "SubscriptionKey": "693a70ae1bbb42809e1fe789b7f50959",
+  "Region": "southeastasia",
+  "Endpoint": "https://southeastasia.api.cognitive.microsoft.com/",
+  "Note": "使用官方示例中的订阅密钥和区域",
+  "SupportedVoices": {
+    "zh-CN": {
+      "XiaoxiaoNeural": {
+        "voice_name": "zh-CN-XiaoxiaoNeural",
+        "display_name": "晓晓",
+        "gender": "Female",
+        "description": "中文女声 - 温柔甜美"
+      },
+      "YunxiNeural": {
+        "voice_name": "zh-CN-YunxiNeural",
+        "display_name": "云希",
+        "gender": "Male",
+        "description": "中文男声 - 清晰自然"
+      }
+    },
+    "en-US": {
+      "JennyNeural": {
+        "voice_name": "en-US-JennyNeural",
+        "display_name": "Jenny",
+        "gender": "Female",
+        "description": "American English - Clear and natural female voice"
+      },
+      "GuyNeural": {
+        "voice_name": "en-US-GuyNeural",
+        "display_name": "Guy",
+        "gender": "Male",
+        "description": "American English - Professional and steady male voice"
+      },
+      "AriaNeural": {
+        "voice_name": "en-US-AriaNeural",
+        "display_name": "Aria",
+        "gender": "Female",
+        "description": "American English - Warm and friendly female voice"
+      },
+      "DavisNeural": {
+        "voice_name": "en-US-DavisNeural",
+        "display_name": "Davis",
+        "gender": "Male",
+        "description": "American English - Deep and powerful male voice"
+      },
+      "JaneNeural": {
+        "voice_name": "en-US-JaneNeural",
+        "display_name": "Jane",
+        "gender": "Female",
+        "description": "American English - Confident and articulate female voice"
+      },
+      "JasonNeural": {
+        "voice_name": "en-US-JasonNeural",
+        "display_name": "Jason",
+        "gender": "Male",
+        "description": "American English - Energetic and engaging male voice"
+      }
+    },
+    "en-GB": {
+      "SoniaNeural": {
+        "voice_name": "en-GB-SoniaNeural",
+        "display_name": "Sonia",
+        "gender": "Female",
+        "description": "British English - Elegant and sophisticated female voice"
+      },
+      "RyanNeural": {
+        "voice_name": "en-GB-RyanNeural",
+        "display_name": "Ryan",
+        "gender": "Male",
+        "description": "British English - Distinguished gentleman voice"
+      },
+      "LibbyNeural": {
+        "voice_name": "en-GB-LibbyNeural",
+        "display_name": "Libby",
+        "gender": "Female",
+        "description": "British English - Fresh and sweet female voice"
+      },
+      "MaisieNeural": {
+        "voice_name": "en-GB-MaisieNeural",
+        "display_name": "Maisie",
+        "gender": "Female",
+        "description": "British English - Lively and charming female voice"
+      }
+    },
+    "en-AU": {
+      "NatashaNeural": {
+        "voice_name": "en-AU-NatashaNeural",
+        "display_name": "Natasha",
+        "gender": "Female",
+        "description": "Australian English - Friendly and enthusiastic female voice"
+      },
+      "WilliamNeural": {
+        "voice_name": "en-AU-WilliamNeural",
+        "display_name": "William",
+        "gender": "Male",
+        "description": "Australian English - Bright and cheerful male voice"
+      }
+    },
+    "en-CA": {
+      "ClaraNeural": {
+        "voice_name": "en-CA-ClaraNeural",
+        "display_name": "Clara",
+        "gender": "Female",
+        "description": "Canadian English - Gentle and approachable female voice"
+      },
+      "LiamNeural": {
+        "voice_name": "en-CA-LiamNeural",
+        "display_name": "Liam",
+        "gender": "Male",
+        "description": "Canadian English - Steady and reliable male voice"
+      }
+    }
+  }
+}

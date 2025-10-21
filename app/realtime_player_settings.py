@@ -14,7 +14,7 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
     def __init__(self, parent, title="实时播放器参数设置"):
         super().__init__(parent, title=title, size=(600, 700))
         self.parent = parent
-        self.settings_file = "realtime_player_settings.json"
+        self.settings_file = os.path.join("configs", "realtime_player_settings.json")
         
         # 默认设置
         self.default_settings = {
