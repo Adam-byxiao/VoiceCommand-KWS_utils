@@ -8,7 +8,7 @@ import tempfile
 import logging
 from typing import Optional, List, Dict, Any
 from elevenlabs.client import ElevenLabs
-from elevenlabs import VoiceSettings, generate
+from elevenlabs import VoiceSettings
 from pydub import AudioSegment
 
 class ElevenLabsTTSService:
@@ -215,13 +215,11 @@ class ElevenLabsTTSService:
             
             self.logger.info(f"开始流式合成语音: {text[:50]}...")
             
-            audio_generator = generate(
+            audio_generator = self.client.text_to_speech.convert(
                 text=text,
-                voice=voice_id,
-                model=model,
-                voice_settings=voice_settings,
-                api_key=self.api_key,
-                stream=True
+                voice_id=voice_id,
+                model_id=model,
+                voice_settings=voice_settings
             )
             
             for chunk in audio_generator:
