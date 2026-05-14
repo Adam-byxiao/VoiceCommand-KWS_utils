@@ -2,7 +2,7 @@
 实时播放器参数设置对话框 - wxPython版本
 """
 
-import os
+from pathlib import Path
 import json
 import wx
 import wx.lib.scrolledpanel as scrolled
@@ -14,7 +14,18 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
     def __init__(self, parent, title="实时播放器参数设置"):
         super().__init__(parent, title=title, size=(600, 700))
         self.parent = parent
-        self.settings_file = os.path.join("configs", "realtime_player_settings.json")
+        self.settings_file = Path(__file__).resolve().parent / "configs" / "realtime_player_settings.json"
+        self.voice_options = [
+            ("Rachel (英文女声)", "21m00Tcm4TlvDq8ikWAM"),
+            ("Adam (英文男声)", "pNInz6obpgDQGcFmaJgB"),
+            ("Bella (英文女声-年轻)", "EXAVITQu4vr4xnSDxMaL"),
+            ("Antoni (英文男声-温暖)", "ErXwobaYiN019PkySvjV"),
+        ]
+        self.model_options = [
+            "eleven_multilingual_v2",
+            "eleven_monolingual_v1",
+            "eleven_turbo_v2",
+        ]
         
         # 默认设置
         self.default_settings = {
@@ -261,13 +272,7 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
         voice_sizer.Add(wx.StaticText(panel, label="语音:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
         
         # 预定义的常用语音
-        voice_choices = [
-            "Rachel (英文女声)",
-            "Adam (英文男声)", 
-            "Bella (英文女声-年轻)",
-            "Antoni (英文男声-温暖)",
-            "自定义Voice ID"
-        ]
+        voice_choices = [name for name, _ in self.voice_options] + ["自定义Voice ID"]
         self.elevenlabs_voice_choice = wx.Choice(panel, choices=voice_choices, size=(200, -1))
         self.elevenlabs_voice_choice.SetSelection(0)  # 默认选择Rachel
         self.elevenlabs_voice_choice.Bind(wx.EVT_CHOICE, self.on_voice_choice_changed)
@@ -467,6 +472,8 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
         elevenlabs_enabled = self.elevenlabs_enabled_cb.GetValue()
         for control in self.elevenlabs_controls:
             control.Enable(elevenlabs_enabled)
+        if elevenlabs_enabled:
+            self.on_voice_choice_changed(None)
         
         # 说话人控件状态
         self.update_speaker_control_states()
@@ -531,7 +538,12 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
             self.elevenlabs_voice_choice.SetSelection(len(self.voice_options))
             self.elevenlabs_custom_voice_ctrl.SetValue(voice_id)
         
-        self.elevenlabs_model_choice.SetSelection(0 if self.settings['elevenlabs_model'] == 'eleven_multilingual_v2' else 1)
+        model_name = self.settings.get('elevenlabs_model', self.model_options[0])
+        try:
+            model_index = self.model_options.index(model_name)
+        except ValueError:
+            model_index = 0
+        self.elevenlabs_model_choice.SetSelection(model_index)
         self.elevenlabs_stability_ctrl.SetValue(self.settings['elevenlabs_stability'])
         self.elevenlabs_similarity_ctrl.SetValue(self.settings['elevenlabs_similarity_boost'])
         self.elevenlabs_style_ctrl.SetValue(self.settings['elevenlabs_style'])
@@ -567,7 +579,7 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
             'elevenlabs_enabled': self.elevenlabs_enabled_cb.GetValue(),
             'elevenlabs_api_key': self.elevenlabs_api_key_ctrl.GetValue(),
             'elevenlabs_voice_id': self._get_selected_voice_id(),
-            'elevenlabs_model': 'eleven_multilingual_v2' if self.elevenlabs_model_choice.GetSelection() == 0 else 'eleven_turbo_v2',
+            'elevenlabs_model': self.model_options[self.elevenlabs_model_choice.GetSelection()],
             'elevenlabs_stability': self.elevenlabs_stability_ctrl.GetValue(),
             'elevenlabs_similarity_boost': self.elevenlabs_similarity_ctrl.GetValue(),
             'elevenlabs_style': self.elevenlabs_style_ctrl.GetValue(),
@@ -638,9 +650,9 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
     
     def load_settings(self):
         """从文件加载设置"""
-        if os.path.exists(self.settings_file):
+        if self.settings_file.exists():
             try:
-                with open(self.settings_file, 'r', encoding='utf-8') as f:
+                with self.settings_file.open('r', encoding='utf-8') as f:
                     settings = json.load(f)
                 # 合并默认设置，确保所有键都存在
                 merged_settings = self.default_settings.copy()
@@ -654,7 +666,8 @@ class RealtimePlayerSettingsDialog(wx.Dialog):
     def save_settings(self):
         """保存设置到文件"""
         try:
-            with open(self.settings_file, 'w', encoding='utf-8') as f:
+            self.settings_file.parent.mkdir(parents=True, exist_ok=True)
+            with self.settings_file.open('w', encoding='utf-8') as f:
                 json.dump(self.settings, f, indent=2, ensure_ascii=False)
         except Exception as e:
             print(f"保存设置失败: {e}")

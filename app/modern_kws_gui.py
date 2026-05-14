@@ -3436,12 +3436,19 @@ class ModernKWSFrame(wx.Frame):
     # 实时播放器相关方法
     def on_realtime_settings(self, event):
         """打开实时播放器参数设置窗口"""
-        dlg = RealtimePlayerSettings(self)
-        if dlg.ShowModal() == wx.ID_OK:
-            # 设置已在对话框内部保存，这里可以添加额外的处理逻辑
-            self.add_log("INFO", "实时播放器设置已更新")
-            self.update_status("实时播放器设置已更新")
-        dlg.Destroy()
+        dlg = None
+        try:
+            dlg = RealtimePlayerSettings(self)
+            if dlg.ShowModal() == wx.ID_OK:
+                # 设置已在对话框内部保存，这里可以添加额外的处理逻辑
+                self.add_log("INFO", "实时播放器设置已更新")
+                self.update_status("实时播放器设置已更新")
+        except Exception as e:
+            self.add_log("ERROR", f"打开实时播放器设置失败: {str(e)}")
+            wx.MessageBox(f"打开实时播放器设置失败:\n{str(e)}", "错误", wx.OK | wx.ICON_ERROR)
+        finally:
+            if dlg is not None:
+                dlg.Destroy()
     
     def on_realtime_toggle(self, event):
         """实时播放器开关事件"""
